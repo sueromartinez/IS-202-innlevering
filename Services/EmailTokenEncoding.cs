@@ -21,6 +21,11 @@ public static class EmailTokenEncoding
     // Gjør en token fra Identity om til tekst som er trygg å ha i en lenke.
     public static string Encode(string token)
     {
+        /*
+            Gjør teksten om til bytes (UTF8), og så til Base64Url: bare bokstaver, tall, - og _.
+            Begrep: Base64Url er en måte å skrive vilkårlige data med tegn som tåles i en
+            nettadresse.
+        */
         return WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
     }
 
@@ -30,6 +35,7 @@ public static class EmailTokenEncoding
     */
     public static string? Decode(string? encodedToken)
     {
+        // Ingen kode i lenken: ugyldig.
         if (string.IsNullOrWhiteSpace(encodedToken))
         {
             return null;
@@ -37,10 +43,14 @@ public static class EmailTokenEncoding
 
         try
         {
+            // Motsatt vei: fra lenketekst tilbake til bytes...
             byte[] tokenBytes = WebEncoders.Base64UrlDecode(encodedToken);
 
+            // ...og fra bytes tilbake til den opprinnelige teksten fra Identity.
             return Encoding.UTF8.GetString(tokenBytes);
         }
+
+        // Ugyldige tegn i koden, for eksempel hvis lenken ble endret for hånd.
         catch (FormatException)
         {
             return null;

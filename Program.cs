@@ -27,6 +27,11 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
+/*
+    Program.cs er det første som kjører når appen starter. Først registreres alle tjenestene
+    (builder.Services), så bygges appen, og til slutt settes rekkefølgen på middleware opp. Begrep:
+    builder samler opp innstillingene før appen lages.
+*/
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 /*
@@ -46,6 +51,7 @@ CookieSecurePolicy cookieSecurePolicy =
 */
 builder.WebHost.ConfigureKestrel(options =>
 {
+    // Fjerner headeren «Server: Kestrel» fra alle svar.
     options.AddServerHeader = false;
 });
 
@@ -69,6 +75,10 @@ string connectionString =
     er det i hovedsak bare denne linjen som måtte endres om vi byttet til en annen database.
 */
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    /*
+        UseMySql kommer fra pakken Microting.EntityFrameworkCore.MySql. Versjonen må passe med
+        MariaDB 11.4 i docker-compose.yml.
+    */
     options.UseMySql(connectionString, new MariaDbServerVersion(new Version(11, 4, 0))));
 
 #endregion
@@ -86,6 +96,7 @@ builder.Services
     */
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
+        // To brukere kan ikke ha samme e-post.
         options.User.RequireUniqueEmail = true;
 
         /*
@@ -108,12 +119,16 @@ builder.Services
         /*
             Etter 5 feil passord låses kontoen i 10 minutter. Det stopper programmer som prøver
             tusenvis av passord automatisk.
+
+            Låsing gjelder også nye brukere.
         */
         options.Lockout.AllowedForNewUsers = true;
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
     })
+    // Identity lagrer brukere og roller i vår database (AspNetUsers, AspNetRoles osv.).
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    // Standard engangskoder for e-postbekreftelse og passordtilbakestilling.
     .AddDefaultTokenProviders()
     // Vår egen klasse for 6-sifrede engangskoder på e-post (brukes ved tofaktor-innlogging).
     .AddTokenProvider<UniqueEmailTokenProvider>(TokenOptions.DefaultEmailProvider);
@@ -132,8 +147,14 @@ builder.Services
 */
 builder.Services.ConfigureApplicationCookie(options =>
 {
-    // Innloggingen skjer på forsiden i den eksisterende løsningen.
+    /*
+        Innloggingen skjer på forsiden i den eksisterende løsningen.
+
+        Hit sendes man hvis man ikke er innlogget (Challenge).
+    */
     options.LoginPath = "/";
+
+    // Hit sendes man hvis man har feil rolle (Forbid).
     options.AccessDeniedPath = "/Account/AccessDenied";
 
     options.Cookie.HttpOnly = true;
@@ -145,6 +166,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 
     // Vanlig innlogging bruker en sesjonscookie med 60 minutters billettlevetid.
     options.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+
+    /*
+        SlidingExpiration: tiden starter på nytt når man er aktiv, så man ikke kastes ut midt i
+        arbeidet.
+    */
     options.SlidingExpiration = true;
 
     /*
@@ -189,6 +215,10 @@ if (!builder.Environment.IsDevelopment())
 
 #region Matching, varsling og rapportering
 
+/*
+    Begrep: Options-mønsteret. Leser seksjonen Smtp fra innstillingene inn i en SmtpOptions-klasse
+    som tjenestene kan be om.
+*/
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 
 /*
@@ -196,6 +226,9 @@ builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp")
     bestemmer vi hvilken klasse som brukes. SMS er foreløpig simulert. Skal vi sende ekte SMS,
     lager vi én ny klasse og bytter én linje her.
     AddScoped betyr ett objekt per forespørsel fra nettleseren.
+
+    Begrep: AddScoped betyr én ny instans per forespørsel. Første type er det koden ber om, den
+    andre er klassen som faktisk lages.
 */
 builder.Services.AddScoped<IPortalEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<ISmsSender, SimulatedSmsSender>();
@@ -215,6 +248,7 @@ builder.Services.AddScoped<
     IResourceMatchingRepository,
     EfResourceMatchingRepository>();
 
+// Klasser uten interface registreres direkte.
 builder.Services.AddScoped<ResourceMatchingService>();
 builder.Services.AddScoped<NeedCoverageService>();
 /*
@@ -235,6 +269,7 @@ builder.Services.AddScoped<IEmailCodeSender, SmtpEmailCodeSender>();
 
 #region Sami AI-assistent
 
+// Sami-innstillingene (modell, adresse til Ollama, maks runder) fra seksjonen Sami.
 builder.Services.Configure<SamiOptions>(builder.Configuration.GetSection("Sami"));
 
 /*
@@ -252,6 +287,9 @@ builder.Services.AddHttpClient<IAddressLookup, KartverketAddressLookup>();
     Velger hvilken AI-modell Sami bruker, ut fra innstillingen Sami:Provider. "Claude" betyr
     Claude API (smartere og raskere, krever API-nøkkel). Ellers brukes Ollama, en lokal modell
     som er gratis og der ingen data forlater maskinen, men som er tregere.
+
+    En fabrikk: koden kjøres hver gang noen ber om IChatModelClient, og velger klient ut fra
+    innstillingen.
 */
 builder.Services.AddScoped<IChatModelClient>(services =>
 {
@@ -283,6 +321,7 @@ builder.Services.AddDistributedMemoryCache();
 */
 builder.Services.AddSession(options =>
 {
+    // Session slettes etter 30 minutter uten aktivitet.
     options.IdleTimeout = TimeSpan.FromMinutes(30);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
@@ -312,10 +351,12 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 
 #endregion
 
+// Her bygges appen. Etter denne linjen kan ingen flere tjenester registreres.
 WebApplication app = builder.Build();
 
 #region Migrasjoner og oppstartsdata
 
+// Et midlertidig scope, fordi databasen må hentes innenfor et scope også ved oppstart.
 using (IServiceScope scope = app.Services.CreateScope())
 {
     ApplicationDbContext dbContext = scope.ServiceProvider
@@ -356,6 +397,8 @@ if (!app.Environment.IsDevelopment())
 {
     // I produksjon ser brukeren en enkel feilside i stedet for tekniske detaljer om koden.
     app.UseExceptionHandler("/Home/Error");
+
+    // Begrep: HSTS forteller nettleseren at den alltid skal bruke HTTPS mot siden.
     app.UseHsts();
 }
 
@@ -371,6 +414,9 @@ if (!app.Environment.IsDevelopment())
     Leaflet, Kartverket eller Sami.
     Content-Security-Policy innføres separat etter
     kartlegging av eksterne ressurser.
+
+    Begrep: middleware er kode som kjører for hver forespørsel, i rekkefølge. Denne legger til
+    headerne og sender så forespørselen videre med next().
 */
 app.Use(async (context, next) =>
 {
@@ -393,14 +439,27 @@ RequestLocalizationOptions localizationOptions = app.Services
     Rekkefølgen her er viktig. Først statiske filer (CSS, JavaScript, bilder), så finner ASP.NET
     ut hvilken side som er bedt om, så hvem brukeren er (UseAuthentication), og til slutt om
     brukeren har lov (UseAuthorization).
+
+    Tallformatet en-US (punktum som desimaltegn) for alle forespørsler.
 */
 app.UseRequestLocalization(localizationOptions);
+
+// Sender http-forespørsler videre til https når HTTPS er satt opp.
 app.UseHttpsRedirection();
+
+// Leverer filer fra wwwroot (CSS, JavaScript, bilder) direkte, uten å gå via en controller.
 app.UseStaticFiles();
+
+// Finner ut hvilken controller og action adressen peker på.
 app.UseRouting();
 
+// Gjør Session tilgjengelig. Må komme før koden som bruker den.
 app.UseSession();
+
+// Leser innloggingscookien og finner ut hvem brukeren er (User).
 app.UseAuthentication();
+
+// Sjekker [Authorize]: har brukeren lov til å se siden?
 app.UseAuthorization();
 
 #endregion
@@ -415,4 +474,5 @@ app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Inde
 
 #endregion
 
+// Starter webserveren. Den lytter nå på port 5216 inni containeren (8080 på din maskin).
 app.Run();

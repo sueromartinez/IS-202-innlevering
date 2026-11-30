@@ -29,6 +29,10 @@ public class RegisterResourceViewModel
 {
     // --- Ressursinformasjon ---
 
+    /*
+        ? gjør at «Velg type» gir feilmeldingen fra [Required] i stedet for å bli første verdi i
+        listen.
+    */
     [Required(ErrorMessage = "Velg type ressurs.")]
     [Display(Name = "Ressurstype")]
     public ResourceType? ResourceType { get; set; }
@@ -45,6 +49,7 @@ public class RegisterResourceViewModel
     public string Description { get; set; }
         = string.Empty;
 
+    // [Range] holder antallet mellom 1 og 100 000.
     [Range(1, 100000, ErrorMessage = "Antall må være minst 1.")]
     [Display(Name = "Antall")]
     public int Quantity { get; set; }
@@ -82,9 +87,16 @@ public class RegisterResourceViewModel
     [Display(Name = "Kommune")]
     public string? Municipality { get; set; }
 
+    /*
+        Setter sammen gate, postnummer og kommune til én tekst, for eksempel «Storgata 1, 4876
+        Grimstad – Grimstad kommune». ResourceController lagrer den i Address.
+    */
     public string? CombinedAddress()
     {
+        // Ingen av de tre feltene er brukt: bruk det gamle adressefeltet.
         if (StreetAddress is null && PostalLocation is null && Municipality is null) return Address?.Trim();
+
+        // Gate og postnummer med komma mellom. Tomme deler hoppes over.
         var streetAndPost = string.Join(", ", new[] { StreetAddress?.Trim(), PostalLocation?.Trim() }
             .Where(value => !string.IsNullOrWhiteSpace(value)));
         return string.Join(" – ", new[] { streetAndPost,
@@ -92,7 +104,11 @@ public class RegisterResourceViewModel
             .Where(value => !string.IsNullOrWhiteSpace(value)));
     }
 
-    // Breddegrad valgt i Leaflet-kartet.
+    /*
+        Breddegrad valgt i Leaflet-kartet.
+
+        Skjult felt som JavaScript fyller når brukeren klikker i kartet eller velger en adresse.
+    */
     [Range(-90, 90, ErrorMessage = "Breddegrad må være mellom -90 og 90.")]
     public double Latitude { get; set; }
 
@@ -125,12 +141,14 @@ public class RegisterResourceViewModel
     */
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        // Avviser ugyldige perioder og adresser som er for lange etter sammenslåing.
+        // Perioden må være et av valgene i nedtrekkslisten.
         if (AvailabilityMonths.HasValue
             && !FirstWebAppInDocker.Services.ResourceAvailability.Periods.ContainsKey(AvailabilityMonths.Value))
         {
             yield return new ValidationResult("Velg en gyldig periode.", new[] { nameof(AvailabilityMonths) });
         }
+
+        // Den samlede adressen må passe i kolonnen i databasen (200 tegn).
         if (CombinedAddress()?.Length > 200)
         {
             yield return new ValidationResult("Samlet adresse kan maksimalt være 200 tegn.", new[] { nameof(StreetAddress) });
@@ -138,6 +156,7 @@ public class RegisterResourceViewModel
         // --- Kartposisjon ---
 
         if (
+            // IsFinite er false for «ikke et tall» og uendelig. || betyr «eller»: én feil er nok.
             !double.IsFinite(Latitude)
             ||
             !double.IsFinite(Longitude)
@@ -185,6 +204,7 @@ public class RegisterResourceViewModel
             yield break;
         }
 
+        // Plukker ut bare sifrene, så «123 45 678» blir «12345678» før lengden sjekkes.
         string phoneNumber = new string(ContactPhoneNumber.Where(char.IsDigit).ToArray());
 
         switch (ContactPhoneCountryCode)
@@ -231,6 +251,7 @@ public class RegisterResourceViewModel
 
                 break;
 
+            // Alle andre landkoder er ugyldige.
             default:
 
                 yield return new ValidationResult(

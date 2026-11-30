@@ -29,6 +29,10 @@ namespace FirstWebAppInDocker.Data;
 */
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
+    /*
+        Begrep: IdentityDbContext gir oss Identity-tabellene (AspNetUsers, AspNetRoles osv.)
+        automatisk. Vi legger til våre egne tabeller under.
+    */
     #region Felt og konstruktør
 
     /*
@@ -36,6 +40,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         Resources: ressursene frivillige har registrert. Needs: behovene offentlige aktører har
         registrert. NeedAssignments: forespørslene som kobler et behov til en ressurs.
         Notifications: varslene i varselklokka. AuditLog: aktivitetsloggen admin ser.
+
+        Begrep: DbSet er en tabell man kan spørre med LINQ, for eksempel
+        _context.Resources.Where(...). EF Core oversetter det til SQL.
     */
     public DbSet<Resource> Resources => Set<Resource>();
 
@@ -73,11 +80,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         /*
+            Begrep: override betyr at vi bytter ut en metode fra klassen vi arver fra. EF Core
+            kaller den én gang når modellen bygges.
+
             Identity-konfigurasjonen må registreres før
             applikasjonens egne entiteter konfigureres.
         */
         base.OnModelCreating(builder);
 
+        // Hver tabell konfigureres i sin egen hjelpemetode under, så det er lett å finne frem.
         ConfigureNeedAssignments(builder);
         ConfigureNotifications(builder);
         ConfigureAuditLog(builder);
@@ -92,6 +103,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     */
     private static void ConfigureNeedAssignments(ModelBuilder builder)
     {
+        // Innstillinger for tabellen NeedAssignments.
         builder.Entity<NeedAssignment>(entity =>
         {
             /*
@@ -100,6 +112,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 tilhørende forespørsler og tildelinger.
             */
             entity
+                // Hver forespørsel har ett behov. WithMany: et behov kan ha mange forespørsler.
                 .HasOne(assignment => assignment.Need)
                 .WithMany()
                 .HasForeignKey(assignment => assignment.NeedId)
@@ -107,6 +120,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .OnDelete(DeleteBehavior.Cascade);
 
             entity
+                /*
+                    Det samme for ressursen. Slettes ressursen, slettes forespørslene (Cascade).
+                    Derfor sjekker ResourceController for historikk før sletting.
+                */
                 .HasOne(assignment => assignment.Resource)
                 .WithMany()
                 .HasForeignKey(assignment => assignment.ResourceId)
@@ -154,6 +171,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     */
     private static void ConfigureNotifications(ModelBuilder builder)
     {
+        // Innstillinger for tabellen Notifications.
         builder.Entity<Notification>(entity =>
         {
             // Støtter oppslag etter bruker og lest-status.
@@ -179,7 +197,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         builder.Entity<AuditLogEntry>(entity =>
         {
-            // Støtter sortering og filtrering av logghendelser.
+            /*
+                Støtter sortering og filtrering av logghendelser.
+
+                Indeksene gjør sortering på tid og filtrering på handling raskt i aktivitetsloggen.
+            */
             entity.HasIndex(entry => entry.Timestamp);
             entity.HasIndex(entry => entry.Action);
         });

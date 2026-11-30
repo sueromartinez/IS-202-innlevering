@@ -35,18 +35,28 @@ namespace FirstWebAppInDocker.Services;
     Hver ny kode erstatter den gamle.
     Koden utløper etter fem minutter.
     Riktig kode fjernes etter verifisering.
+
+    Begrep: IUserTwoFactorTokenProvider er et interface fra Identity. Ved å lage vår egen versjon
+    bestemmer vi selv hvordan tofaktorkodene lages og sjekkes. Den registreres i Program.cs.
 */
 public class UniqueEmailTokenProvider
     : IUserTwoFactorTokenProvider<ApplicationUser>
 {
     #region Felt og konstruktør
 
+    // En kode virker i 5 minutter. TimeSpan er en tidslengde.
     private static readonly TimeSpan CodeLifetime = TimeSpan.FromMinutes(5);
 
+    // Forrige kode huskes i 24 timer, bare for å sikre at neste kode blir en annen.
     private static readonly TimeSpan PreviousCodeLifetime = TimeSpan.FromHours(24);
 
+    /*
+        Begrep: en cache er et midlertidig lager på serveren. Kodene lagres her, ikke i databasen,
+        og forsvinner av seg selv når de utløper.
+    */
     private readonly IDistributedCache _cache;
 
+    // Krypterer kodene før de lagres, så de ikke kan leses selv om noen ser inn i cachen.
     private readonly IDataProtector _protector;
 
     public UniqueEmailTokenProvider(
@@ -55,6 +65,7 @@ public class UniqueEmailTokenProvider
     {
         _cache = cache;
 
+        // Navnet gjør at denne krypteringen ikke kan brukes til å lese andre data i appen.
         _protector = dataProtectionProvider.CreateProtector("Beredskapsportalen.EmailTwoFactor.v1");
     }
 
@@ -62,6 +73,7 @@ public class UniqueEmailTokenProvider
 
     #region Lag og sjekk koder
 
+    // Identity spør: kan denne brukeren få en kode? Bare hvis hen har en bekreftet e-post.
     public async Task<bool> CanGenerateTwoFactorTokenAsync(
         UserManager<ApplicationUser> manager,
         ApplicationUser user)
@@ -81,14 +93,18 @@ public class UniqueEmailTokenProvider
         UserManager<ApplicationUser> manager,
         ApplicationUser user)
     {
+        // purpose er hva koden skal brukes til, for eksempel «TwoFactor». Den må være satt.
         ArgumentException.ThrowIfNullOrWhiteSpace(purpose);
 
         string userId = await manager.GetUserIdAsync(user);
 
+        // Lager en nøkkel ut fra bruker og formål, så hver bruker har sin egen plass i cachen.
         string keySuffix = CreateKeySuffix(userId, purpose);
 
+        // Nøkkelen der den gjeldende koden ligger.
         string activeKey = $"TwoFactor:Active:{keySuffix}";
 
+        // Nøkkelen der forrige kode ligger.
         string previousKey = $"TwoFactor:Previous:{keySuffix}";
 
         /*
@@ -109,6 +125,7 @@ public class UniqueEmailTokenProvider
         {
             try
             {
+                // Dekrypterer forrige kode.
                 previousCode = _protector.Unprotect(previousProtected);
             }
             catch (CryptographicException)
@@ -136,9 +153,18 @@ public class UniqueEmailTokenProvider
 
         do
         {
+            /*
+                Et tilfeldig tall fra 0 til 999 999. D6 fyller på med nuller foran, så 42 blir
+                000042.
+            */
             code = RandomNumberGenerator.GetInt32(0, 1_000_000)
                 .ToString("D6", CultureInfo.InvariantCulture);
         }
+
+        /*
+            Lik forrige kode? Trekk på nytt. Begrep: do/while kjører minst én gang og gjentar så
+            lenge betingelsen er sann.
+        */
         while (code == previousCode);
 
         /*
@@ -165,6 +191,10 @@ public class UniqueEmailTokenProvider
             nettleser eller vanlig Session.
         */
 
+        /*
+            Lagrer sikkerhetsstempel og kode sammen, kryptert. Endres stempelet (for eksempel ved
+            passordbytte), virker ikke koden lenger.
+        */
         string protectedCode = _protector.Protect($"{securityStamp}\n{code}");
 
         /*
@@ -174,11 +204,13 @@ public class UniqueEmailTokenProvider
             tidligere aktive koden.
         */
 
+        // Lagrer den nye koden og overskriver en eventuell gammel.
         await _cache.SetStringAsync(
             activeKey,
             protectedCode,
             new DistributedCacheEntryOptions
             {
+                // Cachen sletter koden automatisk etter 5 minutter.
                 AbsoluteExpirationRelativeToNow =
                     CodeLifetime
             });
@@ -201,6 +233,7 @@ public class UniqueEmailTokenProvider
                     PreviousCodeLifetime
             });
 
+        // Koden i klartekst går tilbake til TwoFactorController, som sender den på e-post.
         return code;
     }
 
@@ -210,6 +243,10 @@ public class UniqueEmailTokenProvider
         UserManager<ApplicationUser> manager,
         ApplicationUser user)
     {
+        /*
+            Identity kaller denne når brukeren skriver inn koden. Først enkle sjekker: koden må ha
+            nøyaktig 6 tegn.
+        */
         if (string.IsNullOrWhiteSpace(purpose) ||
             string.IsNullOrWhiteSpace(token) ||
             token.Length != 6)
@@ -219,6 +256,7 @@ public class UniqueEmailTokenProvider
 
         // Godta bare seks vanlige siffer.
 
+        // Hvert tegn må være et siffer fra 0 til 9.
         foreach (char digit in token)
         {
             if (digit < '0' || digit > '9')
@@ -235,6 +273,7 @@ public class UniqueEmailTokenProvider
 
         // --- Hent aktiv kode ---
 
+        // Henter den lagrede koden for brukeren.
         string? protectedCode = await _cache.GetStringAsync(activeKey);
 
         if (string.IsNullOrWhiteSpace(protectedCode))
@@ -247,6 +286,7 @@ public class UniqueEmailTokenProvider
 
         try
         {
+            // Dekrypterer den. Feiler det, er verdien ødelagt eller fra en annen nøkkel.
             storedValue = _protector.Unprotect(protectedCode);
         }
         catch (CryptographicException)
@@ -256,6 +296,7 @@ public class UniqueEmailTokenProvider
 
         // --- Les security stamp og kode ---
 
+        // Stempel og kode er skilt med linjeskift (\n). Her finner vi hvor.
         int separatorIndex = storedValue.LastIndexOf('\n');
 
         if (separatorIndex < 0)
@@ -263,8 +304,10 @@ public class UniqueEmailTokenProvider
             return false;
         }
 
+        // Alt før linjeskiftet er stempelet...
         string storedSecurityStamp = storedValue[..separatorIndex];
 
+        // ...og alt etter er koden.
         string expectedCode = storedValue[(separatorIndex + 1)..];
 
         // --- Kontroller security stamp ---
@@ -274,6 +317,7 @@ public class UniqueEmailTokenProvider
                 ? await manager.GetSecurityStampAsync(user)
                 : string.Empty;
 
+        // Har stempelet endret seg siden koden ble laget, avvises koden.
         if (!string.Equals(storedSecurityStamp, currentSecurityStamp, StringComparison.Ordinal))
         {
             return false;
@@ -292,10 +336,15 @@ public class UniqueEmailTokenProvider
             hvor mange tegn som er riktige.
         */
 
+        // Gjør begge kodene om til bytes, så de kan sammenlignes trygt.
         byte[] submittedBytes = Encoding.ASCII.GetBytes(token);
 
         byte[] expectedBytes = Encoding.ASCII.GetBytes(expectedCode);
 
+        /*
+            FixedTimeEquals bruker alltid like lang tid, uansett hvor mange sifre som er riktige. Da
+            kan ingen gjette koden ved å måle svartiden.
+        */
         bool valid = CryptographicOperations.FixedTimeEquals(submittedBytes, expectedBytes);
 
         if (!valid)
@@ -313,6 +362,7 @@ public class UniqueEmailTokenProvider
             PreviousKey for å hindre gjentakelse.
         */
 
+        // Riktig kode: slett den, så den bare kan brukes én gang.
         await _cache.RemoveAsync(activeKey);
 
         return true;
@@ -332,10 +382,16 @@ public class UniqueEmailTokenProvider
 
     private static string CreateKeySuffix(string userId, string purpose)
     {
+        // Setter sammen bruker-ID og formål...
         byte[] input = Encoding.UTF8.GetBytes($"{userId}:{purpose}");
 
+        /*
+            ...og lager en hash av det. Begrep: en hash er et fingeravtrykk av teksten. Man kan ikke
+            regne seg tilbake til bruker-ID-en fra den.
+        */
         byte[] hash = SHA256.HashData(input);
 
+        // Fingeravtrykket som tekst med tall og bokstaver A–F.
         return Convert.ToHexString(hash);
     }
 

@@ -22,6 +22,7 @@ public class SmtpOptions
 {
     public string? Host { get; set; }
 
+    // 1025 er porten Mailpit tar imot e-post på.
     public int Port { get; set; } = 1025;
 
     public bool EnableSsl { get; set; }
@@ -29,11 +30,16 @@ public class SmtpOptions
     public string From { get; set; } = "beredskapsportal@localhost";
 }
 
+/*
+    Kontrakt for å sende e-post. NotificationService bruker bare dette interfacet, så testene kan
+    bytte inn en falsk versjon.
+*/
 public interface IPortalEmailSender
 {
     Task SendAsync(string toEmail, string subject, string body);
 }
 
+// Kontrakt for SMS. I dag finnes bare en simulert versjon.
 public interface ISmsSender
 {
     Task SendAsync(string phoneNumber, string message);
@@ -55,6 +61,10 @@ public class SmtpEmailSender : IPortalEmailSender
         Microsoft.Extensions.Options.IOptions<SmtpOptions> options,
         ILogger<SmtpEmailSender> logger)
     {
+        /*
+            Begrep: Options-mønsteret. ASP.NET leser seksjonen Smtp fra innstillingene og fyller ut
+            et SmtpOptions-objekt automatisk (registrert i Program.cs).
+        */
         _options = options.Value;
         _logger = logger;
     }
@@ -65,6 +75,7 @@ public class SmtpEmailSender : IPortalEmailSender
 
     public async Task SendAsync(string toEmail, string subject, string body)
     {
+        // Ingen e-postserver satt opp: skriv e-posten i loggen i stedet for å krasje.
         if (string.IsNullOrWhiteSpace(_options.Host))
         {
             _logger.LogInformation(
@@ -75,6 +86,7 @@ public class SmtpEmailSender : IPortalEmailSender
             return;
         }
 
+        // Avsender, mottaker, emne og tekst.
         using MailMessage message = new MailMessage(_options.From, toEmail, subject, body);
 
         using SmtpClient client = new SmtpClient(_options.Host, _options.Port)
@@ -82,6 +94,7 @@ public class SmtpEmailSender : IPortalEmailSender
             EnableSsl = _options.EnableSsl
         };
 
+        // Sender e-posten til Mailpit (lokalt) eller en ekte e-postserver.
         await client.SendMailAsync(message);
     }
 
@@ -110,8 +123,13 @@ public class SimulatedSmsSender : ISmsSender
 
     public Task SendAsync(string phoneNumber, string message)
     {
+        // SMS-en skrives bare i loggen. Se den med docker compose logs -f app.
         _logger.LogInformation("[Simulert SMS] til {Phone}: {Message}", phoneNumber, message);
 
+        /*
+            Task.CompletedTask betyr «ferdig med en gang». Metoden må returnere en Task fordi
+            interfacet krever det.
+        */
         return Task.CompletedTask;
     }
 

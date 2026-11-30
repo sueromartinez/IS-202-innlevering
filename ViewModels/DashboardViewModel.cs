@@ -22,7 +22,10 @@ public class DashboardViewModel
     // Alle registrerte ressurser, nyeste først.
     public List<Resource> Resources { get; init; } = new();
 
-    // Antall akutte behov.
+    /*
+        Antall akutte behov. => betyr at tallet regnes ut hver gang viewet leser det. På nettsiden:
+        tallet i det røde kortet øverst på dashbordet.
+    */
     public int AcuteCount => Needs.Count(need => need.Priority == NeedPriority.Acute);
 
     // Antall planlagte behov.
@@ -32,8 +35,8 @@ public class DashboardViewModel
     public int ResourceCount => Resources.Count;
 
     /*
-        Counts explicit statuses only; missing or older free text remains unspecified.
-        Nye perioder bruker status/sluttdato; eldre registreringer beholder eksisterende tolkning.
+        Teller bare ressurser med en tydelig status. Nye ressurser bruker status og sluttdato, eldre
+        fritekst telles som «ikke oppgitt».
     */
     public int AvailableCount => Resources.Count(resource =>
         string.Equals(Services.ResourceAvailability.DashboardStatus(resource)?.Trim(), "Tilgjengelig", StringComparison.OrdinalIgnoreCase));
@@ -41,6 +44,7 @@ public class DashboardViewModel
     public int UnavailableCount => Resources.Count(resource =>
         string.Equals(Services.ResourceAvailability.DashboardStatus(resource)?.Trim(), "Ikke tilgjengelig", StringComparison.OrdinalIgnoreCase));
 
+    // Resten: ressurser der statusen ikke kan leses.
     public int UnspecifiedCount => ResourceCount - AvailableCount - UnavailableCount;
 
     /*
@@ -53,8 +57,9 @@ public class DashboardViewModel
     private const int PoengPerRessurs = 100;
 
     /*
-        Nivåene i rekkefølge: navn, nøkkel til CSS (farge på skjoldet),
-        poengene som trengs for å nå nivået, og en tittel som vises i listen.
+        Nivåene i rekkefølge: navn, nøkkel til CSS (farge på skjoldet), poengene som trengs for å nå
+        nivået, og en tittel som vises i listen. Begrep: (string, string, int, string)[] er en liste
+        med tupler, fire verdier i hver rad.
     */
     private static readonly (string Navn, string Nokkel, int Poeng, string Tittel)[] Nivaer =
     {
@@ -77,6 +82,7 @@ public class DashboardViewModel
         {
             var indeks = 0;
 
+            // Går gjennom nivåene fra lavest til høyest. Når poengene er nok, huskes nivået.
             for (var i = 0; i < Nivaer.Length; i++)
             {
                 if (RankPoints >= Nivaer[i].Poeng)
@@ -105,6 +111,7 @@ public class DashboardViewModel
     public int ResourcesToNextRank =>
         IsTopRank
             ? 0
+            // Heltallsdivisjon runder ned. + PoengPerRessurs - 1 gjør at den runder opp i stedet.
             : (NextRankPoints - RankPoints + PoengPerRessurs - 1) / PoengPerRessurs;
 
     // Hvor langt poengstolpen er fylt, fra 0 til 100 prosent.
@@ -122,7 +129,10 @@ public class DashboardViewModel
 
             for (var i = 0; i < Nivaer.Length; i++)
             {
-                // Hvor mange ressurser som kreves for å nå dette nivået
+                /*
+                    Hvor mange ressurser som kreves for å nå dette nivået, for eksempel 500 / 100 =
+                    5.
+                */
                 var kravRessurser = Nivaer[i].Poeng / PoengPerRessurs;
 
                 liste.Add(new RankLevelInfo
@@ -145,7 +155,7 @@ public class DashboardViewModel
 
     // ---- Ferdige tekster til visningen (så Razor-filen slipper logikk) ----
 
-    // Tekst ved poengstolpen, for eksempel "240 / 500 poeng".
+    // På nettsiden: teksten ved poengstolpen, for eksempel «200 / 500 poeng».
     public string RankXpText =>
         IsTopRank
             ? RankPoints + " poeng"

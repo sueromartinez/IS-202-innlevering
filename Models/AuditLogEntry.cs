@@ -22,12 +22,22 @@ namespace FirstWebAppInDocker.Models;
 */
 public class AuditLogEntry
 {
+    /*
+        Primærnøkkel. long i stedet for int, fordi loggen kan bli veldig lang over tid. EF Core gjør
+        en property som heter Id til primærnøkkel automatisk.
+    */
     public long Id { get; set; }
 
+    // Når handlingen skjedde, i UTC. Admin ser den i norsk tid i aktivitetsloggen.
     public DateTime Timestamp { get; set; }
         = DateTime.UtcNow;
 
-    // Identity-ID til brukeren som utførte handlingen (null hvis ukjent).
+    /*
+        Identity-ID til brukeren som utførte handlingen (null hvis ukjent).
+
+        Begrep: [StringLength] er et attributt som bestemmer maks lengde. EF Core bruker det til å
+        lage kolonnen som VARCHAR(255) i MariaDB.
+    */
     [StringLength(255)]
     public string? UserId { get; set; }
 
@@ -38,7 +48,11 @@ public class AuditLogEntry
     [StringLength(150)]
     public string? UserEmail { get; set; }
 
-    // Kort kode for handlingen, f.eks. "ResourceDeleted". Se AuditActions.
+    /*
+        Kort kode for handlingen, f.eks. "ResourceDeleted". Se AuditActions.
+
+        [Required] betyr at kolonnen ikke kan være tom (NOT NULL i databasen).
+    */
     [Required]
     [StringLength(60)]
     public string Action { get; set; }
@@ -50,6 +64,7 @@ public class AuditLogEntry
     public string Details { get; set; }
         = string.Empty;
 
+    // IP-adressen handlingen kom fra. 45 tegn holder også for lange IPv6-adresser.
     [StringLength(45)]
     public string? IpAddress { get; set; }
 }

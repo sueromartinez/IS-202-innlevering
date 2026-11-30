@@ -52,6 +52,11 @@ public sealed class EfResourceMatchingRepository
             Regner ut firkanten rundt søkepunktet.
         */
         (double MinLatitude, double MaxLatitude, double MinLongitude, double MaxLongitude) box =
+            /*
+                En firkant rundt behovet som er litt større enn sirkelen. Databasen kan raskt finne
+                alt inni firkanten. Den nøyaktige avstanden regnes etterpå i
+                ResourceMatchingService.
+            */
             GeoDistance.BoundingBox(center.Latitude, center.Longitude, radiusKm);
 
         /*
@@ -77,15 +82,18 @@ public sealed class EfResourceMatchingRepository
                     && resource.Longitude >= minLongitude
                     && resource.Longitude <= maxLongitude);
 
+        // Er det valgt én eller flere typer, tas bare de med.
         if (types is { Count: > 0 })
         {
             ResourceType[] selectedTypes = types.ToArray();
 
+            // Contains blir til WHERE ResourceType IN (...) i SQL.
             query = query.Where(resource => selectedTypes.Contains(resource.ResourceType));
         }
 
         if (excludeRequestedForNeedId.HasValue)
         {
+            // Behovet vi leter for. Ressurser som allerede er spurt for det, skal ikke vises igjen.
             int needId = excludeRequestedForNeedId.Value;
 
             /*
@@ -97,6 +105,8 @@ public sealed class EfResourceMatchingRepository
                 /*
                     Ressurser som allerede er spurt for dette behovet, tas bort, så de ikke
                     foreslås to ganger.
+
+                    Any inni Where blir en underspørring (NOT EXISTS) i SQL.
                 */
                 !_context.NeedAssignments.Any(assignment =>
                     assignment.NeedId == needId
@@ -106,12 +116,14 @@ public sealed class EfResourceMatchingRepository
                         || assignment.Status == AssignmentStatus.Confirmed)));
         }
 
+        // Først nå sendes hele spørringen med alle filtrene til databasen.
         return await query.ToListAsync();
     }
 
     public async Task<IReadOnlyList<Resource>>
         GetAvailableResourcesForProviderAsync(string userId)
     {
+        // Alle ledige ressurser som tilhører én frivillig. Brukes på «Behov jeg kan hjelpe med».
         return await _context.Resources
             .AsNoTracking()
             .Where(resource =>
@@ -127,6 +139,7 @@ public sealed class EfResourceMatchingRepository
     public async Task<IReadOnlyList<Need>>
         GetOpenNeedsForTypesAsync(IReadOnlyCollection<ResourceType> types)
     {
+        // Ingen typer betyr ingen treff. Vi slipper å spørre databasen.
         if (types.Count == 0)
         {
             return Array.Empty<Need>();
@@ -134,6 +147,7 @@ public sealed class EfResourceMatchingRepository
 
         ResourceType[] selectedTypes = types.ToArray();
 
+        // Åpne behov (Ny eller Vurderes) av typene den frivillige har ressurser av.
         return await _context.Needs
             .AsNoTracking()
             .Where(need =>

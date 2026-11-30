@@ -23,12 +23,18 @@ namespace FirstWebAppInDocker.Models;
 
     Eierskap håndteres gjennom ASP.NET Core Identity.
     Eldre behov kan fremdeles være knyttet til e-postadresse.
+
+    Hver property under blir en kolonne i tabellen Needs i MariaDB. EF Core lager tabellen ut fra
+    klassen (se Migrations/).
 */
 public class Need
 {
     #region Identifikasjon
 
-    // Unik identifikator for behovet.
+    /*
+        Unik ID for behovet. init betyr at den bare kan settes når objektet lages. Databasen velger
+        tallet.
+    */
     public int Id { get; init; }
 
     #endregion
@@ -43,7 +49,7 @@ public class Need
     public NeedPriority Priority { get; set; }
         = NeedPriority.Acute;
 
-    // Antall ressurser som etterspørres.
+    // Antall ressurser som etterspørres, for eksempel 3 aggregater.
     public int Quantity { get; set; } = 1;
 
     // Beskrivelse av behovet og hva ressursen skal brukes til.
@@ -79,12 +85,16 @@ public class Need
         Bruk Latitude og Longitude i databaseoversatte
         LINQ-spørringer inntil geografisk databasemapping
         er implementert.
+
+        [NotMapped]: ikke en kolonne i databasen, bare en hjelpeproperty i koden.
     */
     [NotMapped]
     public Coordinate Position
     {
+        // Når noen leser Position, lages en Coordinate av de to kolonnene.
         get => new Coordinate(Latitude, Longitude);
 
+        // Når noen setter Position, fordeles verdien på de to kolonnene.
         set
         {
             Latitude = value.Latitude;
@@ -99,6 +109,8 @@ public class Need
     /*
         Datoen behovet senest bør være dekket.
         Null betyr at ingen frist er registrert.
+
+        DateTime? med spørsmålstegn betyr at verdien kan være null (ingen frist).
     */
     public DateTime? Deadline { get; set; }
 
@@ -120,7 +132,12 @@ public class Need
     */
     public string? OwnerUserId { get; set; }
 
-    // Navigasjon til Identity-brukeren som eier behovet.
+    /*
+        Navigasjon til Identity-brukeren som eier behovet.
+
+        Begrep: en fremmednøkkel (foreign key) kobler en rad til en rad i en annen tabell, her til
+        brukeren i AspNetUsers.
+    */
     [ForeignKey(nameof(OwnerUserId))]
     public ApplicationUser? OwnerUser { get; set; }
 
@@ -140,10 +157,7 @@ public class Need
     // Tidspunktet behovet ble registrert, angitt i UTC.
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 
-    /*
-        Gangen i et behov: Nytt → Til vurdering → Tildelt → Løst. Vises som kolonnene på
-        Koordinering-siden.
-    */
+    // Gangen i et behov: Ny → Vurderes → Tildelt → Løst. Vises som kolonnene på Koordinering-siden.
     public NeedStatus Status { get; set; } = NeedStatus.New;
 
     #endregion
@@ -154,7 +168,11 @@ public class Need
 */
 public enum NeedPriority
 {
-    // Behov som krever rask oppfølging.
+    /*
+        Behov som krever rask oppfølging.
+
+        Tallene (0, 1) er det som lagres i databasen. Navnet brukes i koden.
+    */
     [Display(Name = "Akutt")]
     Acute = 0,
 

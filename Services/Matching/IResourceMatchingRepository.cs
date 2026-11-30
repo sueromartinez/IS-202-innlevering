@@ -17,6 +17,10 @@ namespace FirstWebAppInDocker.Services.Matching;
     Grensesnittet gjør det mulig å erstatte EF Core med
     en annen datatilgangsimplementasjon uten å endre
     ResourceMatchingService.
+
+    Begrep: Repository-mønsteret samler all databasekode for et område på ett sted.
+    ResourceMatchingService spør bare dette interfacet og vet ikke at det er EF Core og MariaDB bak.
+    Den ekte versjonen er EfResourceMatchingRepository.cs.
 */
 public interface IResourceMatchingRepository
 {

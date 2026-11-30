@@ -25,6 +25,10 @@ public class NeedCoverageService
 {
     #region Felt og konstruktør
 
+    /*
+        Hvor langt unna en ressurs kan være og fortsatt telle som dekning. På nettsiden: «behov uten
+        ressurser innen 50 km» i situasjonsrapporten.
+    */
     public const double CoverageRadiusKm = 50;
 
     private readonly ApplicationDbContext _context;
@@ -47,9 +51,17 @@ public class NeedCoverageService
     {
         DateTime now = DateTime.UtcNow;
 
+        /*
+            Henter alle ledige ressurser én gang, med bare de feltene vi trenger. Det er mye raskere
+            enn én spørring per behov.
+        */
         var resources =
             (await _context.Resources
                 .AsNoTracking()
+                /*
+                    Etter ToListAsync filtreres det i minnet, fordi EffectiveStatus er C#-kode som
+                    databasen ikke forstår.
+                */
                 .Where(resource => resource.Status == ResourceStatus.Available)
                 .Select(resource => new
                 {
@@ -66,11 +78,13 @@ public class NeedCoverageService
                 == ResourceStatus.Available)
             .ToList();
 
+        // Svaret: behov-ID → antall ressurser i nærheten.
         Dictionary<int, int> result = new Dictionary<int, int>();
 
         foreach (Need need in needs)
         {
             result[need.Id] =
+                // Teller ressurser av samme type som er innen 50 km (Haversine-avstand).
                 resources.Count(resource =>
                     resource.ResourceType == need.ResourceType
                     && GeoDistance.HaversineKm(

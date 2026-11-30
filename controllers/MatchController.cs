@@ -49,8 +49,13 @@ public class MatchController : Controller
 
     private readonly ApplicationDbContext _context;
 
+    // Finner passende ressurser nær et behov (Services/Matching/ResourceMatchingService.cs).
     private readonly ResourceMatchingService _matching;
 
+    /*
+        Sender, avbryter og løser forespørsler, og passer på statusene
+        (Services/Matching/AssignmentService.cs).
+    */
     private readonly AssignmentService _assignments;
 
     private readonly UserManager<ApplicationUser> _userManager;
@@ -89,15 +94,21 @@ public class MatchController : Controller
     [HttpGet]
     public async Task<IActionResult> Index()
     {
+        /*
+            Henter alle behov én gang, og deler dem i aktive og løste under. Det er raskere enn to
+            spørringer.
+        */
         List<Need> allNeeds = await _context.Needs
             .AsNoTracking()
             .OrderByDescending(need => need.Id)
             .ToListAsync();
 
+        // Aktive behov havner på tavla.
         List<Need> activeNeeds = allNeeds
             .Where(need => need.Status != NeedStatus.Resolved)
             .ToList();
 
+        // Løste behov vises i en egen liste under tavla.
         List<Need> resolvedNeeds = allNeeds
             .Where(need => need.Status == NeedStatus.Resolved)
             .ToList();
@@ -105,6 +116,9 @@ public class MatchController : Controller
         /*
             Bare Requested og Confirmed skal telle
             som aktive forespørsler på Kanban-tavlen.
+
+            Henter bare behov-ID og status for aktive forespørsler, ikke hele radene. Begrep: var
+            brukes her fordi new { ... } lager en anonym type uten navn.
         */
         var activeAssignmentStates =
             await _context.NeedAssignments
@@ -119,10 +133,15 @@ public class MatchController : Controller
                 })
                 .ToListAsync();
 
+        /*
+            Grupperer forespørslene per behov. Begrep: en Dictionary er en oppslagstabell, her fra
+            behov-ID til listen med forespørsler.
+        */
         var groupedAssignments = activeAssignmentStates
             .GroupBy(assignment => assignment.NeedId)
             .ToDictionary(group => group.Key, group => group.ToList());
 
+        // Tre tabeller: behov-ID → antall som venter på svar, antall bekreftet, og totalt.
         Dictionary<int, int> pendingByNeed = new Dictionary<int, int>();
         Dictionary<int, int> confirmedByNeed = new Dictionary<int, int>();
         Dictionary<int, int> totalByNeed = new Dictionary<int, int>();
@@ -132,6 +151,10 @@ public class MatchController : Controller
             int pending = 0;
             int confirmed = 0;
 
+            /*
+                TryGetValue: finnes behovet i tabellen, får vi forespørslene i relatedAssignments.
+                Hvis ikke, er begge tallene 0.
+            */
             if (groupedAssignments.TryGetValue(need.Id, out var relatedAssignments))
             {
                 pending = relatedAssignments.Count(assignment =>
@@ -152,6 +175,7 @@ public class MatchController : Controller
         ViewBag.TotalByNeed = totalByNeed;
         ViewBag.ResolvedNeeds = resolvedNeeds;
 
+        // Tallene i boksene øverst på Koordinering-siden.
         ViewBag.TotalActiveNeeds = activeNeeds.Count;
         ViewBag.TotalPending = activeNeeds.Sum(need => pendingByNeed[need.Id]);
 
@@ -159,6 +183,7 @@ public class MatchController : Controller
 
         ViewBag.TotalResolvedNeeds = resolvedNeeds.Count;
 
+        // Viewet plasserer hvert behov i riktig kolonne ut fra tallene over.
         return View(activeNeeds);
     }
 
@@ -182,6 +207,10 @@ public class MatchController : Controller
     [HttpGet]
     public async Task<IActionResult> Assignments()
     {
+        /*
+            Alle forespørsler som ikke er avbrutt, nyeste først. Select plukker ut bare feltene
+            siden trenger, så EF Core lager en liten og rask SQL-spørring.
+        */
         var assignmentRows =
             await _context.NeedAssignments
                 .AsNoTracking()
@@ -195,6 +224,10 @@ public class MatchController : Controller
                     {
                         Id = assignment.Id,
 
+                        /*
+                            assignment.Resource er ressursen forespørselen gjelder. EF Core lager en
+                            JOIN mot Resources-tabellen automatisk.
+                        */
                         ResourceName = assignment.Resource!.ResourceName,
 
                         ResourceType = assignment.Resource.ResourceType,
@@ -204,6 +237,7 @@ public class MatchController : Controller
 
                         SuggestedByAssistant = assignment.SuggestedByAssistant,
 
+                        // Kontakt-e-post hvis den er fylt ut, ellers eierens e-post.
                         ContactEmail =
                             assignment.Resource.ContactEmail
                             ?? assignment.Resource.OwnerEmail,
@@ -228,11 +262,13 @@ public class MatchController : Controller
             return View(model);
         }
 
+        // Hvilke behov som har forespørsler. Distinct fjerner duplikater.
         List<int> needIds = assignmentRows
             .Select(assignment => assignment.NeedId)
             .Distinct()
             .ToList();
 
+        // Henter bare de behovene. needIds.Contains blir til WHERE Id IN (...) i SQL.
         List<Need> needs = await _context.Needs
             .AsNoTracking()
             .Where(need => needIds.Contains(need.Id))
@@ -247,6 +283,7 @@ public class MatchController : Controller
                     .Select(assignment => assignment.Row)
                     .ToList());
 
+        // Lager ett kort per behov med forespørslene under.
         foreach (Need need in needs)
         {
             List<AssignmentRowViewModel> rows =
@@ -288,6 +325,7 @@ public class MatchController : Controller
         int id,
         double radiusKm = ResourceMatchingService.DefaultRadiusKm)
     {
+        // Behovet brukeren klikket «Finn ressurser» på. id kommer fra adressen (/Match/Need/5).
         Need? need = await _context.Needs
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.Id == id);
@@ -297,8 +335,10 @@ public class MatchController : Controller
             return NotFound();
         }
 
+        // Sørger for at radius er mellom 1 og 500 km, selv om noen skriver noe rart i adressen.
         radiusKm = NormalizeRadius(radiusKm);
 
+        // Behovets plassering (punktet fra kartet da det ble registrert).
         Coordinate needPosition = need.Position;
 
         // Løste behov skal ikke foreslå nye ressurser.
@@ -321,12 +361,19 @@ public class MatchController : Controller
         /*
             Kartposisjonene ligger utenfor ResourceCandidate
             fordi denne returtypen også brukes av Sami.
+
+            ID-ene til ressursene som ble funnet.
         */
         List<int> candidateIds = candidates
             .Select(candidate => candidate.ResourceId)
             .ToList();
 
-        // Plasseringene sendes med til viewet, slik at de kan tegnes som markører på kartet.
+        /*
+            Plasseringene sendes med til viewet, slik at de kan tegnes som markører på kartet.
+
+            Henter koordinatene til ressursene. Begrep: ToDictionaryAsync lager en oppslagstabell
+            fra ressurs-ID til [breddegrad, lengdegrad].
+        */
         ViewData["CandidatePositions"] =
             await _context.Resources
                 .AsNoTracking()
@@ -342,6 +389,8 @@ public class MatchController : Controller
         /*
             Kansellerte forespørsler skal ikke vises,
             men historikken beholdes i databasen.
+
+            Forespørslene som allerede er sendt for dette behovet, vist nederst på siden.
         */
         List<AssignmentRowViewModel> assignments =
             await _context.NeedAssignments
@@ -379,6 +428,7 @@ public class MatchController : Controller
                 })
                 .ToListAsync();
 
+        // Alt siden trenger: behovet, radius, kandidatene og forespørslene.
         return View(new MatchNeedViewModel
         {
             Need = need,
@@ -417,6 +467,7 @@ public class MatchController : Controller
         string? message,
         bool suggestedByAssistant = false)
     {
+        // ID-en til den som trykket på knappen.
         string? userId = _userManager.GetUserId(User);
 
         if (string.IsNullOrWhiteSpace(userId))
@@ -424,6 +475,7 @@ public class MatchController : Controller
             return Challenge();
         }
 
+        // Behovet forespørselen gjelder.
         Need? need = await _context.Needs
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.Id == needId);
@@ -442,11 +494,19 @@ public class MatchController : Controller
             return Forbid();
         }
 
+        /*
+            Klipper meldingen til maks 500 tegn. Begrep: { Length: > 500 } er et mønster som betyr
+            «ikke null og lengre enn 500».
+        */
         if (message is { Length: > 500 })
         {
             message = message[..500];
         }
 
+        /*
+            Selve jobben gjøres i AssignmentService: sjekker at ressursen er ledig, lagrer
+            forespørselen og sender varsel til den frivillige på e-post og i portalen.
+        */
         ServiceResult result = await _assignments.RequestAsync(
             needId,
             resourceId,
@@ -456,6 +516,7 @@ public class MatchController : Controller
 
         if (result.Success)
         {
+            // Logger forespørselen i aktivitetsloggen. Kom den fra Sami, står det i teksten.
             await this.AuditAsync(
                 AuditActions.RequestSent,
                 $"Forespørsel om ressurs #{resourceId} til behov #{needId}"
@@ -475,10 +536,12 @@ public class MatchController : Controller
             });
         }
 
+        // Grønn eller rød melding, avhengig av om det gikk bra.
         TempData[
             result.Success ? "MatchSuccess" : "MatchError"
         ] = result.Message;
 
+        // Tilbake til «Finn ressurser» for samme behov. Forespørselen står nå i listen nederst.
         return RedirectToAction(
             nameof(Need),
             new { id = needId });
@@ -516,6 +579,9 @@ public class MatchController : Controller
         /*
             Kontroller at forespørselen faktisk tilhører
             behovet som ble sendt inn fra skjemaet.
+
+            Finner forespørselen OG sjekker at den hører til behovet. Begrep: Include henter behovet
+            i samme spørring, så vi kan sjekke eierskapet.
         */
         NeedAssignment? assignment =
             await _context.NeedAssignments
@@ -537,6 +603,7 @@ public class MatchController : Controller
             return Forbid();
         }
 
+        // Setter forespørselen til Avbrutt. Var ressursen opptatt, blir den ledig igjen.
         ServiceResult result = await _assignments.CancelAsync(assignment.Id);
 
         if (result.Success)
@@ -584,6 +651,7 @@ public class MatchController : Controller
             return Challenge();
         }
 
+        // Behovet som skal markeres som løst.
         Need? need = await _context.Needs
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.Id == needId);
@@ -602,6 +670,7 @@ public class MatchController : Controller
             return Forbid();
         }
 
+        // Setter behovet til Løst og gjør de bekreftede ressursene ledige igjen.
         ServiceResult result = await _assignments.ResolveNeedAsync(need.Id);
 
         if (result.Success)
@@ -609,6 +678,7 @@ public class MatchController : Controller
             await this.AuditAsync(AuditActions.NeedResolved, $"Behov #{need.Id} markert som løst");
         }
 
+        // Grønn melding «Behovet er markert som løst».
         TempData[
             result.Success ? "MatchSuccess" : "MatchError"
         ] = result.Message;
@@ -641,11 +711,13 @@ public class MatchController : Controller
     */
     private async Task<bool> CanManageNeedAsync(Need need, string userId)
     {
+        // Admin kan administrere alle behov.
         if (User.IsInRole(IdentitySeeder.AdminRole))
         {
             return true;
         }
 
+        // Har behovet en eier-ID, må den være lik brukerens. Ordinal betyr eksakt sammenligning.
         if (!string.IsNullOrWhiteSpace(need.OwnerUserId))
         {
             return string.Equals(need.OwnerUserId, userId, StringComparison.Ordinal);
@@ -661,6 +733,7 @@ public class MatchController : Controller
             return false;
         }
 
+        // Gammelt behov uten eier-ID: sammenlign e-posten i stedet.
         ApplicationUser? currentUser = await _userManager.GetUserAsync(User);
 
         if (currentUser is null || string.IsNullOrWhiteSpace(currentUser.Email))
@@ -682,11 +755,13 @@ public class MatchController : Controller
     */
     private static double NormalizeRadius(double radiusKm)
     {
+        // IsFinite er false for «uendelig» og «ikke et tall» (NaN). Da bruker vi standardradius.
         if (!double.IsFinite(radiusKm))
         {
             return ResourceMatchingService.DefaultRadiusKm;
         }
 
+        // Clamp: under 1 blir 1, over 500 blir 500.
         return Math.Clamp(radiusKm, MinRadiusKm, MaxRadiusKm);
     }
 
@@ -697,6 +772,10 @@ public class MatchController : Controller
     */
     private bool WantsJson()
     {
+        /*
+            Sami-chatten (sami.js) sender headeren Accept: application/json. Vanlige skjemaer gjør
+            ikke det. Slik vet vi om svaret skal være JSON eller en ny side.
+        */
         return HttpContext.Request.Headers.Accept
             .ToString()
             .Contains("application/json", StringComparison.OrdinalIgnoreCase);

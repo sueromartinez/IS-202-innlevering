@@ -23,6 +23,10 @@ public class ResourceReportRow
 
     public ResourceType Type { get; init; }
 
+    /*
+        Typen og statusen står både som verdi og som norsk tekst, så eksporten kan leses av både
+        mennesker og andre systemer.
+    */
     public string TypeName { get; init; } = string.Empty;
 
     public int Quantity { get; init; }
@@ -39,6 +43,7 @@ public class ResourceReportRow
 
     public string StatusName { get; init; } = string.Empty;
 
+    // Begrep: DateOnly er bare en dato, uten klokkeslett. null betyr ingen sluttdato.
     public DateOnly? AvailableUntil { get; init; }
 
     public string? OwnerName { get; init; }
@@ -67,6 +72,7 @@ public class ResourceReportViewModel
 
     public List<ResourceReportGroup> Groups { get; init; } = new();
 
+    // Summen av ressursene i alle kommunene. Vises øverst på utskriften.
     public int TotalCount => Groups.Sum(group => group.Resources.Count);
 
     public DateTime GeneratedAt { get; init; }
@@ -93,8 +99,13 @@ public class TypeCoverageRow
 
     public int AvailableResources { get; init; }
 
+    /*
+        Mangel: det finnes åpne behov, men ingen ledige ressurser av typen. Vises med rødt i
+        rapporten.
+    */
     public bool IsGap => OpenNeeds > 0 && AvailableResources == 0;
 
+    // Knapp dekning: noen ledige ressurser, men færre enn behovene.
     public bool IsTight => OpenNeeds > 0 && AvailableResources > 0 && AvailableResources < OpenNeeds;
 }
 
@@ -115,6 +126,7 @@ public class OpenNeedRow
 
     public bool IsAssigned { get; init; }
 
+    // Fristen er passert. Vises med rød tekst.
     public bool IsOverdue { get; init; }
 
     public int Quantity { get; init; }
@@ -163,10 +175,12 @@ public class SituationReportViewModel
 
     public int TotalResources { get; init; }
 
+    // Forespørsler som venter på svar fra frivillige.
     public int PendingRequests { get; init; }
 
     public int ConfirmedLast24h { get; init; }
 
+    // Tabellen «Dekning per type».
     public List<TypeCoverageRow> Coverage { get; init; } = new();
 
     // Åpne behov sortert: ikke tildelte først, så akutte, så frist, så eldste.

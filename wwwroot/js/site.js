@@ -9,4 +9,7 @@
     for details on configuring this project to bundle and minify static web assets.
 */
 
-// Write your JavaScript code.
+/*
+    Ingen kode her. All JavaScript ligger i egne filer (kartverket.js, sami.js osv.), så hver fil
+    har ett ansvar.
+*/

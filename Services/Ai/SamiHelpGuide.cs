@@ -33,6 +33,10 @@ public record SamiHelpArticle(
 */
 public static class SamiHelpGuide
 {
+    /*
+        Faste grupper av roller som artiklene merkes med, så hver rolle bare får artikler om det den
+        faktisk kan gjøre.
+    */
     private static readonly SamiRole[] Everyone =
         { SamiRole.Volunteer, SamiRole.PublicActor, SamiRole.Admin };
 
@@ -42,6 +46,7 @@ public static class SamiHelpGuide
 
     private static readonly SamiRole[] Admins = { SamiRole.Admin };
 
+    // Selve artiklene. Hver artikkel: ID, tittel, roller, søkeord og teksten Sami svarer ut fra.
     public static IReadOnlyList<SamiHelpArticle> Articles { get; } = new List<SamiHelpArticle>
     {
         // --- For alle ---
@@ -345,9 +350,11 @@ public static class SamiHelpGuide
     */
     public static List<SamiHelpArticle> Search(string? query, SamiRole role, int maxResults = 3)
     {
+        // Kalles av verktøyet search_help i SamiTools.cs når brukeren spør hvordan noe virker.
         List<SamiHelpArticle> available =
             Articles.Where(article => article.Roles.Contains(role)).ToList();
 
+        // Deler spørsmålet i ord og fjerner småord som «jeg» og «hvordan».
         string[] words = Words(query);
 
         if (words.Length == 0)
@@ -356,8 +363,11 @@ public static class SamiHelpGuide
         }
 
         return available
+            // Gir hver artikkel en poengsum for hvor godt den passer.
             .Select(article => (Article: article, Score: Score(article, words)))
+            // Bare artikler med minst ett treff.
             .Where(item => item.Score > 0)
+            // Best treff først.
             .OrderByDescending(item => item.Score)
             .Take(maxResults)
             .Select(item => item.Article)
@@ -367,6 +377,7 @@ public static class SamiHelpGuide
     // Titlene på alle artiklene brukeren har tilgang til.
     public static List<string> TopicsFor(SamiRole role)
     {
+        // Sami bruker titlene til å foreslå emner når den ikke vet svaret.
         return Articles
             .Where(article => article.Roles.Contains(role))
             .Select(article => article.Title)
@@ -377,10 +388,13 @@ public static class SamiHelpGuide
     {
         string title = Normalize(article.Title);
         string text = Normalize(article.Text);
+
+        // Alt gjøres om til små bokstaver, så «Passord» og «passord» gir treff.
         string[] keywords = article.Keywords.Select(Normalize).ToArray();
 
         int score = 0;
 
+        // Treff i søkeord gir mest poeng, så tittel, så teksten.
         foreach (string word in words)
         {
             if (keywords.Any(keyword => keyword == word))
@@ -421,6 +435,7 @@ public static class SamiHelpGuide
             return Array.Empty<string>();
         }
 
+        // Deler opp ved mellomrom og tegn. Ord på én bokstav og småord tas bort.
         return Normalize(query)
             .Split(new[] { ' ', ',', '.', '?', '!', ':', ';', '«', '»', '"', '\'', '(', ')', '/' },
                 StringSplitOptions.RemoveEmptyEntries)
@@ -431,7 +446,10 @@ public static class SamiHelpGuide
 
     private static string Normalize(string value)
     {
-        // ToLowerInvariant gjør også Æ, Ø og Å om til små bokstaver.
+        /*
+            Normalize(FormC) gjør at æ, ø og å alltid lagres på samme måte, selv om de er skrevet
+            inn forskjellig. ToLowerInvariant gjør også Æ, Ø og Å om til små bokstaver.
+        */
         return value.Normalize(NormalizationForm.FormC).ToLowerInvariant();
     }
 }

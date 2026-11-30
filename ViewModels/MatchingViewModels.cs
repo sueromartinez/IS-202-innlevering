@@ -18,8 +18,10 @@ public class MatchNeedViewModel
 
     public double RadiusKm { get; init; }
 
+    // Ressursene som passer, nærmest først. Vises som kort og som markører på kartet.
     public List<ResourceCandidate> Candidates { get; init; } = new();
 
+    // Forespørslene som allerede er sendt, vist nederst på siden.
     public List<AssignmentRowViewModel> Assignments { get; init; } = new();
 }
 
@@ -39,8 +41,10 @@ public class AssignmentRowViewModel
 
     public string? Message { get; init; }
 
+    // true hvis forespørselen kom fra et forslag fra Sami. Vises med et lite merke.
     public bool SuggestedByAssistant { get; init; }
 
+    // Kontaktinfo til eieren av ressursen.
     public string? ContactEmail { get; init; }
 
     public string? ContactPhone { get; init; }
@@ -71,12 +75,14 @@ public class VolunteerRequestViewModel
 
     public DateTime? NeedDeadline { get; init; }
 
+    // Avstand i luftlinje mellom behovet og ressursen.
     public double DistanceKm { get; init; }
 
     public AssignmentStatus Status { get; init; }
 
     public string? Message { get; init; }
 
+    // Kontaktinfo til den som spurte. null til forespørselen er bekreftet.
     public string? RequesterContact { get; init; }
 
     public DateTime CreatedAt { get; init; }
@@ -87,6 +93,10 @@ public class MatchingNeedsViewModel
 {
     public double RadiusKm { get; init; }
 
+    /*
+        false hvis brukeren ikke har noen ledige ressurser. Da viser siden «Registrer en ressurs
+        først».
+    */
     public bool HasAvailableResources { get; init; }
 
     public List<NeedCandidate> Needs { get; init; } = new();

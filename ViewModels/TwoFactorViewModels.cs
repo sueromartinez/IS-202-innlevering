@@ -14,6 +14,10 @@ namespace FirstWebAppInDocker.ViewModels;
 
 public class TwoFactorLoginViewModel
 {
+    /*
+        Mønsteret krever nøyaktig seks sifre. På nettsiden: feltet der man skriver koden fra
+        e-posten.
+    */
     [Required(ErrorMessage = "Skriv inn engangskoden.")]
     [RegularExpression(@"^[0-9]{6}$", ErrorMessage = "Koden må inneholde seks sifre.")]
     public string Code { get; set; } = string.Empty;

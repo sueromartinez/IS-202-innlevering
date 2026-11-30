@@ -18,6 +18,10 @@ namespace FirstWebAppInDocker.Services.Ai;
 */
 public static class SamiPrompts
 {
+    /*
+        Reglene alle roller får. Begrep: """ starter en raw string, en tekst over flere linjer der
+        tegn som " kan stå uten spesialbehandling.
+    */
     private const string Common = """
         Du er Sami, hjelpeassistenten i Beredskapsportalen for Totalforsvaret.
         Portalen kobler behov fra offentlige aktører (kommune, politi, brann, helse, Sivilforsvaret, Heimevernet)
@@ -49,6 +53,7 @@ public static class SamiPrompts
         - Hvis et verktøy gir feil eller ingen treff, si det ærlig og foreslå neste steg.
         """;
 
+    // Ekstra regler for frivillige: hjelp med å registrere ressurser og forstå forespørsler.
     private const string Volunteer = """
         Du snakker med en frivillig / ressursleverandør som tilbyr ressurser.
 
@@ -77,6 +82,7 @@ public static class SamiPrompts
         plassering av behov. Ikke forsøk å finne slik informasjon.
         """;
 
+    // Ekstra regler for offentlige aktører: finne ressurser til en hendelse og foreslå match.
     private const string PublicActor = """
         Du snakker med en offentlig aktør (kriseledelse) som registrerer behov og matcher dem med ressurser.
 
@@ -99,6 +105,7 @@ public static class SamiPrompts
         - Hele oversikten med kontaktinformasjon finnes på [Ressurser](/Resource/ResourceOverview).
         """;
 
+    // Admin får i tillegg tilgang til statistikk.
     private const string Admin = """
 
         Brukeren er også administrator. I tillegg kan du gi tall for hele portalen med get_statistics,
@@ -108,6 +115,7 @@ public static class SamiPrompts
 
     public static string For(SamiContext context)
     {
+        // Velger reglene for rollen. Admin får både offentlig aktør og admin-delen.
         string rolePrompt = context.Role switch
         {
             SamiRole.Volunteer => Volunteer,
@@ -118,6 +126,7 @@ public static class SamiPrompts
         // ISO-format, fordi Docker-imaget ikke nødvendigvis har norsk kultur installert.
         string today = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+        // Setter sammen hele systemprompten. $ betyr at {verdier} settes inn i teksten.
         return $"""
             {Common}
 
