@@ -96,22 +96,27 @@ noen oppgaver og sa høyt hva de tenkte mens de løste dem. Én av oss så på o
 
 ### Person 1: (hvem, f.eks. medstudent), testet som frivillig
 
-- Klarte:
-- Trengte hjelp med:
-- La merke til:
+- Klarte: å logge inn og registrere som frivillig. Fikk til å lage en ressurs. 
+- Trengte hjelp med: trengte ikke hjelp med noe, annet en at adressen til vedkommende var ugyldig.
+- La merke til: Bruker forsto nettsiden ganske lett, mest sansynlig fordi bruker også hadde samme oppgave. 
 
 ### Person 2: (hvem), testet som offentlig aktør
 
-- Klarte:
+- Klarte: 
 - Trengte hjelp med:
 - La merke til:
 
-### Person 3: (hvem), testet som
+### Person 3: (en på 60 år), testet som firvillig. 
 
-- Klarte:
-- Trengte hjelp med:
-- La merke til:
+- Klarte: Å navigere selv på nettsiden, registrere en ressurs ved bruk av sami. 
+- Trengte hjelp med: Sleit med å se ikoner på kart, på grunn av fargeblindhet. 
+- La merke til: Vedkommende brukte mer tid på navigering av nettsiden, brukere brukte kun telefon i hverdagen og testen ble utført på pc. 
 
+### Person 4: (tidlig 40 år), testet som firvillig. 
+- Klarte: Å lage bruker, samt registrer en ressurs uten probelmer. 
+- Trengte hjelp med: Forsto ikke xp for poengsystemt.
+- La merke til: Vedkommende brukte mindre tid, men sleit litt med språket på nettsiden.
 ### Hva vi lærte og endret
 
--
+- Endret for tilpassing av fargeblindhetsmodus.
+- Endret Xp til vanlig poeng i poengsystemet. 
