@@ -26,18 +26,32 @@
 */
 
 (function () {
+    /*
+        "use strict" gjør at nettleseren sier fra om vanlige feil, for eksempel en variabel som ikke
+        er deklarert.
+    */
     "use strict";
 
+    /*
+        Chatten ligger i Views/Shared/_Sami.cshtml. Finnes den ikke (ikke innlogget), gjør skriptet
+        ingenting.
+    */
     const root = document.getElementById("sami");
 
     if (!root) {
         return;
     }
 
+    /*
+        Begrep: dataset leser data-*-attributter fra HTML-en. Serveren skriver rollen og adressene
+        dit, så skriptet vet hvor det skal sende.
+    */
     const role = root.dataset.role || "volunteer";
     const chatUrl = root.dataset.chatUrl;
     const requestUrl = root.dataset.requestUrl;
     const registerResourceUrl = root.dataset.registerResourceUrl;
+
+    // CSRF-tokenet fra siden. Det sendes med hvert kall, ellers avviser serveren forespørselen.
     const tokenInput = root.querySelector('input[name="__RequestVerificationToken"]');
     const token = tokenInput ? tokenInput.value : "";
 
@@ -52,12 +66,14 @@
     const sendButton = document.getElementById("samiSend");
     const hint = document.getElementById("samiHint");
 
+    // Nøkkelen inneholder brukeren, så to brukere på samme PC ikke ser hverandres samtaler.
     const historyKey = "sami:" + root.dataset.user + ":history";
     const openKey = "sami:" + root.dataset.user + ":open";
     const hintKey = "sami:hint-dismissed";
 
     // --- Tekst per rolle ---
 
+    // Velkomstmeldingen, forskjellig for hver rolle.
     const welcome = {
         volunteer:
             "Hei! Jeg er Sami, hjelpeassistenten i portalen. Fortell meg hva du vil tilby og hvor det står, " +
@@ -71,6 +87,7 @@
             "og svare på spørsmål om **alt i portalen**, også brukeradministrasjon."
     };
 
+    // Forslagsknappene som vises før man har skrevet noe.
     const starters = {
         volunteer: [
             "Hjelp meg å registrere en ressurs",
@@ -109,12 +126,17 @@
         }
     }
 
+    /*
+        Begrep: sessionStorage er som localStorage, men tømmes når fanen lukkes. Samtalen overlever
+        derfor sidebytte, men ikke at nettleseren lukkes.
+    */
     let history = load(sessionStorage, historyKey, []);
 
     if (!Array.isArray(history)) {
         history = [];
     }
 
+    // true mens vi venter på svar, så man ikke kan sende to meldinger samtidig.
     let busy = false;
 
     // --- Trygg formatering av tekst fra modellen ---
@@ -132,6 +154,10 @@
             .replace(/'/g, "&#39;");
     }
 
+    /*
+        Gjør **fet** til fet skrift og [tekst](/sti) til lenker. Kjøres bare på tekst som allerede
+        er gjort ufarlig med escapeHtml.
+    */
     function formatInline(escaped) {
         return escaped
             // **fet**
@@ -142,6 +168,7 @@
             .replace(/\[([^\]]+)\]\(([^)]*)\)/g, "$1");
     }
 
+    // Gjør svaret fra Sami om til HTML med avsnitt og lister.
     function formatMessage(text) {
         const lines = escapeHtml(text).split(/\r?\n/);
         let html = "";
@@ -164,6 +191,11 @@
 
         lines.forEach(function (rawLine) {
             const line = rawLine.trim();
+
+            /*
+                Linjer som starter med - eller * blir punktliste. Linjer som starter med 1. blir
+                nummerert liste.
+            */
             const bullet = line.match(/^[-*•]\s+(.*)$/);
             const numbered = line.match(/^\d+[.)]\s+(.*)$/);
 
@@ -198,6 +230,7 @@
 
     // --- Visning ---
 
+    // Lager en chatboble og legger den nederst i samtalen.
     function addMessageElement(from, text, isError) {
         const element = document.createElement("div");
         element.className = "sami-message " + (from === "user" ? "from-user" : "from-sami");
@@ -207,8 +240,13 @@
         }
 
         if (from === "user") {
+            /*
+                Brukerens tekst settes med textContent, som aldri tolkes som HTML. Det beskytter mot
+                XSS.
+            */
             element.textContent = text;
         } else {
+            // Samis tekst har vært gjennom escapeHtml først, så den er trygg å sette som HTML.
             element.innerHTML = formatMessage(text);
         }
 
@@ -216,6 +254,7 @@
         return element;
     }
 
+    // Lager et forslagskort med ressurs, avstand, begrunnelse og knappen «Send forespørsel».
     function addSuggestionCard(suggestion, entry) {
         const card = document.createElement("article");
         card.className = "sami-card";
@@ -245,6 +284,7 @@
         status.className = "sami-card-status";
         status.setAttribute("role", "status");
 
+        // Allerede sendt (husket fra før): vis kortet som ferdig.
         if (suggestion.sent) {
             button.disabled = true;
             button.textContent = "Forespørsel sendt";
@@ -277,6 +317,7 @@
         meta.className = "sami-card-meta";
         meta.textContent = "Utkast til ny ressurs, ikke lagret ennå";
 
+        // En liste med feltene i utkastet: type, beskrivelse, antall osv.
         const list = document.createElement("dl");
         list.className = "sami-draft-fields";
 
@@ -332,7 +373,10 @@
         draft.sent = true;
         save(sessionStorage, historyKey, history);
 
-        // Et vanlig skjema som sendes med POST, akkurat som "Registrer ressurs"-siden.
+        /*
+            Lager et usynlig skjema med feltene fra utkastet og sender det. Serveren behandler det
+            akkurat som om brukeren hadde fylt ut skjemaet selv.
+        */
         const form = document.createElement("form");
         form.method = "post";
         form.action = registerResourceUrl;
@@ -352,6 +396,7 @@
             form.appendChild(input);
         });
 
+        // CSRF-tokenet må også være med i skjemaet.
         const tokenField = document.createElement("input");
         tokenField.type = "hidden";
         tokenField.name = "__RequestVerificationToken";
@@ -359,9 +404,12 @@
         form.appendChild(tokenField);
 
         document.body.appendChild(form);
+
+        // Sender skjemaet. Nettleseren går til dashbordet med den nye ressursen.
         form.submit();
     }
 
+    // Viser forslagsknappene, men bare når samtalen er tom.
     function renderStarters() {
         startersEl.innerHTML = "";
 
@@ -381,6 +429,7 @@
         });
     }
 
+    // Tegner hele samtalen på nytt fra history, for eksempel etter sidebytte.
     function renderAll() {
         messagesEl.innerHTML = "";
         addMessageElement("sami", welcome[role] || welcome.volunteer);
@@ -405,6 +454,7 @@
         messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
+    // Viser «Sami tenker …» med tre prikker mens vi venter.
     function showTyping() {
         const element = document.createElement("div");
         element.className = "sami-message from-sami";
@@ -433,6 +483,7 @@
 
     // --- Snakk med serveren ---
 
+    // Leser JSON-svaret. Får vi HTML i stedet, er brukeren sannsynligvis logget ut.
     async function readJson(response) {
         const type = response.headers.get("content-type") || "";
 
@@ -455,6 +506,7 @@
             return;
         }
 
+        // Legger meldingen til samtalen og lagrer den.
         history.push({ role: "user", text: message });
         save(sessionStorage, historyKey, history);
 
@@ -466,12 +518,14 @@
         showTyping();
 
         try {
+            // Sender hele samtalen til SamiController (POST /Sami/Chat) og venter på svaret.
             const response = await fetch(chatUrl, {
                 method: "POST",
                 credentials: "same-origin",
                 headers: {
                     "Content-Type": "application/json",
                     "Accept": "application/json",
+                    // CSRF-tokenet sendes i en header, fordi dette ikke er et vanlig skjema.
                     "RequestVerificationToken": token
                 },
                 body: JSON.stringify({
@@ -484,10 +538,15 @@
 
             const data = await readJson(response);
 
+            /*
+                response.ok er false ved feilkoder som 400 eller 503. Da vises feilmeldingen fra
+                serveren.
+            */
             if (!response.ok) {
                 throw new Error(data.error || "Sami fikk ikke svart. Prøv igjen om litt.");
             }
 
+            // Svaret fra Sami: tekst, forslag og utkast.
             const entry = {
                 role: "assistant",
                 text: data.reply,
@@ -509,6 +568,7 @@
         } catch (error) {
             hideTyping();
 
+            // TypeError fra fetch betyr at nettverket feilet.
             const text = error instanceof TypeError
                 ? "Fikk ikke kontakt med serveren. Sjekk nettforbindelsen og prøv igjen."
                 : error.message;
@@ -533,6 +593,7 @@
         status.className = "sami-card-status";
         status.textContent = "";
 
+        // Bygger skjemadata, som om det var et vanlig skjema på «Finn ressurser».
         const body = new URLSearchParams();
         body.append("needId", suggestion.needId);
         body.append("resourceId", suggestion.resourceId);
@@ -541,6 +602,10 @@
         body.append("__RequestVerificationToken", token);
 
         try {
+            /*
+                Sender til MatchController.SendRequest. Accept: application/json gjør at vi får JSON
+                tilbake i stedet for en ny side.
+            */
             const response = await fetch(requestUrl, {
                 method: "POST",
                 credentials: "same-origin",
@@ -574,6 +639,7 @@
 
     // --- Åpne og lukke ---
 
+    // Åpner chatpanelet. moveFocus bestemmer om markøren skal flyttes til tekstfeltet.
     function open(moveFocus) {
         root.classList.add("is-open");
         panel.hidden = false;
@@ -600,6 +666,7 @@
         save(localStorage, hintKey, true);
     }
 
+    // Tekstfeltet vokser med teksten, opp til 130 piksler høyt.
     function resizeInput() {
         input.style.height = "auto";
         input.style.height = Math.min(input.scrollHeight, 130) + "px";
@@ -610,6 +677,7 @@
     launcher.addEventListener("click", function () { open(true); });
     closeButton.addEventListener("click", close);
 
+    // Knappen «Ny samtale» tømmer historikken.
     resetButton.addEventListener("click", function () {
         if (busy) {
             return;
@@ -623,6 +691,7 @@
 
     hint.querySelector(".sami-hint-close").addEventListener("click", dismissHint);
 
+    // preventDefault stopper at nettleseren laster siden på nytt. Vi sender med fetch i stedet.
     form.addEventListener("submit", function (event) {
         event.preventDefault();
         sendMessage(input.value);
@@ -638,6 +707,7 @@
 
     input.addEventListener("input", resizeInput);
 
+    // Escape lukker chatten.
     panel.addEventListener("keydown", function (event) {
         if (event.key === "Escape") {
             close();
@@ -667,8 +737,10 @@
         ask(trigger.getAttribute("data-sami-ask"));
     });
 
+    // Gjør det mulig for andre skript på siden å åpne Sami eller stille et spørsmål.
     window.Sami = { ask: ask, open: open };
 
+    // Når siden lastes: tegn samtalen.
     renderAll();
 
     if (load(sessionStorage, openKey, false)) {

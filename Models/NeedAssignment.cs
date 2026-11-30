@@ -33,14 +33,21 @@ public class NeedAssignment
 {
     public int Id { get; set; }
 
+    // Fremmednøkkel til behovet. EF Core kobler NeedId og Need automatisk fordi navnene passer.
     public int NeedId { get; set; }
 
+    // Begrep: en navigasjonsproperty. Med Include(a => a.Need) fyller EF Core inn hele behovet.
     public Need? Need { get; set; }
 
+    // Fremmednøkkel til ressursen.
     public int ResourceId { get; set; }
 
     public Resource? Resource { get; set; }
 
+    /*
+        Sendt → Bekreftet, Avslått eller Avbrutt. Status er også en samtidighetsnøkkel (se
+        ApplicationDbContext), så to personer ikke kan endre den samtidig.
+    */
     public AssignmentStatus Status { get; set; }
         = AssignmentStatus.Requested;
 
@@ -61,9 +68,11 @@ public class NeedAssignment
     public DateTime CreatedAt { get; set; }
         = DateTime.UtcNow;
 
+    // Når den frivillige svarte. null til det er svart.
     public DateTime? RespondedAt { get; set; }
 }
 
+// Statusene en forespørsel kan ha, med norske navn til nettsiden.
 public enum AssignmentStatus
 {
     [Display(Name = "Venter på svar")]

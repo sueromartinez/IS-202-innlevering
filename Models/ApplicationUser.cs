@@ -26,10 +26,17 @@ namespace FirstWebAppInDocker.Models;
     - tofaktorautentisering
     - lockout
     - sikkerhetstokens
+
+    Begrep: arv (: IdentityUser). ApplicationUser får alle feltene Identity har fra før (Id, Email,
+    PasswordHash, PhoneNumber osv.), og vi legger bare til våre egne under. Lagres i tabellen
+    AspNetUsers.
 */
 public class ApplicationUser : IdentityUser
 {
-    // Navnet som vises i Beredskapsportalen.
+    /*
+        Begrep: { get; set; } er en property, et felt som kan leses og settes. = string.Empty gir
+        tom tekst som startverdi. Navnet vises i menyen og på dashbordet.
+    */
     public string Name { get; set; } = string.Empty;
 
     /*

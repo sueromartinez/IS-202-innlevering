@@ -18,6 +18,11 @@ namespace FirstWebAppInDocker.ViewModels;
 */
 public class RegisterNeedsViewModel
 {
+    /*
+        Feltene i skjemaet heter Needs[0].Description, Needs[1].Description osv. ASP.NET gjør dem om
+        til en liste automatisk. På nettsiden: knappen «Legg til behov» legger til et nytt sett med
+        felt.
+    */
     public List<NeedItemViewModel> Needs { get; init; } = new();
 }
 
@@ -30,6 +35,10 @@ public class NeedItemViewModel
     // Id til behovet som endres. Er 0 ved registrering.
     public int Id { get; init; }
 
+    /*
+        ? betyr at typen kan mangle, slik at «Velg type» i nedtrekkslisten gir en feilmelding i
+        stedet for å bli Transport (første verdi).
+    */
     [Required(ErrorMessage = "Velg type behov")]
     [Display(Name = "Type behov")]
     public ResourceType? ResourceType { get; init; }
@@ -54,12 +63,13 @@ public class NeedItemViewModel
     [Display(Name = "Kontaktperson")]
     public string? ContactName { get; init; }
 
+    // [Phone] sjekker at teksten ser ut som et telefonnummer.
     [StringLength(30, ErrorMessage = "Maks 30 tegn")]
     [Phone(ErrorMessage = "Skriv inn et gyldig telefonnummer")]
     [Display(Name = "Telefon")]
     public string? ContactPhone { get; init; }
 
-    // Settes når brukeren klikker i kartet
+    // Settes av JavaScript i Views/Need/RegisterNeed.cshtml når brukeren klikker i kartet.
     public double? Latitude { get; init; }
 
     public double? Longitude { get; init; }

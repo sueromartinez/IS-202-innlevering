@@ -20,6 +20,10 @@ namespace FirstWebAppInDocker.Services;
 // Kodene for handlingene som logges, med norsk visningsnavn.
 public static class AuditActions
 {
+    /*
+        Kodene lagres i kolonnen Action i tabellen AuditLog. Faste konstanter hindrer skrivefeil,
+        fordi kompilatoren sier fra hvis navnet ikke finnes.
+    */
     public const string Login = "Login";
     public const string LoginFailed = "LoginFailed";
     public const string Logout = "Logout";
@@ -41,6 +45,10 @@ public static class AuditActions
     public const string Export = "Export";
     public const string ReportGenerated = "ReportGenerated";
 
+    /*
+        Oversetter kodene til norske navn. På nettsiden: det er disse som står i aktivitetsloggen og
+        i filteret der.
+    */
     public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
     {
         [Login] = "Innlogging",
@@ -67,6 +75,7 @@ public static class AuditActions
 
     public static string NameOf(string action)
     {
+        // Ukjent kode vises som den er, i stedet for å krasje.
         return Names.TryGetValue(action, out string? name) ? name : action;
     }
 }
@@ -101,10 +110,15 @@ public class AuditService
         string? userIdOverride = null,
         string? userEmailOverride = null)
     {
+        // Står utenfor try, så catch-blokken kan rydde bort raden hvis lagringen feiler.
         AuditLogEntry? entry = null;
 
         try
         {
+            /*
+                Begrep: en claim er en opplysning i innloggingscookien, for eksempel bruker-ID eller
+                e-post. Override brukes når ingen er innlogget ennå, som ved mislykket innlogging.
+            */
             string? userId = userIdOverride ?? user?.FindFirstValue(ClaimTypes.NameIdentifier);
 
             string? userEmail =
@@ -112,9 +126,11 @@ public class AuditService
                 ?? user?.FindFirstValue(ClaimTypes.Email)
                 ?? user?.Identity?.Name;
 
+            // Én rad i loggen: når, hvem, hva og fra hvilken IP-adresse.
             entry = new AuditLogEntry
             {
                 Timestamp = DateTime.UtcNow,
+                // Truncate klipper teksten så den passer i kolonnen i databasen.
                 UserId = Truncate(userId, 255),
                 UserEmail = Truncate(userEmail, 150),
                 Action = Truncate(action, 60) ?? action,
@@ -122,6 +138,7 @@ public class AuditService
                 IpAddress = Truncate(ipAddress, 45)
             };
 
+            // Lagrer raden i tabellen AuditLog.
             _context.AuditLog.Add(entry);
 
             await _context.SaveChangesAsync();
@@ -137,6 +154,7 @@ public class AuditService
             // Fjern linjen igjen, så den ikke blir lagret av en senere SaveChanges.
             if (entry is not null)
             {
+                // Detached betyr at EF Core glemmer raden helt.
                 _context.Entry(entry).State = Microsoft.EntityFrameworkCore.EntityState.Detached;
             }
         }
@@ -153,6 +171,7 @@ public class AuditService
             return null;
         }
 
+        // Kortere enn grensen: uendret. Ellers de første maxLength tegnene.
         return value.Length <= maxLength ? value : value[..maxLength];
     }
 
@@ -170,6 +189,10 @@ public static class AuditControllerExtensions
 {
     // Henter innlogget bruker og IP-adresse automatisk, så controllerne slipper å gjøre det.
     public static async Task AuditAsync(
+        /*
+            Begrep: this foran første parameter gjør dette til en extension method. Da kan alle
+            controllere skrive this.AuditAsync(...) som om metoden var deres egen.
+        */
         this ControllerBase controller,
         string action,
         string details,
@@ -178,6 +201,10 @@ public static class AuditControllerExtensions
     {
         HttpContext? httpContext = controller.HttpContext;
 
+        /*
+            Henter AuditService fra ASP.NET sitt lager av tjenester. Finnes den ikke (i noen
+            tester), gjør vi ingenting.
+        */
         if (httpContext?.RequestServices?.GetService(typeof(AuditService)) is not AuditService audit)
         {
             return;
@@ -187,6 +214,7 @@ public static class AuditControllerExtensions
             httpContext.User,
             action,
             details,
+            // IP-adressen til den som gjorde handlingen.
             httpContext.Connection?.RemoteIpAddress?.ToString(),
             userIdOverride,
             userEmailOverride);

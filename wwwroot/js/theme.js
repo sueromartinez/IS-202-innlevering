@@ -15,11 +15,19 @@
     og slår fargeblind modus av og på. Husker begge valgene i nettleseren.
 */
 
+/*
+    Begrep: (function () { ... })() er en funksjon som kjører med en gang. Variablene inni blir ikke
+    synlige for andre skript på siden. Filen lastes i <head>, før siden tegnes.
+*/
 (function () {
 
     // 1. Hent lagret valg. Lyseblått er standard.
     var saved = null;
     try {
+        /*
+            Begrep: localStorage er et lite lager i nettleseren som huskes mellom besøk. try/catch
+            fordi noen nettlesere blokkerer det i privat modus.
+        */
         saved = localStorage.getItem("theme");
     } catch (e) { }
 
@@ -27,7 +35,7 @@
         saved = "light";
     }
 
-    // 2. Sett temaet med en gang, før siden tegnes (så det ikke blinker).
+    // Setter data-theme på <html>. CSS-en i theme.css velger farger ut fra denne verdien.
     document.documentElement.setAttribute("data-theme", saved);
 
     // Fargeblind modus er av som standard. Fargene ligger i theme.css.
@@ -58,13 +66,14 @@
 
     var CB_PREFIX = '[data-colorblind="on"]';
 
-    // Faste fargeblindvennlige farger for portalens viktigste farger.
+    // Oppslagstabell: portalens viktigste røde og grønne farger → faste erstatningsfarger.
     var FASTE = {
         "#d34b4b": "#c2410c",
         "#c63d3d": "#c2410c",
         "#23855b": "#0b4f8a"
     };
 
+    // Fargenavn som «red» og «green», med hex-koden de tilsvarer.
     var NAVNEFARGER = {
         red: "#ff0000", darkred: "#8b0000", crimson: "#dc143c", firebrick: "#b22222",
         indianred: "#cd5c5c", tomato: "#ff6347", green: "#008000", darkgreen: "#006400",
@@ -72,6 +81,7 @@
         mediumseagreen: "#3cb371"
     };
 
+    // Gjør #ff0000 om til { r: 255, g: 0, b: 0 }. Korte koder som #f00 utvides først.
     function hexTilRgb(hex) {
         hex = hex.replace("#", "");
         if (hex.length === 3 || hex.length === 4) {
@@ -85,6 +95,10 @@
         };
     }
 
+    /*
+        Gjør om til HSL: fargetone (h, 0–360 grader), metning (s) og lyshet (l). Da er det lett å se
+        om en farge er rød eller grønn, bare ut fra h.
+    */
     function rgbTilHsl(r, g, b) {
         r /= 255; g /= 255; b /= 255;
         var max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -100,6 +114,7 @@
         return { h: h, s: s, l: l };
     }
 
+    // Motsatt vei: fra HSL tilbake til RGB.
     function hslTilRgb(h, s, l) {
         function f(n) {
             var k = (n + h / 30) % 12;
@@ -109,6 +124,7 @@
         return { r: f(0), g: f(8), b: f(4) };
     }
 
+    // Gjør RGB om til en hex-kode som #c2410c.
     function tilHex(c) {
         return "#" + [c.r, c.g, c.b].map(function (v) {
             return ("0" + v.toString(16)).slice(-2);
@@ -133,6 +149,7 @@
 
         var ny;
 
+        // Fargetone under 18 eller over 330 grader er rødt.
         if (hsl.h < 18 || hsl.h >= 330) {
             // Rødt og rosa -> oransje. Mørkere, så hvit tekst fortsatt syns.
             ny = hslTilRgb(22, Math.max(hsl.s, 0.6), hsl.l > 0.85 ? hsl.l : hsl.l * 0.9);
@@ -153,10 +170,7 @@
             : "rgba(" + c.r + ", " + c.g + ", " + c.b + ", " + Math.round(c.a * 1000) / 1000 + ")";
     }
 
-    /*
-        Heksfarger må ikke etterfølges av bokstav eller bindestrek, ellers ville
-        f.eks. «url(#face-bronse)» (en henvisning i SVG) blitt tolket som fargen #face.
-    */
+    // Mønster som finner farger i en CSS-tekst: hex-koder, rgb()/rgba() og fargenavn.
     var FARGE_REGEX = new RegExp(
         "#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\\w-])" +
         "|rgba?\\(\\s*\\d+(?:\\.\\d+)?%?\\s*[, ]\\s*\\d+(?:\\.\\d+)?%?\\s*[, ]\\s*\\d+(?:\\.\\d+)?%?\\s*(?:[,/]\\s*[\\d.]+%?\\s*)?\\)" +
@@ -165,6 +179,7 @@
         "gi"
     );
 
+    // Gjør en funnet farge (navn, hex eller rgb) om til { r, g, b, a }.
     function lesFarge(tekst) {
         var t = tekst.toLowerCase();
         if (NAVNEFARGER[t]) return hexTilRgb(NAVNEFARGER[t]);
@@ -227,6 +242,10 @@
         return CB_PREFIX + " " + del;
     }
 
+    /*
+        Går gjennom alle CSS-reglene og lager en kopi med nye farger for hver regel som har rødt
+        eller grønt. Kopien gjelder bare når data-colorblind="on" står på <html>.
+    */
     function lagRegler(regler, foreldre, ut) {
         for (var i = 0; i < regler.length; i++) {
             var regel = regler[i];
@@ -264,6 +283,7 @@
                 deler = fulle;
             }
 
+            // Går gjennom hver egenskap i regelen (color, background osv.) og bytter fargene.
             var erklaringer = [];
             for (var j = 0; j < regel.style.length; j++) {
                 var navn = regel.style[j];
@@ -285,6 +305,7 @@
         }
     }
 
+    // Leser alle stilarkene på siden og lager ett nytt <style>-element med de byttede fargene.
     function byggFargeblindStil() {
         var ut = [];
 
@@ -311,7 +332,12 @@
         document.head.appendChild(stil);
     }
 
-    // Farger skrevet rett i HTML-en: style="...", fill="..." og stroke="..."
+    /*
+        Farger skrevet rett i HTML-en: style="...", fill="..." og stroke="..."
+
+        Bytter farger i ett HTML-element. Den gamle verdien lagres i data-cb-original, så den kan
+        settes tilbake.
+    */
     function byttElement(el) {
         if (el.nodeType !== 1 || el.hasAttribute("data-cb-original")) return;
 
@@ -340,6 +366,7 @@
         for (var i = 0; i < alle.length; i++) byttElement(alle[i]);
     }
 
+    // Når modusen slås av: sett alle elementene tilbake til de opprinnelige fargene.
     function gjenopprettInnhold() {
         var alle = document.querySelectorAll("[data-cb-original]");
         for (var i = 0; i < alle.length; i++) {
@@ -354,12 +381,18 @@
 
     var observator = null;
 
+    // Slår på modusen: lag ny stil og bytt farger i elementene som allerede finnes.
     function startFargeblind() {
         byggFargeblindStil();
         byttInnhold(document.body);
 
         if (!observator && window.MutationObserver) {
-            // Kart og lister som lages etterpå (f.eks. kartmarkører) får også nye farger.
+            /*
+                Kart og lister som lages etterpå (f.eks. kartmarkører) får også nye farger.
+
+                Begrep: MutationObserver sier fra når nye elementer legges til siden, for eksempel
+                kartmarkører som tegnes etterpå.
+            */
             observator = new MutationObserver(function (endringer) {
                 endringer.forEach(function (endring) {
                     for (var i = 0; i < endring.addedNodes.length; i++) byttInnhold(endring.addedNodes[i]);
@@ -369,6 +402,7 @@
         }
     }
 
+    // Slår av modusen og rydder opp.
     function stoppFargeblind() {
         if (observator) {
             observator.disconnect();
@@ -407,6 +441,7 @@
     // 3. Når siden er lastet: lag knappen og legg den i menyen.
     document.addEventListener("DOMContentLoaded", function () {
 
+        // Lager knappen for lyst/mørkt tema.
         var button = document.createElement("button");
         button.type = "button";
         button.className = "theme-toggle";
@@ -423,11 +458,12 @@
             button.title = tekst;
         }
 
-        // 4. Ved klikk: bytt tema og lagre valget.
+        // Ved klikk: bytt tema og lagre valget.
         button.addEventListener("click", function () {
             var neste = erLyst() ? "navy" : "light";
             document.documentElement.setAttribute("data-theme", neste);
             try {
+                // Lagrer valget, så det huskes neste gang.
                 localStorage.setItem("theme", neste);
             } catch (e) { }
             oppdaterKnapp();
@@ -438,6 +474,8 @@
         /*
             5. Plassering: rett før "Logg ut"-knappen eller "Logg inn"-knappen i menyen.
                Finnes ingen av dem, ligger knappen fast øverst til høyre.
+
+            Finner «Logg ut»- eller «Logg inn»-knappen i menyen. Temaknappene legges rett foran den.
         */
         var anker = document.querySelector(
             'header form[action*="Logout"], header .header-login, header .nav-login-button, header .header-actions'
@@ -456,6 +494,8 @@
         function oppdaterFargeblindKnapp() {
             var pa = erFargeblind();
             var tekst = pa ? "Slå av fargeblind modus" : "Slå på fargeblind modus";
+
+            // aria-pressed forteller skjermlesere om knappen er slått på.
             cbButton.setAttribute("aria-pressed", pa ? "true" : "false");
             cbButton.setAttribute("aria-label", tekst);
             cbButton.title = tekst;
@@ -490,6 +530,7 @@
             });
         }
 
+        // Legger begge knappene inn i menyen, eller fast øverst til høyre hvis menyen mangler.
         if (anker) {
             anker.parentNode.insertBefore(button, anker);
             anker.parentNode.insertBefore(cbButton, anker);

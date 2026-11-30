@@ -22,10 +22,13 @@ public class AdminUserViewModel
 
     public string Role { get; init; } = string.Empty;
 
+    // Deaktivert av admin. Vises som en grå merkelapp, med knappen «Aktiver».
     public bool IsDeactivated { get; init; }
 
+    // Låst i 10 minutter etter for mange feil passord.
     public bool IsTemporarilyLocked { get; init; }
 
+    // true på adminens egen rad. Da skjules knappene for å endre rolle og deaktivere.
     public bool IsCurrentUser { get; init; }
 
     public DateTime CreatedAt { get; init; }
@@ -49,6 +52,7 @@ public class CreatePublicActorViewModel
     [Display(Name = "E-post")]
     public string Email { get; set; } = string.Empty;
 
+    // Admin velger et midlertidig passord og gir det til den offentlige aktøren.
     [Required(ErrorMessage = "Midlertidig passord er påkrevd.")]
     [StringLength(100, MinimumLength = 8, ErrorMessage = "Passordet må være minst 8 tegn.")]
     [DataType(DataType.Password)]
@@ -73,7 +77,12 @@ public class AuditLogViewModel
 
     public int TotalCount { get; init; }
 
+    /*
+        Antall sider, regnet ut fra antall treff og 50 per side. Ceiling runder opp, så 51 treff gir
+        2 sider.
+    */
     public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)Math.Max(1, PageSize)));
 
+    // Antall av hver handling, til oppsummeringen øverst i loggen.
     public Dictionary<string, int> ActionCounts { get; init; } = new();
 }

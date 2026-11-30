@@ -34,6 +34,7 @@ public class NotificationService
 
     private readonly ISmsSender _smsSender;
 
+    // Brukes til å lese App:BaseUrl, adressen til nettsiden som lenkene i e-posten skal peke på.
     private readonly IConfiguration _configuration;
 
     private readonly ILogger<NotificationService> _logger;
@@ -73,25 +74,32 @@ public class NotificationService
         // Først lagres varselet i portalen. Det er den sikreste kanalen.
         _context.Notifications.Add(new Notification
         {
+            // Hvem varselet er til. Varselklokka viser bare varslene til den innloggede brukeren.
             UserId = userId,
+            // Tittel og melding klippes så de passer i kolonnene i databasen.
             Title = Truncate(title, 150),
             Message = Truncate(message, 500),
+            // Lenken varselet åpner når man klikker på det, for eksempel /Request.
             Link = link,
             CreatedAt = DateTime.UtcNow
         });
 
+        // Lagrer varselet. Fra nå av vises det i varselklokka i menyen.
         await _context.SaveChangesAsync();
 
+        // Henter bare e-posten til mottakeren, ikke hele brukeren.
         string? email =
             await _context.Users
                 .Where(user => user.Id == userId)
                 .Select(user => user.Email)
                 .FirstOrDefaultAsync();
 
+        // Adressen til nettsiden. TrimEnd('/') fjerner en eventuell skråstrek på slutten.
         string baseUrl =
             (_configuration["App:BaseUrl"] ?? "http://localhost:8080")
                 .TrimEnd('/');
 
+        // Full lenke til e-posten, for eksempel http://localhost:8080/Request.
         string fullLink = link is null ? baseUrl : baseUrl + link;
 
         /*
@@ -102,6 +110,7 @@ public class NotificationService
         {
             try
             {
+                // Sender e-posten med tittel, melding og lenke.
                 await _emailSender.SendAsync(
                     email,
                     $"Beredskapsportal: {title}",
@@ -114,6 +123,7 @@ public class NotificationService
             }
         }
 
+        // SMS sendes bare hvis et telefonnummer ble sendt med.
         if (!string.IsNullOrWhiteSpace(phoneNumber))
         {
             try
@@ -137,6 +147,7 @@ public class NotificationService
     {
         return value.Length <= maxLength
             ? value
+            // Lang tekst klippes og får … på slutten, så man ser at den er forkortet.
             : value[..(maxLength - 1)] + "…";
     }
 

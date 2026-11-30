@@ -27,6 +27,9 @@ public record AddressResult(
 /*
     Gjør en adresse eller et stedsnavn om til en plassering.
     Eget grensesnitt, slik at testene kan bruke et falskt oppslag uten nettverk.
+
+    Begrep: interfacet gjør at SamiTools ikke trenger å vite at det er Kartverket bak. I testene
+    byttes det ut med et falskt oppslag.
 */
 public interface IAddressLookup
 {
@@ -44,6 +47,7 @@ public class KartverketAddressLookup : IAddressLookup
 
     private readonly HttpClient _httpClient;
 
+    // Reserve når Kartverket ikke finner en gateadresse.
     private readonly NominatimGeocoder _geocoder;
 
     private readonly ILogger<KartverketAddressLookup> _logger;
@@ -72,8 +76,10 @@ public class KartverketAddressLookup : IAddressLookup
             return null;
         }
 
+        // Teksten brukeren skrev til Sami, for eksempel «Storgata 1, Grimstad».
         string query = text.Trim();
 
+        // Prøver Kartverket først. Det gir gate, postnummer og kommune hver for seg.
         AddressResult? address = await SearchKartverketAsync(query, cancellationToken);
 
         if (address is not null)
@@ -90,6 +96,7 @@ public class KartverketAddressLookup : IAddressLookup
         }
 
         return new AddressResult(
+            // Teksten brukes som adresse, klippet til 200 tegn.
             query.Length > 200 ? query[..200] : query,
             null,
             null,
@@ -103,6 +110,10 @@ public class KartverketAddressLookup : IAddressLookup
 
     private async Task<AddressResult?> SearchKartverketAsync(string query, CancellationToken cancellationToken)
     {
+        /*
+            treffPerSide=1 gir bare beste treff. utkoordsys=4326 betyr vanlige GPS-koordinater
+            (breddegrad og lengdegrad).
+        */
         string url =
             "adresser/v1/sok?treffPerSide=1&utkoordsys=4326&sok="
             + Uri.EscapeDataString(query);
@@ -121,6 +132,7 @@ public class KartverketAddressLookup : IAddressLookup
                     await response.Content.ReadAsStreamAsync(cancellationToken),
                     cancellationToken: cancellationToken);
 
+            // Kartverket svarer med en liste under adresser. Tom liste betyr ingen treff.
             if (!document.RootElement.TryGetProperty("adresser", out JsonElement addresses)
                 || addresses.ValueKind != JsonValueKind.Array
                 || addresses.GetArrayLength() == 0)
@@ -130,6 +142,7 @@ public class KartverketAddressLookup : IAddressLookup
 
             JsonElement item = addresses[0];
 
+            // representasjonspunkt er koordinatene til adressen.
             if (!item.TryGetProperty("representasjonspunkt", out JsonElement point)
                 || !TryGetNumber(point, "lat", out double latitude)
                 || !TryGetNumber(point, "lon", out double longitude))
@@ -137,6 +150,7 @@ public class KartverketAddressLookup : IAddressLookup
                 return null;
             }
 
+            // Leser ut delene av adressen, slik skjemaet vil ha dem.
             string? street = GetString(item, "adressetekst");
             string? postalCode = GetString(item, "postnummer");
             string? postalPlace = GetString(item, "poststed");
@@ -147,6 +161,7 @@ public class KartverketAddressLookup : IAddressLookup
                 return null;
             }
 
+            // Setter sammen postnummer og poststed, for eksempel «4876, GRIMSTAD».
             string? postalLocation =
                 string.Join(", ", new[] { postalCode, postalPlace }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
@@ -167,6 +182,7 @@ public class KartverketAddressLookup : IAddressLookup
 
     private static string? GetString(JsonElement element, string name)
     {
+        // Henter et tekstfelt fra JSON, eller null hvis det mangler.
         return element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
@@ -176,6 +192,10 @@ public class KartverketAddressLookup : IAddressLookup
     {
         number = 0;
 
+        /*
+            Henter et tall fra JSON og sjekker at det er et gyldig tall. Begrep: out betyr at
+            metoden gir tilbake en ekstra verdi gjennom parameteren.
+        */
         return element.TryGetProperty(name, out JsonElement value)
             && value.ValueKind == JsonValueKind.Number
             && value.TryGetDouble(out number)

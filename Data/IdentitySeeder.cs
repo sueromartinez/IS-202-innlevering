@@ -29,7 +29,11 @@ public static class IdentitySeeder
 {
     #region Konstanter og felt
 
-    // Rollen for portalens administratorer.
+    /*
+        Rollenavnene står ett sted som konstanter. Resten av koden bruker IdentitySeeder.AdminRole i
+        stedet for å skrive "Admin", så en skrivefeil gir kompileringsfeil i stedet for en feil som
+        ikke merkes.
+    */
     public const string AdminRole = "Admin";
 
     // Rollen for offentlige aktører.
@@ -57,8 +61,16 @@ public static class IdentitySeeder
     */
     public static async Task SeedAsync(IServiceProvider services)
     {
+        /*
+            Begrep: et scope er en «arbeidsøkt» for tjenestene. UserManager og databasen må hentes
+            innenfor et scope, siden dette kjører ved oppstart og ikke i en vanlig forespørsel.
+        */
         using IServiceScope scope = services.CreateScope();
 
+        /*
+            Henter tjenestene vi trenger. GetRequiredService kaster en feil hvis tjenesten ikke er
+            registrert i Program.cs.
+        */
         RoleManager<IdentityRole> roleManager = scope.ServiceProvider
             .GetRequiredService<RoleManager<IdentityRole>>();
 
@@ -75,6 +87,7 @@ public static class IdentitySeeder
             .GetRequiredService<ILoggerFactory>()
             .CreateLogger(nameof(IdentitySeeder));
 
+        // Rollene må finnes før noen brukere kan få dem.
         await SeedRolesAsync(roleManager);
 
         // Samme bryter som Program.cs bruker for utviklingsdata.
@@ -102,6 +115,10 @@ public static class IdentitySeeder
             }
         }
 
+        /*
+            Admin lages alltid, hvis e-post og passord er satt i .env (ADMIN_EMAIL og
+            ADMIN_PASSWORD).
+        */
         await SeedAdminAsync(userManager, configuration, environment, logger);
     }
 
@@ -118,6 +135,7 @@ public static class IdentitySeeder
     */
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
     {
+        // De tre rollene. Lagres i tabellen AspNetRoles.
         string[] roles =
         {
             AdminRole,
@@ -127,6 +145,7 @@ public static class IdentitySeeder
 
         foreach (string roleName in roles)
         {
+            // Finnes rollen fra før (ved omstart), hopper vi over den.
             if (await roleManager.RoleExistsAsync(roleName))
             {
                 continue;
@@ -157,6 +176,7 @@ public static class IdentitySeeder
         IConfiguration configuration,
         ILogger logger)
     {
+        // Finnes testbrukeren allerede, er det ingenting å gjøre.
         ApplicationUser? publicActor = await userManager.FindByEmailAsync(PublicActorEmail);
 
         if (publicActor is not null)
@@ -178,13 +198,23 @@ public static class IdentitySeeder
         /*
             Ingen kjent standardpassord lagres i kildekoden.
             Ved manglende konfigurasjon får demobrukeren et tilfeldig passord.
+
+            Passordet kommer fra PUBLIC_ACTOR_PASSWORD i .env.
         */
         string? configuredPassword = configuration["Seed:PublicActorPassword"];
 
         string password = !string.IsNullOrWhiteSpace(configuredPassword)
             ? configuredPassword
+            /*
+                Ikke satt: lag et langt tilfeldig passord. Aa1! sikrer at det oppfyller
+                passordkravene.
+            */
             : Convert.ToBase64String(RandomNumberGenerator.GetBytes(48)) + "Aa1!";
 
+        /*
+            Testbrukeren offentlig@beredskap.no. EmailConfirmed = true, så den kan logge inn med en
+            gang.
+        */
         ApplicationUser user = new ApplicationUser
         {
             UserName = PublicActorEmail,
@@ -207,6 +237,10 @@ public static class IdentitySeeder
 
         if (!roleResult.Succeeded)
         {
+            /*
+                Fikk ikke brukeren rollen, slettes den igjen, så vi ikke står igjen med en
+                halvferdig konto.
+            */
             await userManager.DeleteAsync(user);
 
             throw new InvalidOperationException(
@@ -235,6 +269,10 @@ public static class IdentitySeeder
         IWebHostEnvironment environment,
         ILogger logger)
     {
+        /*
+            Seed:AdminEmail er det samme som miljøvariabelen Seed__AdminEmail i docker-compose.yml.
+            To understreker blir kolon.
+        */
         string? configuredEmail = configuration["Seed:AdminEmail"];
         string? configuredPassword = configuration["Seed:AdminPassword"];
 
@@ -255,6 +293,7 @@ public static class IdentitySeeder
         string adminEmail = configuredEmail.Trim();
         string adminPassword = configuredPassword;
 
+        // Samme e-postsjekk som [EmailAddress] i skjemaene.
         if (!new EmailAddressAttribute().IsValid(adminEmail))
         {
             throw new InvalidOperationException(
@@ -271,6 +310,7 @@ public static class IdentitySeeder
                 "Seed:AdminPassword må være minst 16 tegn i produksjon.");
         }
 
+        // Finnes admin fra før, endres ingenting, heller ikke passordet.
         ApplicationUser? admin = await userManager.FindByEmailAsync(adminEmail);
 
         if (admin is not null)
@@ -294,6 +334,7 @@ public static class IdentitySeeder
             return;
         }
 
+        // Lager admin-kontoen.
         ApplicationUser newAdmin = new ApplicationUser
         {
             UserName = adminEmail,
@@ -352,6 +393,7 @@ public static class IdentitySeeder
     */
     private static string FormatIdentityErrors(IdentityResult result)
     {
+        // Bare feilkodene, aldri passord, så de kan stå trygt i loggen.
         return string.Join(", ", result.Errors.Select(error => error.Code));
     }
 

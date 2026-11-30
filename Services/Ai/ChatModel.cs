@@ -17,6 +17,9 @@ namespace FirstWebAppInDocker.Services.Ai;
     Felles, leverandøruavhengige typer for samtalen med språkmodellen.
     Ollama og Claude har litt ulike formater; klientene oversetter
     til og fra disse typene, slik at resten av koden er lik.
+
+    Begrep: en enum er en fast liste med navngitte verdier. Her: hvem som «snakker» i samtalen. Tool
+    betyr svaret fra et verktøy vi kjørte i C#.
 */
 public enum ChatRole
 {
@@ -31,14 +34,24 @@ public enum ChatRole
 */
 public class ChatToolCall
 {
+    /*
+        Modellen gir hvert kall en ID, så svaret kan kobles til riktig kall. Begrep: init betyr at
+        verdien bare kan settes når objektet lages.
+    */
     public string Id { get; init; } = string.Empty;
 
+    // Navnet på verktøyet, for eksempel find_nearby_resources.
     public string Name { get; init; } = string.Empty;
 
-    // Argumentene som et JSON-objekt.
+    /*
+        Argumentene som et JSON-objekt.
+
+        Begrep: JsonElement er en bit JSON vi kan lese fra, for eksempel { "type": "Generator" }.
+    */
     public JsonElement Arguments { get; init; }
 }
 
+// Én melding i samtalen som sendes til modellen.
 public class ChatMessage
 {
     public ChatRole Role { get; init; }
@@ -65,9 +78,14 @@ public class ChatToolDefinition
 
     public string Description { get; init; } = string.Empty;
 
+    /*
+        Hvilke argumenter verktøyet tar, beskrevet som JSON Schema. Det er slik modellen vet hva den
+        kan sende inn.
+    */
     public JsonObject Parameters { get; init; } = new();
 }
 
+// Svaret fra modellen: enten tekst til brukeren, eller ønsker om å bruke verktøy.
 public class ChatModelResponse
 {
     public string? Text { get; init; }
@@ -82,6 +100,10 @@ public class ChatModelResponse
 */
 public interface IChatModelClient
 {
+    /*
+        Den ene metoden begge klientene må ha: send systemprompt, meldinger og verktøy, og få svar
+        tilbake. Hvilken klient som brukes, velges i Program.cs ut fra Sami__Provider.
+    */
     Task<ChatModelResponse> CompleteAsync(
         string systemPrompt,
         IReadOnlyList<ChatMessage> messages,
@@ -95,6 +117,7 @@ public interface IChatModelClient
 */
 public class ChatModelUnavailableException : Exception
 {
+    // inner er den opprinnelige feilen (for eksempel timeout), tatt vare på til loggen.
     public ChatModelUnavailableException(string message, Exception? inner = null)
         : base(message, inner)
     {
@@ -116,10 +139,12 @@ public class SamiOptions
 
     public class OllamaSettings
     {
+        // Adressen til Ollama. I Docker settes den til http://ollama:11434 i docker-compose.yml.
         public string BaseUrl { get; set; } = "http://localhost:11434";
 
         public string Model { get; set; } = "qwen2.5:7b";
 
+        // Hvor lenge vi venter på svar. En lokal modell kan være treg, spesielt første gang.
         public int TimeoutSeconds { get; set; } = 180;
     }
 
@@ -133,6 +158,7 @@ public class SamiOptions
 
         public string Model { get; set; } = "claude-haiku-5-5";
 
+        // Begrep: tokens er biter av ord. Dette er grensen for hvor langt svaret kan bli.
         public int MaxTokens { get; set; } = 1024;
 
         public int TimeoutSeconds { get; set; } = 60;
