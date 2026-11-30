@@ -5,8 +5,6 @@
     UserManager mot den databasen, roller og brukere, en innlogget bruker med rolle, Session og
     TempData uten nettleser, og falske e-post- og SMS-tjenester. Da blir hver testfil kort, og
     alle testene settes opp på samme måte.
-
-    Oppgavekrav: 6, 15
 */
 
 using System.Security.Claims;

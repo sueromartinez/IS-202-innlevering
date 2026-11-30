@@ -5,8 +5,6 @@
     er som en liten controller med egen visning, som kan legges inn i menyen på alle sider.
 
     På nettsiden: Tallet på klokka i menyen.
-
-    Oppgavekrav: 19
 */
 
 using System.Security.Claims;

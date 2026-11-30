@@ -8,8 +8,6 @@
 
     På nettsiden: Innloggings- og registreringsskjemaet på forsiden, «Glemt passord», «Profil»,
     «Logg ut» og «Slett konto».
-
-    Oppgavekrav: 8, 9, 14, 18, 20
 */
 
 using FirstWebAppInDocker.Data;

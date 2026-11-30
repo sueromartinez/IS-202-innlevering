@@ -6,8 +6,6 @@
 
     På nettsiden: Sidene «Forespørsler» (med knappene Bekreft/Avslå) og «Behov jeg kan hjelpe
     med» (med knappen «Tilby hjelp»).
-
-    Oppgavekrav: 10, 18, 20
 */
 
 using FirstWebAppInDocker.Data;

@@ -4,8 +4,6 @@
     Hva filen gjør: Tester verktøyene til Sami, blant annet at en rolle ikke får bruke andres
     verktøy. Bruker xUnit, en database i minnet (EF Core InMemory) og Moq, så testene kjører
     raskt uten Docker.
-
-    Oppgavekrav: 6, 15
 */
 
 using System.Text.Json;

@@ -3,8 +3,6 @@
 # Hva filen gjør: Bygges i to steg: først kompileres koden i et stort SDK-image, så kopieres
 # bare det ferdige resultatet over i et lite runtime-image. Det ferdige imaget blir mindre og
 # har ikke kompilatoren.
-#
-# Oppgavekrav: 1, 7
 
 
 # ========================================

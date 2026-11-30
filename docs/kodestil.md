@@ -45,7 +45,8 @@ Tips: **Ctrl+K Ctrl+0** i VS Code lukker alle regioner, så du ser oversikten.
 
 ## Kommentarer
 
-Øverst i hver fil står samme forklaring: *Hva filen gjør*, *På nettsiden* og *Oppgavekrav*.
+Øverst i hver fil står samme forklaring: *Hva filen gjør* og *På nettsiden*. Hvilke krav filen
+oppfyller, står i [kravoversikt.md](kravoversikt.md).
 
 Over hver action står adressen og hva den gjør:
 

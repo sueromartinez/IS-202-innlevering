@@ -10,8 +10,6 @@
 
     På nettsiden: Ingenting vises direkte herfra, men alt brukeren ser er avhengig av at denne
     filen har satt opp databasen, innloggingen og sidene riktig.
-
-    Oppgavekrav: 1, 7, 8, 9, 14
 */
 
 using System.Globalization;

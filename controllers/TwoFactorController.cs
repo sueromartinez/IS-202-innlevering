@@ -8,8 +8,6 @@
     vært enda sikrere.
 
     På nettsiden: Siden «Skriv inn kode» med knappen «Send ny kode».
-
-    Oppgavekrav: 8, 9, 14
 */
 
 using System.Globalization;

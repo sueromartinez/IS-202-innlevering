@@ -3,8 +3,6 @@
 
     Hva filen gjør: Tester at avbryt og bekreft samtidig ikke gir feil booking (mot ekte
     MariaDB). Kjøres mot en egen MariaDB fra docker-compose.integration.yml.
-
-    Oppgavekrav: 6, 15
 */
 
 using FirstWebAppInDocker.Data;

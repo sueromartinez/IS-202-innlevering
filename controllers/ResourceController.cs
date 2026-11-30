@@ -10,8 +10,6 @@
 
     På nettsiden: Sidene «Registrer ressurs», «Endre ressurs» og «Ressurser»/«Mine ressurser»
     (liste + kart), og knappene for å endre status eller slette en ressurs.
-
-    Oppgavekrav: 9, 11, 13, 18, 20, 21, 22
 */
 
 using FirstWebAppInDocker.Data;

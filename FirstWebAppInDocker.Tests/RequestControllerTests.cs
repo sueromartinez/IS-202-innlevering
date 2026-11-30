@@ -5,8 +5,6 @@
     kontaktinfo først etter bekreftelse), «Bekreft»/«Avslå», og alle sjekkene i «Tilby hjelp».
     Bruker xUnit, ekte services og en database i minnet (EF Core InMemory), så testene kjører
     raskt uten Docker.
-
-    Oppgavekrav: 6, 15
 */
 
 using System.Reflection;

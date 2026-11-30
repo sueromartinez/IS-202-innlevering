@@ -5,8 +5,6 @@
     én gang, at feil kode, gammel kode eller kode for en annen bruker avvises, og at koden slutter
     å virke når sikkerhetsstempelet endres (for eksempel ved nytt passord). Bruker en ekte
     UserManager mot en database i minnet og en cache i minnet.
-
-    Oppgavekrav: 6, 14, 15
 */
 
 using System.Text.RegularExpressions;

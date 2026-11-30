@@ -2,8 +2,6 @@
     AdminViewModels.cs
 
     Hva filen gjør: Det adminsidene viser (brukerliste, aktivitetslogg, ny offentlig aktør).
-
-    Oppgavekrav: 18
 */
 
 using System.ComponentModel.DataAnnotations;

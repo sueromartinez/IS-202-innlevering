@@ -8,8 +8,6 @@
 
     På nettsiden: Sidene «Koordinering» (tavle med kolonner), «Finn ressurser» for ett behov
     (liste + kart) og «Tildelinger».
-
-    Oppgavekrav: 10, 18, 19, 20, 22
 */
 
 using FirstWebAppInDocker.Data;

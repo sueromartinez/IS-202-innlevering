@@ -6,8 +6,6 @@
 
     På nettsiden: Forsiden med informasjon og innlogging, og «Oversikt»-siden man kommer til
     etter innlogging.
-
-    Oppgavekrav: 13, 18, 19
 */
 
 using System.Diagnostics;

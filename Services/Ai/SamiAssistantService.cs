@@ -10,8 +10,6 @@
     vi bestemmer i koden hva den får lov til.
 
     På nettsiden: Svarene i chatboblen, og kortene med forslag og ressursutkast.
-
-    Oppgavekrav: 10, 19
 */
 
 using System.Text.Json;

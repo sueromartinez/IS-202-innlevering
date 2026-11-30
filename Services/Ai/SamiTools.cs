@@ -11,8 +11,6 @@
 
     På nettsiden: Forslagskortene med «Send forespørsel» og ressursutkastene med «Registrer
     ressursen» i chatten.
-
-    Oppgavekrav: 10, 14
 */
 
 using System.ComponentModel.DataAnnotations;

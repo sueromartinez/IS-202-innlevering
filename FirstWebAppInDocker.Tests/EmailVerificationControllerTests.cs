@@ -4,8 +4,6 @@
     Hva filen gjør: Tester lenkene fra e-post: at ødelagte eller manglende lenker avvises uten at
     noe endres, at en allerede bekreftet konto får riktig side, og at «Sjekk e-posten din»-siden
     får riktig svar fra serveren. Bruker en ekte UserManager mot en database i minnet.
-
-    Oppgavekrav: 6, 8, 15
 */
 
 using FirstWebAppInDocker.Controllers;

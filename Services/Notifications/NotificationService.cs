@@ -5,8 +5,6 @@
     e-post, og sender SMS hvis brukeren har telefonnummer (SMS er foreløpig simulert).
 
     På nettsiden: Tallet på varselklokka, listen under «Varsler», og e-posten brukeren får.
-
-    Oppgavekrav: 10, 19
 */
 
 using FirstWebAppInDocker.Data;

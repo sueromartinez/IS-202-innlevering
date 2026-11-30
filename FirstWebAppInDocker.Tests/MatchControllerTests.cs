@@ -4,8 +4,6 @@
     Hva filen gjør: Tester sende og avbryte forespørsler og markere behov som løst, med
     tilgangskontroll. Bruker xUnit, en database i minnet (EF Core InMemory) og Moq, så testene
     kjører raskt uten Docker.
-
-    Oppgavekrav: 6, 15
 */
 
 using System.Security.Claims;

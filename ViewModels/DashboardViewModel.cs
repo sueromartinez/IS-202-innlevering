@@ -2,8 +2,6 @@
     DashboardViewModel.cs
 
     Hva filen gjør: Det dashbordet viser: behov, ressurser og nivå/poeng for frivillige.
-
-    Oppgavekrav: 18
 */
 
 using FirstWebAppInDocker.Models;

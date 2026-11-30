@@ -2,8 +2,6 @@
     MatchingViewModels.cs
 
     Hva filen gjør: Det matchingsidene viser: behovet, ressursene og forespørslene.
-
-    Oppgavekrav: 18
 */
 
 using FirstWebAppInDocker.Models;

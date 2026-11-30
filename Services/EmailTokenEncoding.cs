@@ -7,8 +7,6 @@
     AccountController og EmailVerificationController.
 
     På nettsiden: Lenkene i e-postene for å bekrefte e-post, bytte e-post og lage nytt passord.
-
-    Oppgavekrav: 8, 14
 */
 
 using System.Text;

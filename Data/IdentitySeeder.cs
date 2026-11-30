@@ -8,8 +8,6 @@
 
     På nettsiden: Gjør at sensor kan logge inn som admin eller offentlig aktør med en gang (se
     readme.md).
-
-    Oppgavekrav: 4, 8
 */
 
 using System.ComponentModel.DataAnnotations;

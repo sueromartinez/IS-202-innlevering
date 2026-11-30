@@ -5,8 +5,6 @@
     at loggen er lesbar selv om brukeren slettes senere.
 
     På nettsiden: Siden «Aktivitetslogg» som bare admin har tilgang til.
-
-    Oppgavekrav: 14
 */
 
 using System.ComponentModel.DataAnnotations;

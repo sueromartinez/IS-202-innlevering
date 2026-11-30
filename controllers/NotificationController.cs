@@ -5,8 +5,6 @@
 
     På nettsiden: Siden «Varsler». Nye varsler er uthevet første gang de vises. Tallet på klokka
     kommer fra NotificationBellViewComponent.
-
-    Oppgavekrav: 10, 18
 */
 
 using FirstWebAppInDocker.Data;

@@ -5,8 +5,6 @@
     Kjøres bare i utviklingsmiljøet.
 
     På nettsiden: Gjør at kart, lister og dashbord har innhold første gang man åpner portalen.
-
-    Oppgavekrav: 4
 */
 
 using FirstWebAppInDocker.Models;
