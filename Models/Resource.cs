@@ -8,8 +8,6 @@
 
     På nettsiden: Det brukeren fyller ut i «Registrer ressurs» havner her. Det vises igjen i
     ressursoversikten («Ressurser» i menyen), på dashbordet og som markør på kartet.
-
-    Oppgavekrav: 9, 13, 21, 22
 */
 
 using System.ComponentModel.DataAnnotations;

@@ -2,8 +2,6 @@
     PasswordResetViewModels.cs
 
     Hva filen gjør: Skjemaene for glemt og nytt passord.
-
-    Oppgavekrav: 18
 */
 
 using System.ComponentModel.DataAnnotations;

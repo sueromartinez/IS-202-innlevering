@@ -11,8 +11,6 @@
       kode (XSS).
 
     På nettsiden: Alt som skjer i chatvinduet.
-
-    Oppgavekrav: 19
 */
 
 /*

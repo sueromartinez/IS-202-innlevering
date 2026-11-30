@@ -13,8 +13,6 @@
 
     På nettsiden: Det som skjer når man trykker «Send forespørsel», «Bekreft», «Avslå», «Avbryt»
     og «Marker som løst».
-
-    Oppgavekrav: 10
 */
 
 using FirstWebAppInDocker.Data;

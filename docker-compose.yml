@@ -6,8 +6,6 @@
 # Hvorfor Docker: alle får nøyaktig samme oppsett, og ingen trenger å installere databasen
 # selv.
 # Passord og API-nøkkel hentes fra .env, som ikke ligger i Git.
-#
-# Oppgavekrav: 1, 3, 7
 
 
 # Docker Compose-oppsett for lokal utvikling og demonstrasjon.

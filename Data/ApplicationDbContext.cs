@@ -8,8 +8,6 @@
     og alle verdier sendes som parametere, som beskytter mot SQL-injection.
 
     På nettsiden: Alt som vises i lister, kart og oversikter, er hentet gjennom denne klassen.
-
-    Oppgavekrav: 1, 7
 */
 
 using FirstWebAppInDocker.Models;

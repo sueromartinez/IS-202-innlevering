@@ -3,8 +3,6 @@
 
     Hva filen gjør: Navn, e-post, telefon og passord to ganger. RegularExpression sjekker
     telefonnummeret, Compare sjekker at passordene er like.
-
-    Oppgavekrav: 8, 18
 */
 
 using System.ComponentModel.DataAnnotations;

@@ -2,8 +2,6 @@
     LoginViewModel.cs – innloggingsskjemaet
 
     Hva filen gjør: E-post, passord og «Husk meg».
-
-    Oppgavekrav: 9, 18
 */
 
 using System.ComponentModel.DataAnnotations;

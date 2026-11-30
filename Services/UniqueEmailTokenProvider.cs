@@ -10,8 +10,6 @@
     - sletter koden når den er brukt.
 
     På nettsiden: Den 6-sifrede koden i e-posten ved innlogging.
-
-    Oppgavekrav: 14
 */
 
 using System.Globalization;

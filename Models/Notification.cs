@@ -5,8 +5,6 @@
     riktig side.
 
     På nettsiden: Tallet på varselklokka øverst og listen på siden «Varsler».
-
-    Oppgavekrav: 10, 19
 */
 
 using System.ComponentModel.DataAnnotations;

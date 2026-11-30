@@ -9,8 +9,6 @@
 
     På nettsiden: Den frivillige ser forespørselen under «Forespørsler». Den offentlige aktøren
     ser den under «Tildelinger» og på «Finn ressurser».
-
-    Oppgavekrav: 10
 */
 
 using System.ComponentModel.DataAnnotations;

@@ -6,8 +6,6 @@
     adresselengde, koordinater).
     Hvorfor egen ViewModel: skjemaet har andre felt enn tabellen (adressen i tre deler, periode
     i måneder), og brukeren kan ikke sende inn felt som eieren.
-
-    Oppgavekrav: 9, 18, 21
 */
 
 using System.ComponentModel.DataAnnotations;

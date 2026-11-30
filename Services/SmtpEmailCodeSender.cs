@@ -6,8 +6,6 @@
 
     På nettsiden: E-postene brukeren får når hen registrerer seg, logger inn med tofaktor eller
     har glemt passordet.
-
-    Oppgavekrav: 8, 14
 */
 
 using System.Net;

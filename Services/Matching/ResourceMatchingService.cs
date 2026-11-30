@@ -13,8 +13,6 @@
 
     På nettsiden: Listen «Passende ressurser» med "X km unna", sortert nærmest først, og
     markørene på kartet.
-
-    Oppgavekrav: 10, 22
 */
 
 using FirstWebAppInDocker.Models;

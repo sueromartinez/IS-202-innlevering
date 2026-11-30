@@ -1,7 +1,6 @@
 # Kravoversikt
 
-Her står hvor hvert krav i oppgaven er løst. Kravnummeret står også øverst i kodefilene
-(«Oppgavekrav: …»).
+Her står hvor hvert krav i oppgaven er løst.
 
 | # | Krav | Hvor |
 |---|---|---|

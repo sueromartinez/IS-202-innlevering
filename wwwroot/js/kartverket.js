@@ -6,8 +6,6 @@
     kartene, så oppsettet bare står ett sted.
 
     På nettsiden: Kartvalget øverst til høyre i alle kartene.
-
-    Oppgavekrav: 11, 22
 */
 
 /*

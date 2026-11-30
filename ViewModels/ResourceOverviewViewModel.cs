@@ -2,8 +2,6 @@
     ResourceOverviewViewModel.cs
 
     Hva filen gjør: Én ressurs slik den vises i ressursoversikten («Ressurser» i menyen).
-
-    Oppgavekrav: 13, 18
 */
 
 using FirstWebAppInDocker.Models;

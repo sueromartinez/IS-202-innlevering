@@ -2,8 +2,6 @@
     TwoFactorViewModels.cs
 
     Hva filen gjør: Skjemaet der man skriver inn den 6-sifrede tofaktorkoden.
-
-    Oppgavekrav: 18
 */
 
 using System.ComponentModel.DataAnnotations;

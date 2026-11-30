@@ -3,8 +3,6 @@
 
     Hva filen gjør: En liste med behov (NeedItemViewModel), så flere behov kan registreres i ett
     skjema. NeedItemViewModel brukes også når ett behov endres.
-
-    Oppgavekrav: 18, 21
 */
 
 using System.ComponentModel.DataAnnotations;

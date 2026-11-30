@@ -7,8 +7,6 @@
     Hvorfor: da vet vi at adressen er ekte, og det trengs fordi varsler og koder sendes dit.
 
     På nettsiden: Siden man kommer til når man klikker lenken i e-posten.
-
-    Oppgavekrav: 8, 14, 19
 */
 
 using System.ComponentModel.DataAnnotations;

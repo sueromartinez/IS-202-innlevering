@@ -4,8 +4,6 @@
     Hva filen gjør: Tester registrering av ressurs, tilgjengelighetsperioder og rollekravene på
     ressurssidene. Bruker xUnit, en database i minnet (EF Core InMemory) og Moq, så testene
     kjører raskt uten Docker.
-
-    Oppgavekrav: 6, 15
 */
 
 using System.Reflection;

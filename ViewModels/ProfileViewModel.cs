@@ -2,8 +2,6 @@
     ProfileViewModel.cs – profilskjemaet
 
     Hva filen gjør: Feltene på «Profil», med egen Validate().
-
-    Oppgavekrav: 18
 */
 
 using System.ComponentModel.DataAnnotations;

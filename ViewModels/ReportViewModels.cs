@@ -2,8 +2,6 @@
     ReportViewModels.cs
 
     Hva filen gjør: Det rapportsidene viser.
-
-    Oppgavekrav: 18
 */
 
 using FirstWebAppInDocker.Models;

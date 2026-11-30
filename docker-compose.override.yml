@@ -2,8 +2,6 @@
 #
 # Hva filen gjør: Lastes automatisk sammen med docker-compose.yml og legger til Mailpit for å
 # teste e-post lokalt.
-#
-# Oppgavekrav: 1
 
 
 # ========================================

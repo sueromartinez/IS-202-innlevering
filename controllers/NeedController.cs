@@ -6,8 +6,6 @@
 
     På nettsiden: Sidene «Registrer behov» (skjema + kart for hvert behov), «Behov» og «Endre
     behov».
-
-    Oppgavekrav: 10, 11, 18, 20, 21, 22
 */
 
 using FirstWebAppInDocker.Data;
