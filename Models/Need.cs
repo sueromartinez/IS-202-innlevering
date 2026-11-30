@@ -7,8 +7,6 @@
 
     På nettsiden: Det som fylles ut i «Registrer behov», og som vises i behovsoversikten
     («Behov» i menyen) og på Koordinering.
-
-    Oppgavekrav: 10, 21, 22
 */
 
 using System.ComponentModel.DataAnnotations;

@@ -4,8 +4,6 @@
     Hva filen gjør: Tester matchingen (avstand, radius, type, sortering, grensetilfeller) og
     forespørselsflyten. Bruker xUnit, en database i minnet (EF Core InMemory) og Moq, så testene
     kjører raskt uten Docker.
-
-    Oppgavekrav: 6, 15
 */
 
 using FirstWebAppInDocker.Data;

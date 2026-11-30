@@ -6,8 +6,6 @@
     Ressurser med utløpt tilgjengelighet telles ikke.
 
     På nettsiden: Linjen «Behov uten passende ressurs innen 50 km» i situasjonsrapporten.
-
-    Oppgavekrav: 10
 */
 
 using FirstWebAppInDocker.Data;

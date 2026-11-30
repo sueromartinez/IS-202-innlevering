@@ -5,8 +5,6 @@
     rolle, deaktivering og aktivering av kontoer, og filtrering i aktivitetsloggen. Bruker xUnit
     og en ekte UserManager mot en database i minnet (EF Core InMemory), så testene kjører raskt
     uten Docker.
-
-    Oppgavekrav: 6, 15
 */
 
 using System.Reflection;

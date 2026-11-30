@@ -3,8 +3,6 @@
 
     Hva filen gjør: Tester at demo-innloggingen er sperret utenfor utviklingsmiljøet. Bruker
     xUnit, en database i minnet (EF Core InMemory) og Moq, så testene kjører raskt uten Docker.
-
-    Oppgavekrav: 6, 15
 */
 
 using FirstWebAppInDocker.Controllers;

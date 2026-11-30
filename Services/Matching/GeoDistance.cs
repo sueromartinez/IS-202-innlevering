@@ -7,8 +7,6 @@
     rundt et punkt som brukes til det grove utvalget i databasen.
 
     På nettsiden: Avstanden "X km unna" på matchingsidene.
-
-    Oppgavekrav: 10, 22
 */
 
 namespace FirstWebAppInDocker.Services.Matching;

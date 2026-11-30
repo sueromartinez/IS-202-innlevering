@@ -7,8 +7,6 @@
 
     På nettsiden: Admin-sidene «Brukere», «Ressursene til bruker», «Ny offentlig aktør» og
     «Aktivitetslogg».
-
-    Oppgavekrav: 4, 10, 14, 18
 */
 
 using FirstWebAppInDocker.Data;

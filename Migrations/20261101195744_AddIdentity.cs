@@ -4,8 +4,6 @@
     Hva filen gjør: Endring i databasen: Identity-tabellene (AspNetUsers, AspNetRoles ...) og en
     tidlig versjon av Resources. Up() gjør endringen, Down() angrer den. Kjøres automatisk når
     appen starter. Trenger ikke forklares linje for linje.
-
-    Oppgavekrav: 1, 7
 */
 
 using System;

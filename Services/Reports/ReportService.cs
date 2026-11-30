@@ -5,8 +5,6 @@
     lager CSV og JSON til eksport, og teksten Sami får når han skal skrive oppsummeringen.
 
     På nettsiden: Tallene og listene på «Rapporter»-siden og filene man laster ned.
-
-    Oppgavekrav: 10
 */
 
 using System.Globalization;

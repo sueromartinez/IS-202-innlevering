@@ -7,8 +7,6 @@
     utkast til ressurs.
 
     På nettsiden: Chatboblen nede i hjørnet. Svarene kommer uten at siden lastes på nytt.
-
-    Oppgavekrav: 10, 14, 19, 20
 */
 
 using FirstWebAppInDocker.Data;

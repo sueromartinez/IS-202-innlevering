@@ -4,8 +4,6 @@
     Hva filen gjør: Tester firkanten (bounding box) som brukes til det grove søket i databasen,
     og Haversine på en kjent strekning. Firkanten må alltid dekke hele sirkelen, ellers kunne en
     ressurs innenfor radius bli borte før den nøyaktige avstanden regnes ut.
-
-    Oppgavekrav: 6, 15
 */
 
 using FirstWebAppInDocker.Services.Matching;

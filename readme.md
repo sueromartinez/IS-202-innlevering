@@ -15,7 +15,7 @@ Beredskapsportalen er en webapplikasjon utviklet som en del av et akademisk pros
 | [docs/kravoversikt.md](docs/kravoversikt.md) | Hvor hvert krav i oppgaven er oppfylt |
 | [docs/kodestil.md](docs/kodestil.md) | Felles regler for hvordan koden er skrevet og bygd opp |
 
-Hver kodefil starter også med en kort forklaring av hva filen gjør, hva den viser på nettsiden, og hvilke oppgavekrav den dekker.
+Hver kodefil starter også med en kort forklaring av hva filen gjør og hva den viser på nettsiden. Hvilke krav som er oppfylt hvor, står i [docs/kravoversikt.md](docs/kravoversikt.md).
 
 # Teknologistack
 

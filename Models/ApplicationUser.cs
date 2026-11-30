@@ -7,8 +7,6 @@
 
     På nettsiden: Navnet vises øverst i menyen og på profilsiden. Lagres i tabellen AspNetUsers
     når noen registrerer seg.
-
-    Oppgavekrav: 8
 */
 
 using Microsoft.AspNetCore.Identity;

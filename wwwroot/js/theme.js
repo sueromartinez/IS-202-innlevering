@@ -5,8 +5,6 @@
     den ikke blinker.
 
     På nettsiden: Tema-knappen i menyen.
-
-    Oppgavekrav: 12
 */
 
 /*

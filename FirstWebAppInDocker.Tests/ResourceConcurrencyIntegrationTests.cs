@@ -3,8 +3,6 @@
 
     Hva filen gjør: Tester at to samtidige bekreftelser av samme ressurs ikke begge lykkes (mot
     ekte MariaDB). Kjøres mot en egen MariaDB fra docker-compose.integration.yml.
-
-    Oppgavekrav: 6, 15
 */
 
 using System.Data.Common;

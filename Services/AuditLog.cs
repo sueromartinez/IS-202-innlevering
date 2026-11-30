@@ -6,8 +6,6 @@
     AuditControllerExtensions gjør at controllerne bare trenger å skrive this.AuditAsync(...).
 
     På nettsiden: Siden «Aktivitetslogg» for admin.
-
-    Oppgavekrav: 14
 */
 
 using System.Security.Claims;

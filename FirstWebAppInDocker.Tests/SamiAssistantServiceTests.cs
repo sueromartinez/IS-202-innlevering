@@ -5,8 +5,6 @@
     «modellen» svarer, og sjekker at verktøy kjøres og svaret sendes tilbake, at løkka stopper
     etter maks antall runder, og at hver rolle bare får sine egne verktøy. Ingen nettverk og
     ingen ekte AI.
-
-    Oppgavekrav: 6, 10, 15
 */
 
 using System.Text.Json;

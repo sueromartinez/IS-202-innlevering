@@ -6,8 +6,6 @@
 
     På nettsiden: Siden «Rapporter» med nøkkeltall, knappen for Sami-oppsummering, ressurslisten
     per kommune og knappene «Last ned CSV/JSON».
-
-    Oppgavekrav: 10, 19, 20
 */
 
 using FirstWebAppInDocker.Data;

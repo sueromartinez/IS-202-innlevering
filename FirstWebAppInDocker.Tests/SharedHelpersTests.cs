@@ -4,8 +4,6 @@
     Hva filen gjør: Tester de felles hjelpeklassene som flere controllere bruker: hovedrollen til
     en bruker (UserRoles), utfylling av Session etter innlogging (UserSession) og kodingen av
     engangskoder i e-postlenker (EmailTokenEncoding). Ren logikk, ingen database.
-
-    Oppgavekrav: 6, 15
 */
 
 using System.Security.Claims;
