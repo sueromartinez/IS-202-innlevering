@@ -1,0 +1,59 @@
+# Kodestil
+
+Seks personer har skrevet koden. Disse reglene gjør at den ser lik ut uansett hvem som skrev hva.
+
+## Rekkefølge i en controller eller service
+
+```csharp
+public class ResourceController : Controller
+{
+    #region Felt og konstruktør
+    #endregion
+
+    #region Registrer ressurs     // én region per side, GET først og så POST
+    #endregion
+
+    #region Hjelpemetoder         // private metoder til slutt
+    #endregion
+}
+```
+
+Tips: **Ctrl+K Ctrl+0** i VS Code lukker alle regioner, så du ser oversikten.
+
+## Felles regler står ett sted
+
+- Hvilken rolle en bruker har: `Services/UserRoles.cs`
+- Hva som lagres i Session etter innlogging: `Services/UserSession.cs`
+- Koder i e-postlenker: `Services/EmailTokenEncoding.cs`
+- Norske navn på statuser og typer: `EnumDisplay`
+- Felles oppsett for testene: `FirstWebAppInDocker.Tests/TestSupport.cs`
+
+## Navn
+
+- Databasen heter alltid `_context`.
+- Private felt starter med `_`, for eksempel `_userManager`.
+- Meldinger etter en handling heter `<Område>Success` eller `<Område>Error`, for eksempel
+  `TempData["ResourceSuccess"]`.
+- Asynkrone metoder slutter på `Async`, for eksempel `FindNearbyResourcesAsync`.
+- Kommentarer og tekst til brukeren er på norsk.
+
+## Formatering
+
+- Skriv typen i stedet for `var` (unntak: testene og anonyme typer).
+- 4 mellomrom innrykk, og `{` på egen linje.
+- Linjer er maks ca. 100 tegn.
+
+## Kommentarer
+
+Øverst i hver fil står samme forklaring: *Hva filen gjør*, *På nettsiden* og *Oppgavekrav*.
+
+Over hver action står adressen og hva den gjør:
+
+```csharp
+/*
+    POST /Resource/RegisterResource
+    På nettsiden: kjøres når den frivillige trykker «Registrer ressurs».
+*/
+```
+
+Lengre kommentarer skrives med `/* ... */`, korte med `// tekst`.

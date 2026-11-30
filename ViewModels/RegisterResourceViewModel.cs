@@ -1,43 +1,58 @@
+/*
+    RegisterResourceViewModel.cs – skjemaet «Registrer ressurs»
+
+    Hva filen gjør: Feltene i skjemaet, med regler som [Required] og [StringLength] og norske
+    feilmeldinger. Validate() sjekker regler som gjelder flere felt samtidig (gyldig periode,
+    adresselengde, koordinater).
+    Hvorfor egen ViewModel: skjemaet har andre felt enn tabellen (adressen i tre deler, periode
+    i måneder), og brukeren kan ikke sende inn felt som eieren.
+
+    Oppgavekrav: 9, 18, 21
+*/
 
 using System.ComponentModel.DataAnnotations;
 using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.ViewModels;
 
-/// <summary>
-/// ViewModel for registrering av en ressurs.
-/// Eierskap settes på serversiden i ResourceController.
-/// </summary>
+/*
+    ViewModel for registrering av en ressurs.
+
+    Inneholder kun data som brukeren selv
+    skal kunne sende inn fra registreringsskjemaet.
+
+    Eierskap som OwnerUserId og OwnerEmail
+    settes på serversiden i ResourceController.
+*/
 public class RegisterResourceViewModel : IValidatableObject
 {
-    // RESOURCE INFORMATION
+    // --- Ressursinformasjon ---
 
     [Required(ErrorMessage = "Velg type ressurs.")]
-[EnumDataType(typeof(ResourceType), ErrorMessage = "Velg en gyldig ressurstype.")]
-[Display(Name = "Ressurstype")]
-public ResourceType? ResourceType { get; set; }
+    [EnumDataType(typeof(ResourceType), ErrorMessage = "Velg en gyldig ressurstype.")]
+    [Display(Name = "Ressurstype")]
+    public ResourceType? ResourceType { get; set; }
 
     [Required(ErrorMessage = "Ressursnavn er påkrevd.")]
-[StringLength(100, MinimumLength = 3,
-    ErrorMessage = "Ressursnavnet må være mellom 3 og 100 tegn.")]
-[Display(Name = "Ressursnavn")]
-public string ResourceName { get; set; } = string.Empty;
+    [StringLength(100, MinimumLength = 3,
+        ErrorMessage = "Ressursnavnet må være mellom 3 og 100 tegn.")]
+    [Display(Name = "Ressursnavn")]
+    public string ResourceName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Beskrivelse er påkrevd.")]
-[StringLength(500, MinimumLength = 10,
-    ErrorMessage = "Beskrivelsen må være mellom 10 og 500 tegn.")]
-[Display(Name = "Beskrivelse")]
-public string Description { get; set; } = string.Empty;
+    [StringLength(500, MinimumLength = 10,
+        ErrorMessage = "Beskrivelsen må være mellom 10 og 500 tegn.")]
+    [Display(Name = "Beskrivelse")]
+    public string Description { get; set; } = string.Empty;
 
     [Range(1, 100000, ErrorMessage = "Antall må være minst 1.")]
     [Display(Name = "Antall")]
     public int Quantity { get; set; } = 1;
 
-    [StringLength(200)]
+    [StringLength(200, ErrorMessage = "Kapasitet kan maksimalt være 200 tegn.")]
     [Display(Name = "Kapasitet")]
     public string? Capacity { get; set; }
 
-    [StringLength(200)]
     [Display(Name = "Tilgjengelighet")]
     public string? Availability { get; set; }
 
@@ -46,11 +61,12 @@ public string Description { get; set; } = string.Empty;
     [Display(Name = "Hvor lenge skal ressursen være tilgjengelig?")]
     public int? AvailabilityMonths { get; set; }
 
+    // --- Plassering ---
 
     // =========================
     // LOCATION
 
-    [StringLength(200)]
+    [StringLength(200, ErrorMessage = "Adresse kan maksimalt være 200 tegn.")]
     [Display(Name = "Adresse / område")]
     public string? Address { get; set; }
 
@@ -77,44 +93,42 @@ public string Description { get; set; } = string.Empty;
             .Where(value => !string.IsNullOrWhiteSpace(value)));
     }
 
-
-    /// <summary>
-    /// Breddegrad valgt i Leaflet-kartet.
-    /// </summary>
-    [Range(
-        -90,
-        90,
-        ErrorMessage =
-            "Breddegrad må være mellom -90 og 90."
-    )]
+    // Breddegrad valgt i Leaflet-kartet.
+    [Range(-90, 90, ErrorMessage = "Breddegrad må være mellom -90 og 90.")]
     public double Latitude { get; set; }
 
+    // Lengdegrad valgt i Leaflet-kartet.
     [Range(-180, 180, ErrorMessage = "Lengdegrad må være mellom -180 og 180.")]
     public double Longitude { get; set; }
 
-    // CONTACT INFORMATION
+    // --- Kontaktinformasjon ---
 
     [EmailAddress(ErrorMessage = "Skriv inn en gyldig e-postadresse.")]
-    [StringLength(150)]
+    [StringLength(150, ErrorMessage = "E-postadressen kan maksimalt være 150 tegn.")]
     [Display(Name = "Kontakt-e-post")]
     public string? ContactEmail { get; set; }
 
-    [StringLength(5)]
+    [StringLength(5, ErrorMessage = "Landkoden kan maksimalt være 5 tegn.")]
     [Display(Name = "Landkode")]
     public string? ContactPhoneCountryCode { get; set; } = "+47";
 
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "Telefonnummeret kan maksimalt være 20 tegn.")]
     [Phone(ErrorMessage = "Skriv inn et gyldig telefonnummer.")]
     [Display(Name = "Telefonnummer")]
     public string? ContactPhoneNumber { get; set; }
 
-    // CUSTOM VALIDATION
+    // --- Custom validation ---
 
-public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-{
-    // Sjekk at ressursnavnet har minst 3 tegn etter trimming
-    if (!string.IsNullOrWhiteSpace(ResourceName) &&
-        ResourceName.Trim().Length < 3)
+    /*
+        Utfører validering som avhenger av flere felt,
+        blant annet kartplassering og telefonnummer.
+    */
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        // Sjekk at ressursnavnet har minst 3 tegn etter trimming
+        if (!string.IsNullOrWhiteSpace(ResourceName) &&
+            ResourceName.Trim().Length < 3)
     {
         yield return new ValidationResult(
             "Ressursnavnet må inneholde minst 3 tegn.",
@@ -132,9 +146,7 @@ public IEnumerable<ValidationResult> Validate(ValidationContext validationContex
         {
             yield return new ValidationResult("Samlet adresse kan maksimalt være 200 tegn.", new[] { nameof(StreetAddress) });
         }
-        // =========================
-        // MAP POSITION
-        // =========================
+        // --- Kartposisjon ---
 
     // Sjekk at beskrivelsen har minst 10 tegn etter trimming
     if (!string.IsNullOrWhiteSpace(Description) &&
@@ -160,6 +172,14 @@ public IEnumerable<ValidationResult> Validate(ValidationContext validationContex
             );
         }
 
+        /*
+            0,0 brukes som standardverdi dersom
+            brukeren ikke har klikket i kartet.
+
+            Et punkt på 0,0 er teknisk gyldig geografisk,
+            men er ikke en realistisk norsk ressursplassering
+            i denne applikasjonen.
+        */
         if (Latitude == 0 && Longitude == 0)
         {
             yield return new ValidationResult(
@@ -168,14 +188,13 @@ public IEnumerable<ValidationResult> Validate(ValidationContext validationContex
             );
         }
 
+        // --- Telefonnummer ---
         if (string.IsNullOrWhiteSpace(ContactPhoneNumber))
         {
             yield break;
         }
 
-        string phoneNumber = new string(
-            ContactPhoneNumber.Where(char.IsDigit).ToArray()
-        );
+        string phoneNumber = new string(ContactPhoneNumber.Where(char.IsDigit).ToArray());
 
         switch (ContactPhoneCountryCode)
         {
@@ -200,6 +219,7 @@ public IEnumerable<ValidationResult> Validate(ValidationContext validationContex
                 break;
 
             case "+46":
+
                 if (phoneNumber.Length < 7 || phoneNumber.Length > 10)
                 {
                     yield return new ValidationResult(

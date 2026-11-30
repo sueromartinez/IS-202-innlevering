@@ -1,3 +1,11 @@
+/*
+    site.css – utseende
+
+    Hva filen gjør: Stilark. @media-reglene tilpasser siden til mobil.
+
+    Oppgavekrav: 12
+*/
+
 /* Setter standard skriftstørrelse til 14px for hele nettsiden */
 html {
   font-size: 14px;
@@ -9,6 +17,7 @@ html {
     font-size: 16px;
   }
 }
+
 /* Legger til en blå fokusmarkering rundt knapper, lenker og skjemafelter
    for bedre synlighet og tilgjengelighet */
 .btn:focus,
@@ -25,6 +34,7 @@ html {
   position: relative;
   min-height: 100%;
 }
+
 /* Legger til plass nederst på siden for å unngå at innhold overlapper footer */
 body {
   margin-bottom: 60px;
