@@ -25,7 +25,20 @@ public class ResourceController : Controller
 
 Tips: i VS Code lukker **Ctrl+K Ctrl+0** alle regioner, så man ser oversikten over en fil.
 
-Små hjelpeklasser (`ResourceDisplay`, `GeoDistance`, `EnumDisplay`, `ResourceAvailability`), modeller og ViewModels har ikke regioner.
+Små hjelpeklasser (`ResourceDisplay`, `GeoDistance`, `EnumDisplay`, `ResourceAvailability`, `UserRoles`, `UserSession`, `EmailTokenEncoding`), modeller og ViewModels har ikke regioner.
+
+## Felles regler står ett sted
+
+Regler som brukes flere steder, ligger i én hjelpeklasse i `Services/` i stedet for å kopieres:
+
+| Regel | Hvor | Brukes slik |
+|---|---|---|
+| Hovedrollen til en bruker (admin → offentlig aktør → ressursleverandør) | `UserRoles` | `User.GetPrimaryRole()`, `UserRoles.PrimaryRole(roles)`, `UserRoles.DisplayName(role)` |
+| Navnene på Session-verdiene, og utfylling etter innlogging | `SessionKeys`, `UserSession` | `SessionKeys.UserRole`, `UserSession.Fill(HttpContext.Session, user, role)` |
+| Engangskoder i e-postlenker | `EmailTokenEncoding` | `EmailTokenEncoding.Encode(token)`, `EmailTokenEncoding.Decode(code)` |
+| Norske navn på enum-verdier | `EnumDisplay` | `EnumDisplay.Name(resource.ResourceType)` |
+
+Nye tester bruker det felles oppsettet i `FirstWebAppInDocker.Tests/TestSupport.cs` (database i minnet, UserManager, innlogget bruker, Session og TempData).
 
 ## Navn
 

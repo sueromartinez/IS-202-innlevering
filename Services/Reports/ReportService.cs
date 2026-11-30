@@ -53,9 +53,12 @@ public class ReportService
 
     private readonly ApplicationDbContext _context;
 
-    public ReportService(ApplicationDbContext context)
+    private readonly NeedCoverageService _coverage;
+
+    public ReportService(ApplicationDbContext context, NeedCoverageService coverage)
     {
         _context = context;
+        _coverage = coverage;
     }
 
     #endregion
@@ -280,8 +283,7 @@ public class ReportService
 
         List<Need> openNeeds = needs.Where(need => need.Status != NeedStatus.Resolved).ToList();
 
-        Dictionary<int, int> nearby =
-            await new NeedCoverageService(_context).CountNearbyResourcesAsync(openNeeds);
+        Dictionary<int, int> nearby = await _coverage.CountNearbyResourcesAsync(openNeeds);
 
         List<Resource> resources =
             await _context.Resources

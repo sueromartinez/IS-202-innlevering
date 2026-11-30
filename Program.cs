@@ -21,6 +21,7 @@ using FirstWebAppInDocker.Services;
 using FirstWebAppInDocker.Services.Ai;
 using FirstWebAppInDocker.Services.Matching;
 using FirstWebAppInDocker.Services.Notifications;
+using FirstWebAppInDocker.Services.Reports;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
@@ -215,13 +216,14 @@ builder.Services.AddScoped<
     EfResourceMatchingRepository>();
 
 builder.Services.AddScoped<ResourceMatchingService>();
+builder.Services.AddScoped<NeedCoverageService>();
 /*
     Logikken for forespørsler, revisjonslogg og rapporter ligger i egne service-klasser. Da kan
     både nettsiden og Sami bruke nøyaktig samme regler.
 */
 builder.Services.AddScoped<AssignmentService>();
 builder.Services.AddScoped<AuditService>();
-builder.Services.AddScoped<FirstWebAppInDocker.Services.Reports.ReportService>();
+builder.Services.AddScoped<ReportService>();
 
 /*
     Brukes til bekreftelse av e-post, e-postendring,

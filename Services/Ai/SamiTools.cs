@@ -324,7 +324,7 @@ public class SamiTools
         Verktøy per rolle. Frivillig: hjelp, egne ressurser, registrere ressurs, behov i
         nærheten.
         Offentlig aktør: åpne behov, finne ressurser, foreslå match. Admin: i tillegg
-        statistikk.
+        statistikk. En ukjent rolle får ingen verktøy.
     */
     public IReadOnlyList<ChatToolDefinition> GetDefinitions(SamiRole role)
     {
@@ -343,12 +343,15 @@ public class SamiTools
                 FindNearbyResources, SuggestMatch
             },
 
-            _ => new[]
+            SamiRole.Admin => new[]
             {
                 SearchHelp, GetPortalPages, GetResourceTypes, GetRegistrationRules,
                 GetOpenNeeds, GetNeedDetails, GeocodePlace,
                 FindNearbyResources, SuggestMatch, GetStatistics
-            }
+            },
+
+            // Ukjent rolle får ingen verktøy. Det er tryggere enn å gi alt.
+            _ => Array.Empty<ChatToolDefinition>()
         };
     }
 

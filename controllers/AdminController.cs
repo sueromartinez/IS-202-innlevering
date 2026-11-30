@@ -89,11 +89,17 @@ public class AdminController : Controller
                 .OrderBy(user => user.Name)
                 .ToListAsync();
 
+        // Rollene til alle brukerne hentes i én spørring i stedet for én per bruker (N+1).
+        Dictionary<string, List<string>> rolesByUser = await LoadRolesByUserAsync(users);
+
         List<AdminUserViewModel> model = new List<AdminUserViewModel>();
 
         foreach (ApplicationUser user in users)
         {
-            IList<string> roles = await _userManager.GetRolesAsync(user);
+            List<string> roles =
+                rolesByUser.TryGetValue(user.Id, out List<string>? userRoles)
+                    ? userRoles
+                    : new List<string>();
 
             bool isLocked =
                 user.LockoutEnd.HasValue
@@ -117,8 +123,9 @@ public class AdminController : Controller
                 Email = user.Email ?? string.Empty,
 
                 Role =
-                    roles.FirstOrDefault()
-                    ?? "Ingen rolle",
+                    roles.Count == 0
+                        ? "Ingen rolle"
+                        : UserRoles.PrimaryRole(roles),
 
                 IsDeactivated = isDeactivated,
 
@@ -677,6 +684,50 @@ public class AdminController : Controller
             PageSize = AuditPageSize,
             ActionCounts = counts
         });
+    }
+
+    #endregion
+
+    #region Hjelpemetoder
+
+    /*
+        Henter rollene til brukerne som en oppslagstabell: bruker-ID → rollenavn. Med databasen
+        tilgjengelig skjer det i én spørring (JOIN mellom AspNetUserRoles og AspNetRoles). Uten
+        database (i noen tester) spør vi UserManager for hver bruker.
+    */
+    private async Task<Dictionary<string, List<string>>> LoadRolesByUserAsync(
+        List<ApplicationUser> users)
+    {
+        if (_context is null)
+        {
+            Dictionary<string, List<string>> result = new Dictionary<string, List<string>>();
+
+            foreach (ApplicationUser user in users)
+            {
+                IList<string> roles = await _userManager.GetRolesAsync(user);
+
+                result[user.Id] = roles.ToList();
+            }
+
+            return result;
+        }
+
+        var userRoles =
+            await _context.UserRoles
+                .AsNoTracking()
+                .Join(
+                    _context.Roles,
+                    userRole => userRole.RoleId,
+                    role => role.Id,
+                    (userRole, role) => new { userRole.UserId, RoleName = role.Name })
+                .ToListAsync();
+
+        return userRoles
+            .Where(item => item.RoleName != null)
+            .GroupBy(item => item.UserId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(item => item.RoleName!).ToList());
     }
 
     #endregion

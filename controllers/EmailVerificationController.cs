@@ -12,13 +12,12 @@
 */
 
 using System.ComponentModel.DataAnnotations;
-using System.Text;
 using FirstWebAppInDocker.Data;
 using FirstWebAppInDocker.Models;
+using FirstWebAppInDocker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -32,9 +31,6 @@ namespace FirstWebAppInDocker.Controllers;
 public class EmailVerificationController : Controller
 {
     #region Felt og konstruktør
-
-    // Må samsvare med nøkkelen i AccountController.
-    private const string PendingRegistrationUserIdKey = "PendingRegistrationUserId";
 
     private readonly UserManager<ApplicationUser> _userManager;
 
@@ -120,7 +116,7 @@ public class EmailVerificationController : Controller
                     krev fortsatt et gyldig token før tofaktor
                     kan aktiveres.
                 */
-                string? existingToken = DecodeToken(code);
+                string? existingToken = EmailTokenEncoding.Decode(code);
 
                 if (existingToken is null)
                 {
@@ -159,7 +155,7 @@ public class EmailVerificationController : Controller
             return ShowRegistrationCompleted(user.Id);
         }
 
-        string? token = DecodeToken(code);
+        string? token = EmailTokenEncoding.Decode(code);
 
         if (token is null)
         {
@@ -229,7 +225,8 @@ public class EmailVerificationController : Controller
             Registreringssiden spør etter status fra
             samme sesjon som opprettet registreringen.
         */
-        string? pendingUserId = HttpContext.Session.GetString(PendingRegistrationUserIdKey);
+        string? pendingUserId =
+            HttpContext.Session.GetString(SessionKeys.PendingRegistrationUserId);
 
         if (string.IsNullOrWhiteSpace(pendingUserId))
         {
@@ -278,7 +275,8 @@ public class EmailVerificationController : Controller
     */
     private IActionResult ShowRegistrationCompleted(string userId)
     {
-        string? pendingUserId = HttpContext.Session.GetString(PendingRegistrationUserIdKey);
+        string? pendingUserId =
+            HttpContext.Session.GetString(SessionKeys.PendingRegistrationUserId);
 
         if (string.Equals(pendingUserId, userId, StringComparison.Ordinal))
         {
@@ -347,7 +345,7 @@ public class EmailVerificationController : Controller
             return BadRequest("Bekreftelseslenken er ugyldig.");
         }
 
-        string? token = DecodeToken(code);
+        string? token = EmailTokenEncoding.Decode(code);
 
         if (token is null)
         {
@@ -427,38 +425,6 @@ public class EmailVerificationController : Controller
             "Du vil motta en sikkerhetskode " +
             "på den nye e-postadressen.",
             "text/plain; charset=utf-8");
-    }
-
-    #endregion
-
-    #region Hjelpemetoder
-
-    /*
-        Dekoder et Base64Url-kodet Identity-token.
-
-        encodedToken:
-        Tokenet fra bekreftelseslenken.
-
-        Returnerer:
-        Det dekodede tokenet, eller null dersom
-        verdien ikke er gyldig Base64Url.
-    */
-    private static string? DecodeToken(string encodedToken)
-    {
-        try
-        {
-            byte[] tokenBytes = WebEncoders.Base64UrlDecode(encodedToken);
-
-            return Encoding.UTF8.GetString(tokenBytes);
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
     }
 
     #endregion

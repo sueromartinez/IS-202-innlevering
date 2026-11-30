@@ -8,7 +8,7 @@
 
 @{
     string userName =
-        Context.Session.GetString("UserName") ?? "Beredskapsbruker";
+        Context.Session.GetString(SessionKeys.UserName) ?? "Beredskapsbruker";
 }
 
 <header class="header">
@@ -36,7 +36,7 @@
 
         <div class="header-user-text">
             <strong>@userName</strong>
-            <span>@(User.IsInRole("Admin") ? "Administrator" : "Offentlig aktør")</span>
+            <span>@UserRoles.DisplayName(User.GetPrimaryRole())</span>
         </div>
 
         <form asp-controller="Account" asp-action="Logout" method="post">

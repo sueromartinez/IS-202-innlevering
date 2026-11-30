@@ -22,7 +22,7 @@
 | **Samtidighet** | Optimistisk samtidighetskontroll og atomisk reservasjon hindrer dobbeltbooking. | `ApplicationDbContext.cs`, `AssignmentService.cs` |
 | **Sporbarhet** | Aktivitetslogg over innlogginger, endringer, forespørsler, rolleendringer og eksport. | `Services/AuditLog.cs` |
 | **Eksport** | CSV er beskyttet mot formelinjeksjon. | `Services/Reports/ReportService.cs` |
-| **AI (Sami)** | Verktøyene er begrenset av rollen og sjekkes to ganger. Sami lagrer og sender aldri noe selv. Ingen kontaktinfo sendes til modellen. Grense på antall meldinger og lengde. | `Services/Ai/SamiTools.cs`, `SamiController.cs` |
+| **AI (Sami)** | Verktøyene er begrenset av rollen og sjekkes to ganger. En ukjent rolle får ingen verktøy. Sami lagrer og sender aldri noe selv. Ingen kontaktinfo sendes til modellen. Grense på antall meldinger og lengde. | `Services/Ai/SamiTools.cs`, `SamiController.cs` |
 | **Personvern** | Kontaktinfo vises først etter bekreftelse. Brukeren kan slette kontoen sin og alle egne data. | `RequestController.cs`, `AccountController.cs` |
 
 ## Kjente begrensninger

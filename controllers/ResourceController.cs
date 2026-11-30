@@ -331,19 +331,8 @@ public class ResourceController : Controller
                         })
                 .ToListAsync();
 
-        if (isAdmin)
-        {
-            // Sender rollen til viewet, slik at det kan vise eller skjule knapper.
-            ViewBag.UserRole = IdentitySeeder.AdminRole;
-        }
-        else if (isPublicActor)
-        {
-            ViewBag.UserRole = IdentitySeeder.PublicActorRole;
-        }
-        else
-        {
-            ViewBag.UserRole = IdentitySeeder.ResourceProviderRole;
-        }
+        // Sender rollen til viewet, slik at det kan vise eller skjule knapper.
+        ViewBag.UserRole = User.GetPrimaryRole();
 
         return View(resources);
     }

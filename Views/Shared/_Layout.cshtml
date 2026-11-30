@@ -9,10 +9,10 @@
 
 @{
     string? userEmail =
-        Context.Session.GetString("UserEmail");
+        Context.Session.GetString(SessionKeys.UserEmail);
 
     string? userRole =
-        Context.Session.GetString("UserRole");
+        Context.Session.GetString(SessionKeys.UserRole);
 
     bool isLoggedIn =
         !string.IsNullOrWhiteSpace(userEmail);

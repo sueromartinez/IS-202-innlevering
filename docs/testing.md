@@ -6,7 +6,7 @@ Prosjektet er testet på fire måter: enhetstesting, systemtesting, sikkerhetste
 
 ## 1. Enhetstesting og integrasjonstesting (automatisk)
 
-185 enhetstester og 2 integrasjonstester mot ekte MariaDB.
+254 enhetstester og 2 integrasjonstester mot ekte MariaDB. Flere av testene kjøres med flere sett testdata (`[Theory]`), så `dotnet test` viser et høyere tall. Felles oppsett for de nyeste testene ligger i `TestSupport.cs`.
 
 | Testfil | Antall | Hva som testes |
 |---|---|---|
@@ -25,6 +25,13 @@ Prosjektet er testet på fire måter: enhetstesting, systemtesting, sikkerhetste
 | `ProfileViewModelTests.cs` | 7 | Regler for navn, e-post og telefonnummer |
 | `SamiToolsTests.cs` | 14 | Rollebaserte verktøy, ingen kontaktinfo til AI, forslag og utkast lagrer ingenting |
 | `DemoLoginSecurityTests.cs` | 3 | Demo-innlogging er sperret utenfor Development |
+| `AdminControllerTests.cs` | 14 | Bare admin har tilgang. Brukerlisten viser riktig hovedrolle og status. Admin kan ikke endre eller deaktivere seg selv. Rollebytte og deaktivering endrer sikkerhetsstempelet. Filtrering i aktivitetsloggen. |
+| `RequestControllerTests.cs` | 14 | Frivillige ser bare egne forespørsler, og kontaktinfo først etter bekreftelse. Bekreft/avslå bare egne. Alle sjekkene i «Tilby hjelp» (ugyldig ID, andres ressurs, opptatt, feil type, lukket behov, dobbel forespørsel, booket et annet sted, ukjent eier). |
+| `UniqueEmailTokenProviderTests.cs` | 10 | Tofaktorkoder: seks siffer, aldri lik forrige, virker bare én gang, avvises for feil bruker, feil formål, gammel kode og etter nytt sikkerhetsstempel |
+| `EmailVerificationControllerTests.cs` | 10 | Ødelagte eller manglende lenker avvises uten endringer. Allerede bekreftet konto får riktig side. «Sjekk e-posten din» får riktig svar. |
+| `SamiAssistantServiceTests.cs` | 7 | Agent-løkka med falsk AI-modell: verktøy kjøres og svaret sendes tilbake, stopp etter maks runder, verktøy per rolle, ukjent rolle får ingen verktøy |
+| `GeoDistanceTests.cs` | 5 | Firkanten (bounding box) dekker hele søkeradiusen, også langt nord. Haversine på en kjent strekning. |
+| `SharedHelpersTests.cs` | 9 | Felles regel for hovedrolle, utfylling av Session, telefonnummer og koding av e-postlenker |
 | `ResourceConcurrencyIntegrationTests.cs` | 1 | To samtidige bekreftelser av samme ressurs: bare én lykkes (MariaDB) |
 | `CancellationConcurrencyIntegrationTests.cs` | 1 | Avbryt og bekreft samtidig gir ikke feil booking (MariaDB) |
 

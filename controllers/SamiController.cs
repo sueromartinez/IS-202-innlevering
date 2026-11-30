@@ -13,6 +13,7 @@
 
 using FirstWebAppInDocker.Data;
 using FirstWebAppInDocker.Models;
+using FirstWebAppInDocker.Services;
 using FirstWebAppInDocker.Services.Ai;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -137,10 +138,12 @@ public class SamiController : Controller
         {
             UserId = user.Id,
             UserName = string.IsNullOrWhiteSpace(user.Name) ? "bruker" : user.Name,
-            Role =
-                User.IsInRole(IdentitySeeder.AdminRole) ? SamiRole.Admin
-                : User.IsInRole(IdentitySeeder.PublicActorRole) ? SamiRole.PublicActor
-                : SamiRole.Volunteer
+            Role = User.GetPrimaryRole() switch
+            {
+                IdentitySeeder.AdminRole => SamiRole.Admin,
+                IdentitySeeder.PublicActorRole => SamiRole.PublicActor,
+                _ => SamiRole.Volunteer
+            }
         };
 
         try

@@ -188,7 +188,7 @@ public class ReportAndCoverageTests
 
         await database.SaveChangesAsync();
 
-        var service = new ReportService(database);
+        var service = new ReportService(database, new NeedCoverageService(database));
 
         List<ResourceReportRow> kristiansand =
             await service.GetResourceRowsAsync("Kristiansand", ResourceType.Generator, onlyAvailable: true);
@@ -216,7 +216,9 @@ public class ReportAndCoverageTests
 
         await database.SaveChangesAsync();
 
-        SituationReportViewModel report = await new ReportService(database).BuildSituationAsync();
+        var service = new ReportService(database, new NeedCoverageService(database));
+
+        SituationReportViewModel report = await service.BuildSituationAsync();
 
         Assert.Equal(2, report.OpenNeeds);
         Assert.Equal(1, report.AcuteOpenNeeds);

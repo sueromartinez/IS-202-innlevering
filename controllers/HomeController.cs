@@ -13,6 +13,7 @@
 using System.Diagnostics;
 using FirstWebAppInDocker.Data;
 using FirstWebAppInDocker.Models;
+using FirstWebAppInDocker.Services;
 using FirstWebAppInDocker.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -94,20 +95,8 @@ public class HomeController : Controller
             return Challenge();
         }
 
-        string userRole;
-
-        if (User.IsInRole(IdentitySeeder.AdminRole))
-        {
-            userRole = IdentitySeeder.AdminRole;
-        }
-        else if (User.IsInRole(IdentitySeeder.PublicActorRole))
-        {
-            userRole = IdentitySeeder.PublicActorRole;
-        }
-        else
-        {
-            userRole = IdentitySeeder.ResourceProviderRole;
-        }
+        // Samme rolleprioritet som resten av portalen (se Services/UserRoles.cs).
+        string userRole = User.GetPrimaryRole();
 
         /*
             Identity er sannhetskilden

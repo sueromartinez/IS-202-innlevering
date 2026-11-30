@@ -10,9 +10,7 @@
 @* Felles toppmeny for alle innloggede sider: logo, meny og bruker *@
 @{
     // Rollen hentes fra Identity, navnet fra økten
-    string rolle = User.IsInRole(IdentitySeeder.AdminRole) ? "Administrator"
-        : User.IsInRole(IdentitySeeder.PublicActorRole) ? "Offentlig aktør"
-        : "Ressursleverandør";
+    string rolle = UserRoles.DisplayName(User.GetPrimaryRole());
 }
 <link rel="stylesheet" href="~/css/top-navigation.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/css/portal-header.css" asp-append-version="true" />

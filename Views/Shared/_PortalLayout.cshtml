@@ -16,10 +16,7 @@
     den felles menyen i _TopNavigation.
 *@
 @{
-    string roleLabel =
-        User.IsInRole(IdentitySeeder.AdminRole) ? "Administrator"
-        : User.IsInRole(IdentitySeeder.PublicActorRole) ? "Offentlig aktør"
-        : "Ressursleverandør";
+    string roleLabel = UserRoles.DisplayName(User.GetPrimaryRole());
 }
 <!DOCTYPE html>
 <html lang="no">

@@ -13,7 +13,6 @@
 */
 
 using System.Globalization;
-using FirstWebAppInDocker.Data;
 using FirstWebAppInDocker.Models;
 using FirstWebAppInDocker.Services;
 using FirstWebAppInDocker.ViewModels;
@@ -32,17 +31,6 @@ public class TwoFactorController : Controller
     #region Felt og konstruktør
 
     private const long ResendCooldownSeconds = 60;
-
-    /*
-        I sesjonen lagrer vi bare når koden ble sendt, for å begrense hvor ofte den kan sendes.
-        Selve koden lagres aldri her.
-    */
-    private const string SentToUserKey = "TwoFactorEmailSentToUser";
-
-    private const string LastSentTimeKey = "TwoFactorEmailLastSentUtc";
-
-    // Samme nøkkel brukes av AccountController.
-    private const string PendingTwoFactorRememberMeKey = "PendingTwoFactorRememberMe";
 
     private readonly UserManager<ApplicationUser> _userManager;
 
@@ -122,7 +110,8 @@ public class TwoFactorController : Controller
         }
 
         // Forhindre ny utsending ved oppdatering av siden.
-        string? previouslySentTo = HttpContext.Session.GetString(SentToUserKey);
+        string? previouslySentTo =
+            HttpContext.Session.GetString(SessionKeys.TwoFactorEmailSentToUser);
 
         if (!string.Equals(previouslySentTo, user.Id, StringComparison.Ordinal))
         {
@@ -185,7 +174,7 @@ public class TwoFactorController : Controller
         */
         bool rememberMe =
             string.Equals(
-                HttpContext.Session.GetString(PendingTwoFactorRememberMeKey),
+                HttpContext.Session.GetString(SessionKeys.PendingTwoFactorRememberMe),
                 "true",
                 StringComparison.Ordinal);
 
@@ -400,10 +389,10 @@ public class TwoFactorController : Controller
             Registrer utsending først etter at e-posttjenesten
             har godtatt meldingen.
         */
-        HttpContext.Session.SetString(SentToUserKey, user.Id);
+        HttpContext.Session.SetString(SessionKeys.TwoFactorEmailSentToUser, user.Id);
 
         HttpContext.Session.SetString(
-            LastSentTimeKey,
+            SessionKeys.TwoFactorEmailLastSentUtc,
             DateTimeOffset.UtcNow
                 .ToUnixTimeSeconds()
                 .ToString(CultureInfo.InvariantCulture));
@@ -424,14 +413,15 @@ public class TwoFactorController : Controller
     */
     private bool IsWithinCooldown(ApplicationUser user)
     {
-        string? sentToUser = HttpContext.Session.GetString(SentToUserKey);
+        string? sentToUser =
+            HttpContext.Session.GetString(SessionKeys.TwoFactorEmailSentToUser);
 
         if (!string.Equals(sentToUser, user.Id, StringComparison.Ordinal))
         {
             return false;
         }
 
-        string? storedTime = HttpContext.Session.GetString(LastSentTimeKey);
+        string? storedTime = HttpContext.Session.GetString(SessionKeys.TwoFactorEmailLastSentUtc);
 
         if (!long.TryParse(
             storedTime,
@@ -468,69 +458,7 @@ public class TwoFactorController : Controller
     {
         IList<string> roles = await _userManager.GetRolesAsync(user);
 
-        string role =
-            roles.Contains(IdentitySeeder.AdminRole)
-                ? IdentitySeeder.AdminRole
-                : roles.Contains(IdentitySeeder.PublicActorRole)
-                    ? IdentitySeeder.PublicActorRole
-                    : IdentitySeeder.ResourceProviderRole;
-
-        string email =
-            user.Email
-            ?? user.UserName
-            ?? string.Empty;
-
-        string name =
-            string.IsNullOrWhiteSpace(user.Name)
-                ? email
-                : user.Name;
-
-        /*
-            Fjern midlertidige tofaktoropplysninger og
-            Husk meg-valget før ordinære sesjonsdata opprettes.
-        */
-        HttpContext.Session.Clear();
-
-        HttpContext.Session.SetString("UserEmail", email);
-
-        HttpContext.Session.SetString("UserName", name);
-
-        HttpContext.Session.SetString("UserRole", role);
-
-        HttpContext.Session.SetString("ContactEmail", email);
-
-        string phone =
-            user.PhoneNumber
-            ?? string.Empty;
-
-        string countryCode = "+47";
-
-        foreach (string code in new[]
-        {
-            "+47",
-            "+45",
-            "+46"
-        })
-        {
-            if (phone.StartsWith(code, StringComparison.Ordinal))
-            {
-                countryCode = code;
-                phone = phone[code.Length..];
-
-                break;
-            }
-        }
-
-        HttpContext.Session.SetString("PhoneCountryCode", countryCode);
-
-        if (string.IsNullOrWhiteSpace(phone))
-        {
-            HttpContext.Session.Remove("PhoneNumber");
-        }
-        else
-        {
-            HttpContext.Session.SetString("PhoneNumber", phone);
-        }
+        UserSession.Fill(HttpContext.Session, user, UserRoles.PrimaryRole(roles));
     }
 
     #endregion

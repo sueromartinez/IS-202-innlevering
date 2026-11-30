@@ -20,7 +20,7 @@
     Layout = null;
 
     string? userRole = ViewBag.UserRole as string
-        ?? Context.Session.GetString("UserRole");
+        ?? Context.Session.GetString(SessionKeys.UserRole);
 
     bool isResourceProvider = userRole == "ResourceProvider";
 

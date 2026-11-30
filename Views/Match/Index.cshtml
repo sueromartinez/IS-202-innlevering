@@ -53,33 +53,13 @@
     int Total(int needId) =>
         CountFor(totalByNeed, needId);
 
-    string TypeLabel(ResourceType type) => type switch
-    {
-        ResourceType.Transport => "Transport",
-        ResourceType.Drone => "Drone / droneoperatør",
-        ResourceType.Generator => "Strøm / aggregat",
-        ResourceType.Machinery => "Maskiner",
-        ResourceType.CommunicationEquipment => "Sambandsutstyr",
-        ResourceType.Personnel => "Mannskap / frivillige",
-        ResourceType.Premises => "Lokaler",
-        ResourceType.SandAndGravel => "Sand / grus",
-        ResourceType.Boat => "Båt",
-        ResourceType.Other => "Annet",
-        _ => type.ToString()
-    };
+    /*
+        Norske navn hentes fra [Display(Name = ...)] på enumene, slik som på resten av nettsiden.
+        Da står hvert navn bare ett sted.
+    */
+    string TypeLabel(ResourceType type) => EnumDisplay.Name(type);
 
-    string NeedStatusLabel(Need need) =>
-        need.Status.ToString() switch
-        {
-            "New" => "Nytt",
-            "UnderReview" => "Til vurdering",
-            "Open" => "Åpent",
-            "Active" => "Aktivt",
-            "Assigned" => "Tildelt",
-            "Resolved" => "Løst",
-            "Closed" => "Lukket",
-            _ => need.Status.ToString()
-        };
+    string NeedStatusLabel(Need need) => EnumDisplay.Name(need.Status);
 
     /*
         Ett behov plasseres bare i én kolonne.

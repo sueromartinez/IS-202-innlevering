@@ -12,7 +12,6 @@
     Oppgavekrav: 8, 9, 14, 18, 20
 */
 
-using System.Text;
 using FirstWebAppInDocker.Data;
 using FirstWebAppInDocker.Models;
 using FirstWebAppInDocker.Services;
@@ -21,7 +20,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Hosting;
@@ -35,10 +33,6 @@ namespace FirstWebAppInDocker.Controllers;
 public class AccountController : Controller
 {
     #region Felt og konstruktør
-
-    private const string PendingRegistrationUserIdKey = "PendingRegistrationUserId";
-
-    private const string PendingTwoFactorRememberMeKey = "PendingTwoFactorRememberMe";
 
     private readonly UserManager<ApplicationUser> _userManager;
 
@@ -121,7 +115,7 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        HttpContext.Session.Remove(PendingTwoFactorRememberMeKey);
+        HttpContext.Session.Remove(SessionKeys.PendingTwoFactorRememberMe);
 
         Microsoft.AspNetCore.Identity.SignInResult result =
             /*
@@ -156,7 +150,7 @@ public class AccountController : Controller
         if (result.RequiresTwoFactor)
         {
             HttpContext.Session.SetString(
-                PendingTwoFactorRememberMeKey,
+                SessionKeys.PendingTwoFactorRememberMe,
                 model.RememberMe ? "true" : "false");
 
             return RedirectToAction("Login", "TwoFactor");
@@ -247,7 +241,7 @@ public class AccountController : Controller
         string token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
         // Gjør koden om til tegn som kan stå trygt i en lenke.
-        string encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        string encodedToken = EmailTokenEncoding.Encode(token);
 
         string? resetUrl = Url.Action(
             action: nameof(ResetPassword),
@@ -350,21 +344,9 @@ public class AccountController : Controller
             return View(model);
         }
 
-        string token;
+        string? token = EmailTokenEncoding.Decode(model.Code);
 
-        try
-        {
-            byte[] tokenBytes = WebEncoders.Base64UrlDecode(model.Code);
-
-            token = Encoding.UTF8.GetString(tokenBytes);
-        }
-        catch (FormatException)
-        {
-            ModelState.AddModelError(string.Empty, "Tilbakestillingslenken er ugyldig.");
-
-            return View(model);
-        }
-        catch (ArgumentException)
+        if (token is null)
         {
             ModelState.AddModelError(string.Empty, "Tilbakestillingslenken er ugyldig.");
 
@@ -523,8 +505,7 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        string encodedToken =
-            WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
+        string encodedToken = EmailTokenEncoding.Encode(confirmationToken);
 
         string? confirmationUrl = Url.Action(
             action: "Confirm",
@@ -566,7 +547,7 @@ public class AccountController : Controller
 
         HttpContext.Session.Clear();
 
-        HttpContext.Session.SetString(PendingRegistrationUserIdKey, user.Id);
+        HttpContext.Session.SetString(SessionKeys.PendingRegistrationUserId, user.Id);
 
         return RedirectToAction(nameof(RegistrationPending));
     }
@@ -581,7 +562,8 @@ public class AccountController : Controller
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> RegistrationPending()
     {
-        string? pendingUserId = HttpContext.Session.GetString(PendingRegistrationUserIdKey);
+        string? pendingUserId =
+            HttpContext.Session.GetString(SessionKeys.PendingRegistrationUserId);
 
         if (string.IsNullOrWhiteSpace(pendingUserId))
         {
@@ -592,7 +574,7 @@ public class AccountController : Controller
 
         if (user is null)
         {
-            HttpContext.Session.Remove(PendingRegistrationUserIdKey);
+            HttpContext.Session.Remove(SessionKeys.PendingRegistrationUserId);
 
             return RedirectToAction("Index", "Home");
         }
@@ -727,7 +709,7 @@ public class AccountController : Controller
             return Challenge();
         }
 
-        (string CountryCode, string? Number) phone = SplitPhoneNumber(user.PhoneNumber);
+        (string CountryCode, string? Number) phone = UserSession.SplitPhoneNumber(user.PhoneNumber);
 
         ProfileViewModel model = new ProfileViewModel
         {
@@ -833,21 +815,21 @@ public class AccountController : Controller
 
         await _signInManager.RefreshSignInAsync(user);
 
-        HttpContext.Session.SetString("UserName", user.Name);
+        HttpContext.Session.SetString(SessionKeys.UserName, user.Name);
 
-        HttpContext.Session.SetString("UserEmail", currentEmail);
+        HttpContext.Session.SetString(SessionKeys.UserEmail, currentEmail);
 
-        HttpContext.Session.SetString("ContactEmail", currentEmail);
+        HttpContext.Session.SetString(SessionKeys.ContactEmail, currentEmail);
 
-        HttpContext.Session.SetString("PhoneCountryCode", model.PhoneCountryCode);
+        HttpContext.Session.SetString(SessionKeys.PhoneCountryCode, model.PhoneCountryCode);
 
         if (string.IsNullOrWhiteSpace(model.PhoneNumber))
         {
-            HttpContext.Session.Remove("PhoneNumber");
+            HttpContext.Session.Remove(SessionKeys.PhoneNumber);
         }
         else
         {
-            HttpContext.Session.SetString("PhoneNumber", model.PhoneNumber.Trim());
+            HttpContext.Session.SetString(SessionKeys.PhoneNumber, model.PhoneNumber.Trim());
         }
 
         if (!emailChanged)
@@ -871,7 +853,7 @@ public class AccountController : Controller
             return View(model);
         }
 
-        string encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(changeToken));
+        string encodedToken = EmailTokenEncoding.Encode(changeToken);
 
         string? confirmationUrl = Url.Action(
             action: "ConfirmChange",
@@ -1144,37 +1126,6 @@ public class AccountController : Controller
     }
 
     /*
-        Deler et lagret telefonnummer i landskode og lokalt nummer.
-
-        phoneNumber: Telefonnummer med eventuell landskode.
-        Returnerer: Landskode og lokalt nummer.
-    */
-    private static (string CountryCode, string? Number) SplitPhoneNumber(string? phoneNumber)
-    {
-        if (string.IsNullOrWhiteSpace(phoneNumber))
-        {
-            return ("+47", null);
-        }
-
-        string[] supportedCountryCodes =
-        {
-            "+47",
-            "+45",
-            "+46"
-        };
-
-        foreach (string countryCode in supportedCountryCodes)
-        {
-            if (phoneNumber.StartsWith(countryCode, StringComparison.Ordinal))
-            {
-                return (countryCode, phoneNumber[countryCode.Length..]);
-            }
-        }
-
-        return ("+47", phoneNumber);
-    }
-
-    /*
         Velger brukerens primære rolle etter portalens rolleprioritet.
 
         user: Brukeren som rollene skal hentes for.
@@ -1184,17 +1135,7 @@ public class AccountController : Controller
     {
         IList<string> roles = await _userManager.GetRolesAsync(user);
 
-        if (roles.Contains(IdentitySeeder.AdminRole))
-        {
-            return IdentitySeeder.AdminRole;
-        }
-
-        if (roles.Contains(IdentitySeeder.PublicActorRole))
-        {
-            return IdentitySeeder.PublicActorRole;
-        }
-
-        return IdentitySeeder.ResourceProviderRole;
+        return UserRoles.PrimaryRole(roles);
     }
 
     /*
@@ -1203,38 +1144,7 @@ public class AccountController : Controller
     */
     private void CreateSession(ApplicationUser user, string role)
     {
-        HttpContext.Session.Clear();
-
-        string email =
-            user.Email
-            ?? user.UserName
-            ?? string.Empty;
-
-        string name =
-            string.IsNullOrWhiteSpace(user.Name)
-                ? email
-                : user.Name;
-
-        HttpContext.Session.SetString("UserEmail", email);
-
-        HttpContext.Session.SetString("UserName", name);
-
-        HttpContext.Session.SetString("UserRole", role);
-
-        HttpContext.Session.SetString("ContactEmail", email);
-
-        (string CountryCode, string? Number) phone = SplitPhoneNumber(user.PhoneNumber);
-
-        HttpContext.Session.SetString("PhoneCountryCode", phone.CountryCode);
-
-        if (string.IsNullOrWhiteSpace(phone.Number))
-        {
-            HttpContext.Session.Remove("PhoneNumber");
-        }
-        else
-        {
-            HttpContext.Session.SetString("PhoneNumber", phone.Number);
-        }
+        UserSession.Fill(HttpContext.Session, user, role);
     }
 
     /*

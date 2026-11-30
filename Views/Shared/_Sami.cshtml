@@ -21,10 +21,12 @@
 *@
 @if (User.Identity?.IsAuthenticated == true)
 {
-    string samiRole =
-        User.IsInRole(IdentitySeeder.AdminRole) ? "admin"
-        : User.IsInRole(IdentitySeeder.PublicActorRole) ? "public"
-        : "volunteer";
+    string samiRole = User.GetPrimaryRole() switch
+    {
+        IdentitySeeder.AdminRole => "admin",
+        IdentitySeeder.PublicActorRole => "public",
+        _ => "volunteer"
+    };
 
     // Brukes bare til å holde samtalen adskilt mellom brukere i samme nettleser.
     string samiUserKey =
