@@ -23,6 +23,9 @@ namespace FirstWebAppInDocker.Models;
 
     Ressursen inneholder informasjon om type, kapasitet,
     tilgjengelighet, geografisk plassering og eierskap.
+
+    Hver property blir en kolonne i tabellen Resources. Attributtene ([Required], [StringLength])
+    blir regler i databasen.
 */
 public class Resource
 {
@@ -63,18 +66,30 @@ public class Resource
         ErrorMessage = "Beskrivelsen må være mellom 10 og 500 tegn.")]
     public string Description { get; set; } = string.Empty;
 
+<<<<<<< HEAD
      /// <summary>
     /// Antall enheter som er registrert.
     /// </summary>
     [Range(1, int.MaxValue,
         ErrorMessage = "Antallet må være minst 1.")]
+=======
+    /*
+        Antall enheter som er registrert.
+
+        [Range] krever at tallet er minst 1.
+    */
+    [Range(1, int.MaxValue)]
+>>>>>>> origin/main
     public int Quantity { get; set; } = 1;
 
     // Ressursens kapasitet, beskrevet ut fra ressurstype.
     [StringLength(200)]
     public string? Capacity { get; set; }
 
-    // Beskrivelse av når ressursen er tilgjengelig.
+    /*
+        Teksten for perioden, for eksempel «6 måneder; til 2027-05-30» (se
+        Services/ResourceAvailability.cs).
+    */
     [StringLength(200)]
     public string? Availability { get; set; }
 
@@ -115,6 +130,7 @@ public class Resource
     [NotMapped]
     public Coordinate Position
     {
+        // Leser de to kolonnene som én Coordinate.
         get => new Coordinate(Latitude, Longitude);
 
         set
@@ -128,7 +144,11 @@ public class Resource
 
     #region Kontaktinformasjon
 
-    // E-postadressen til ressursens kontaktperson.
+    /*
+        E-postadressen til ressursens kontaktperson.
+
+        [EmailAddress] sjekker at teksten ser ut som en e-postadresse.
+    */
     [EmailAddress]
     [StringLength(150)]
     public string? ContactEmail { get; set; }
@@ -154,7 +174,11 @@ public class Resource
     [StringLength(255)]
     public string? OwnerUserId { get; set; }
 
-    // Navigasjon til Identity-brukeren som eier ressursen.
+    /*
+        Navigasjon til Identity-brukeren som eier ressursen.
+
+        Fremmednøkkel til eieren i AspNetUsers. Owner fylles inn med Include(r => r.Owner).
+    */
     [ForeignKey(nameof(OwnerUserId))]
     public ApplicationUser? Owner { get; set; }
 
@@ -196,7 +220,11 @@ public class Resource
 */
 public enum ResourceStatus
 {
-    // Ressursen er tilgjengelig.
+    /*
+        Ressursen er tilgjengelig.
+
+        Tallene lagres i databasen. Endres de, blir gamle data feil, så de står fast.
+    */
     [Display(Name = "Tilgjengelig")]
     Available = 0,
 

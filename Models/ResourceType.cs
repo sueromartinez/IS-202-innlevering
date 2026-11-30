@@ -21,6 +21,10 @@ namespace FirstWebAppInDocker.Models;
 
     Verdiene må ikke endres uten en kontrollert
     databasemigrering som oppdaterer eksisterende data.
+
+    Begrep: en enum er en fast liste med valg. [Display(Name = ...)] gir det norske navnet som vises
+    på nettsiden, og EnumDisplay.Name() leser det. På nettsiden: valgene i nedtrekkslisten
+    «Ressurstype».
 */
 public enum ResourceType
 {

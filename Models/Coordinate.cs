@@ -8,8 +8,7 @@
 namespace FirstWebAppInDocker.Models;
 
 /*
-    Representerer en geografisk posisjon med breddegrad
-    og lengdegrad i desimalgrader.
+    Representerer en geografisk posisjon med breddegrad og lengdegrad i desimalgrader.
 
     Latitude:
     Geografisk breddegrad i intervallet -90 til 90.
@@ -17,8 +16,8 @@ namespace FirstWebAppInDocker.Models;
     Longitude:
     Geografisk lengdegrad i intervallet -180 til 180.
 
-    Coordinate er en uforanderlig verditype som kan brukes
-    til å overføre og sammenligne geografiske posisjoner
-    uten å opprette separate koordinatobjekter.
+    Begrep: en record struct er en liten verdi-type, som et tall. readonly betyr at den ikke kan
+    endres etter at den er laget. Den brukes til å sende og sammenligne posisjoner, for eksempel når
+    avstanden mellom et behov og en ressurs skal regnes ut.
 */
 public readonly record struct Coordinate(double Latitude, double Longitude);

@@ -19,6 +19,10 @@ namespace FirstWebAppInDocker.ViewModels;
 */
 public class ProfileViewModel : IValidatableObject
 {
+    /*
+        Begrep: IValidatableObject lar oss skrive egne regler i metoden Validate nederst. ASP.NET
+        kjører den automatisk sammen med attributtene.
+    */
     // --- Navn ---
 
     [Required(ErrorMessage = "Navn er påkrevd")]
@@ -47,6 +51,7 @@ public class ProfileViewModel : IValidatableObject
 
     // --- Visningsdata ---
 
+    // Disse feltene vises bare på siden. De sendes ikke inn med skjemaet.
     public DateTime CreatedAt { get; set; }
 
     public bool TwoFactorEnabled { get; set; }
@@ -55,14 +60,20 @@ public class ProfileViewModel : IValidatableObject
 
     // --- Validering av telefonnummer ---
 
+    // Egne regler for telefonnummeret, som er for kompliserte for attributter.
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (PhoneCountryCode != "+47" && PhoneCountryCode != "+45" && PhoneCountryCode != "+46")
         {
+            /*
+                Begrep: yield return gir én feil om gangen tilbake. Feilen vises ved feltet som står
+                i listen (nameof(PhoneCountryCode)).
+            */
             yield return new ValidationResult(
                 "Velg en gyldig landskode.",
                 new[] { nameof(PhoneCountryCode) });
 
+            // yield break avslutter metoden. Ingen flere sjekker trengs.
             yield break;
         }
 
@@ -91,6 +102,7 @@ public class ProfileViewModel : IValidatableObject
 
         string normalizedPhoneNumber = Regex.Replace(PhoneNumber, @"[\s-]", "");
 
+        // Ulike regler for lengde, avhengig av land.
         switch (PhoneCountryCode)
         {
             case "+47":

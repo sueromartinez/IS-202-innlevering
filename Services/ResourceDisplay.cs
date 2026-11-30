@@ -25,6 +25,10 @@ public static class ResourceDisplay
     */
     public static string Icon(ResourceType type)
     {
+        /*
+            Velger tegningen (SVG-stier) ut fra ressurstypen. Begrep: SVG er bilder beskrevet som
+            tekst med linjer og former, så de blir skarpe i alle størrelser.
+        */
         string paths = type switch
         {
             // Lastebil
@@ -67,6 +71,10 @@ public static class ResourceDisplay
                 "<path d=\"M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z\"/><path d=\"M3 7.5 12 12l9-4.5M12 12v9\"/>"
         };
 
+        /*
+            Pakker tegningen inn i en <svg>-tag. stroke="currentColor" gjør at ikonet får samme
+            farge som teksten rundt.
+        */
         return "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" "
                + "stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"
                + paths
@@ -86,6 +94,7 @@ public static class ResourceDisplay
             return address;
         }
 
+        // Deler adressen i ord ved mellomrom.
         string[] words = address.Split(' ');
 
         for (int i = 0; i < words.Length; i++)
@@ -93,11 +102,15 @@ public static class ResourceDisplay
             string word = words[i];
 
             bool hasLetters = word.Any(char.IsLetter);
+
+            // Er alle bokstavene i ordet store? Tall og tegn telles ikke.
             bool allUpper = hasLetters && word.Where(char.IsLetter).All(char.IsUpper);
             int letterCount = word.Count(char.IsLetter);
 
+            // KRISTIANSAND blir Kristiansand. Enkeltbokstaver som «S» får stå.
             if (allUpper && letterCount > 1)
             {
+                // ToTitleCase gir stor forbokstav i hvert ord.
                 words[i] = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(word.ToLowerInvariant());
             }
         }
@@ -119,6 +132,7 @@ public static class ResourceDisplay
             return unknown;
         }
 
+        // Kommunen står etter tankestreken i adressen.
         string[] parts = address.Split(" – ", 2);
 
         if (parts.Length != 2)
@@ -130,6 +144,7 @@ public static class ResourceDisplay
 
         if (municipality.EndsWith(" kommune", StringComparison.OrdinalIgnoreCase))
         {
+            // Fjerner ordet « kommune» på slutten.
             municipality = municipality[..^" kommune".Length].Trim();
         }
 
@@ -141,6 +156,7 @@ public static class ResourceDisplay
     // «1 ressurs», «2 ressurser».
     public static string CountText(int count, string singular, string plural)
     {
+        // Entall når det er 1, ellers flertall.
         return count + " " + (count == 1 ? singular : plural);
     }
 }

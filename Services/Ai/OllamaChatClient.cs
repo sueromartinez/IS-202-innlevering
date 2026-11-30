@@ -23,6 +23,7 @@ public class OllamaChatClient : IChatModelClient
 {
     #region Felt og konstruktør
 
+    // Begrep: HttpClient sender forespørsler til andre nettjenester, her til Ollama-containeren.
     private readonly HttpClient _httpClient;
 
     private readonly SamiOptions.OllamaSettings _settings;
@@ -32,6 +33,8 @@ public class OllamaChatClient : IChatModelClient
         _settings = options.Value.Ollama;
 
         _httpClient = httpClient;
+
+        // Alle kall går til denne adressen, for eksempel http://ollama:11434/.
         _httpClient.BaseAddress = new Uri(_settings.BaseUrl.TrimEnd('/') + "/");
         _httpClient.Timeout = TimeSpan.FromSeconds(_settings.TimeoutSeconds);
     }
@@ -46,9 +49,11 @@ public class OllamaChatClient : IChatModelClient
         IReadOnlyList<ChatToolDefinition> tools,
         CancellationToken cancellationToken)
     {
+        // Bygger JSON-en Ollama forventer: modell, meldinger og innstillinger.
         JsonObject body = new JsonObject
         {
             ["model"] = _settings.Model,
+            // false betyr at vi vil ha hele svaret på én gang, ikke ord for ord.
             ["stream"] = false,
             ["messages"] = BuildMessages(systemPrompt, messages),
             // Lav temperatur gir mer forutsigbare svar og verktøykall.
@@ -65,14 +70,20 @@ public class OllamaChatClient : IChatModelClient
 
         try
         {
+            // Sender forespørselen til Ollama og venter på svaret.
             response = await _httpClient.PostAsJsonAsync("api/chat", body, cancellationToken);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
+            /*
+                Ollama svarer ikke (container nede eller timeout). Vi kaster vår egen feiltype, så
+                controlleren kan vise «Sami er ikke tilgjengelig».
+            */
             throw new ChatModelUnavailableException(
                 "Fikk ikke kontakt med den lokale språkmodellen (Ollama).", exception);
         }
 
+        // Ollama svarte, men med en feilkode, for eksempel fordi modellen ikke er lastet ned ennå.
         if (!response.IsSuccessStatusCode)
         {
             string error = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -81,13 +92,16 @@ public class OllamaChatClient : IChatModelClient
                 $"Ollama svarte med {(int)response.StatusCode}: {error}");
         }
 
+        // Leser JSON-svaret fra Ollama.
         using JsonDocument document =
             await JsonDocument.ParseAsync(
                 await response.Content.ReadAsStreamAsync(cancellationToken),
                 cancellationToken: cancellationToken);
 
+        // Svaret ligger i feltet message.
         JsonElement message = document.RootElement.GetProperty("message");
 
+        // Teksten til brukeren, hvis det finnes noen.
         string? text =
             message.TryGetProperty("content", out JsonElement content)
                 ? content.GetString()
@@ -95,6 +109,7 @@ public class OllamaChatClient : IChatModelClient
 
         List<ChatToolCall> toolCalls = new List<ChatToolCall>();
 
+        // Vil modellen bruke verktøy, ligger de i tool_calls.
         if (message.TryGetProperty("tool_calls", out JsonElement calls)
             && calls.ValueKind == JsonValueKind.Array)
         {
@@ -106,12 +121,17 @@ public class OllamaChatClient : IChatModelClient
                 {
                     // Ollama gir ikke alltid en ID, så vi lager en selv.
                     Id = "call_" + Guid.NewGuid().ToString("N")[..12],
+                    // Navnet på verktøyet modellen vil bruke.
                     Name = function.GetProperty("name").GetString() ?? string.Empty,
                     Arguments = ReadArguments(function)
                 });
             }
         }
 
+        /*
+            Oversetter Ollama-svaret til vår felles type, så resten av koden ikke trenger å vite at
+            det var Ollama.
+        */
         return new ChatModelResponse
         {
             Text = text,
@@ -127,11 +147,13 @@ public class OllamaChatClient : IChatModelClient
     {
         JsonArray result = new JsonArray
         {
+            // Ollama vil ha systemprompten som første melding, med rollen system.
             new JsonObject { ["role"] = "system", ["content"] = systemPrompt }
         };
 
         foreach (ChatMessage message in messages)
         {
+            // Oversetter hver melding til Ollama sitt format, ut fra hvem som skrev den.
             switch (message.Role)
             {
                 case ChatRole.User:
@@ -171,7 +193,9 @@ public class OllamaChatClient : IChatModelClient
                     result.Add(assistant);
                     break;
 
+                // Svaret fra et verktøy vi kjørte i C#.
                 case ChatRole.Tool:
+                    // Hvert verktøy beskrives med navn, beskrivelse og hvilke argumenter det tar.
                     result.Add(new JsonObject
                     {
                         ["role"] = "tool",
@@ -213,11 +237,13 @@ public class OllamaChatClient : IChatModelClient
     */
     private static JsonElement ReadArguments(JsonElement function)
     {
+        // Ingen argumenter: bruk et tomt JSON-objekt.
         if (!function.TryGetProperty("arguments", out JsonElement arguments))
         {
             return JsonDocument.Parse("{}").RootElement.Clone();
         }
 
+        // Argumentene kom som tekst. Vi prøver å lese teksten som JSON.
         if (arguments.ValueKind == JsonValueKind.String)
         {
             try
@@ -230,6 +256,7 @@ public class OllamaChatClient : IChatModelClient
             }
         }
 
+        // Clone tar en kopi, fordi originalen forsvinner når JsonDocument ryddes bort.
         return arguments.Clone();
     }
 

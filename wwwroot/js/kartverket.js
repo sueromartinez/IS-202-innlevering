@@ -23,8 +23,15 @@
     Bruk: kall addKartverketLayers(map) rett etter L.map(...).
 */
 function addKartverketLayers(map) {
+    /*
+        map er et Leaflet-kart som siden allerede har laget. Begrep: Leaflet er
+        JavaScript-biblioteket som tegner kartet, markørene og håndterer klikk og zoom.
+    */
 
-    // Vanlig kart fra OpenStreetMap
+    /*
+        Begrep: et tile layer er et kartlag laget av mange små bilder (fliser). {z}, {x} og {y}
+        byttes ut med zoomnivå og posisjon for hver flis.
+    */
     const normalMap = L.tileLayer(
         "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
@@ -45,6 +52,10 @@ function addKartverketLayers(map) {
         attribution: '&copy; <a href="https://www.kartverket.no/">Kartverket</a>'
     };
 
+    /*
+        ...kartverketOptions kopierer innstillingene over, og legger til hvilket kartlag fra
+        Kartverket som skal brukes.
+    */
     const topographicMap = L.tileLayer(kartverketUrl, { ...kartverketOptions, layer: "topo" });
     const seaMap = L.tileLayer(kartverketUrl, { ...kartverketOptions, layer: "sjokartraster" });
 
@@ -69,6 +80,7 @@ function addKartverketLayers(map) {
         }
     );
 
+    // Flybilder og stedsnavn vises sammen som ett valg i menyen.
     const aerialMap = L.layerGroup([aerialImagery, aerialLabels]);
 
     // Kartene som kan velges i menyen
@@ -81,20 +93,27 @@ function addKartverketLayers(map) {
 
     // Vanlig kart vises når siden åpnes
     let activeMap = normalMap;
+
+    // Legger kartlaget på kartet, så det blir synlig.
     activeMap.addTo(map);
 
     addMapMenuStyles();
 
-    // Nedtrekksmeny øverst til høyre i kartet
+    /*
+        Begrep: L.Control er en knapp eller boks som ligger fast oppå kartet. extend lager vår egen
+        variant.
+    */
     const MapMenu = L.Control.extend({
         options: { position: "topright" },
 
+        // Kjøres når menyen legges på kartet. Lager <select>-elementet med valgene.
         onAdd: function () {
             const container = L.DomUtil.create("div", "leaflet-control kart-meny");
 
             const select = L.DomUtil.create("select", "kart-meny-select", container);
             select.setAttribute("aria-label", "Velg karttype");
 
+            // Ett <option> per kart i listen over.
             Object.keys(maps).forEach(function (name) {
                 const option = document.createElement("option");
                 option.value = name;
@@ -107,6 +126,7 @@ function addKartverketLayers(map) {
             notice.hidden = true;
             let failedTiles = 0;
 
+            // Teller hvor mange fliser som feiler. Etter 6 feil vises en melding.
             aerialMap.on("tileerror", function () {
                 failedTiles++;
 
@@ -121,6 +141,7 @@ function addKartverketLayers(map) {
                 notice.hidden = true;
             });
 
+            // Når brukeren velger et annet kart: fjern det gamle laget og legg på det nye.
             select.addEventListener("change", function () {
                 const chosen = maps[select.value];
 
@@ -143,6 +164,7 @@ function addKartverketLayers(map) {
         }
     });
 
+    // Legger menyen øverst til høyre på kartet.
     new MapMenu().addTo(map);
 }
 
@@ -151,6 +173,7 @@ function addKartverketLayers(map) {
     slik at den ser lik ut på alle sider med kart.
 */
 function addMapMenuStyles() {
+    // Stilen er allerede lagt til (for eksempel hvis siden har to kart). Da hopper vi over.
     if (document.getElementById("kart-meny-styles")) {
         return;
     }
@@ -208,5 +231,6 @@ function addMapMenuStyles() {
         }
     `;
 
+    // Legger CSS-en i <head>, så den gjelder for hele siden.
     document.head.appendChild(style);
 }

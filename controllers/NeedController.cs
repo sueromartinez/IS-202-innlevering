@@ -31,6 +31,8 @@ namespace FirstWebAppInDocker.Controllers;
 
     Nye behov kobles til OwnerUserId.
     Eldre behov kan kobles til Identity via OwnerEmail.
+
+    Bare offentlige aktører og admin. Rollen sjekkes av ASP.NET før metodene i det hele tatt kjøres.
 */
 [Authorize(Roles = IdentitySeeder.PublicActorRole + "," + IdentitySeeder.AdminRole)]
 public class NeedController : Controller
@@ -59,6 +61,7 @@ public class NeedController : Controller
     [HttpGet]
     public async Task<IActionResult> NeedOverview()
     {
+        // Ekstra rollesjekk (se Hjelpemetoder nederst). null betyr at alt er i orden.
         IActionResult? accessFailure = CheckAccess();
 
         if (accessFailure is not null)
@@ -76,14 +79,18 @@ public class NeedController : Controller
         /*
             Oppgrader eventuelle eldre behov som
             ennå ikke har permanent bruker-ID.
+
+            Gamle behov fra før vi lagret bruker-ID, kobles til brukeren nå.
         */
         await LinkLegacyNeedsToIdentityUserAsync(user);
 
+        // Henter alle behov, nyeste først. Viewet viser «Endre»/«Slett» bare på brukerens egne.
         List<Need> needs = await _context.Needs
             .AsNoTracking()
             .OrderByDescending(need => need.CreatedAt)
             .ToListAsync();
 
+        // Viser Views/Need/NeedOverview.cshtml.
         return View(needs);
     }
 
@@ -102,6 +109,7 @@ public class NeedController : Controller
             return accessFailure;
         }
 
+        // Skjemaet kan ha flere behov. Vi starter med ett tomt.
         RegisterNeedsViewModel model = new RegisterNeedsViewModel();
 
         ApplicationUser? currentUser = await _userManager.GetUserAsync(User);
@@ -112,10 +120,12 @@ public class NeedController : Controller
         */
         model.Needs.Add(new NeedItemViewModel
         {
+            // ?. betyr: hvis currentUser er null, blir verdien null i stedet for at koden krasjer.
             ContactName = currentUser?.Name,
             ContactPhone = currentUser?.PhoneNumber
         });
 
+        // Viser Views/Need/RegisterNeed.cshtml med kart og skjema.
         return View(model);
     }
 
@@ -139,11 +149,13 @@ public class NeedController : Controller
 
         ApplicationUser? user = await _userManager.GetUserAsync(User);
 
+        // Behovet må ha en eier, så vi trenger en innlogget bruker med e-post.
         if (user is null || string.IsNullOrWhiteSpace(user.Email))
         {
             return Challenge();
         }
 
+        // Skjemaet kom inn uten noen behov, for eksempel hvis alle ble fjernet med knappen.
         if (model.Needs.Count == 0)
         {
             model.Needs.Add(new NeedItemViewModel());
@@ -157,11 +169,15 @@ public class NeedController : Controller
             Ekstra sjekk: hvert behov må ha en plassering i kartet og en type.
             På nettsiden: feilmeldingen vises ved riktig behov fordi feltnavnet er
             "Needs[i].Latitude".
+
+            i er nummeret på behovet i skjemaet (0, 1, 2 ...), så feilen kan knyttes til riktig
+            behov.
         */
         for (int i = 0; i < model.Needs.Count; i++)
         {
             NeedItemViewModel item = model.Needs[i];
 
+            // Ingen koordinater betyr at brukeren ikke klikket i kartet.
             if (item.Latitude is null || item.Longitude is null)
             {
                 ModelState.AddModelError($"Needs[{i}].Latitude", "Velg plassering i kartet.");
@@ -173,6 +189,7 @@ public class NeedController : Controller
             }
         }
 
+        // Noe er feil: vis skjemaet igjen med det brukeren skrev og feilmeldingene.
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -181,8 +198,10 @@ public class NeedController : Controller
         // Alle behovene lagres samtidig. Enten lagres alle, eller ingen.
         foreach (NeedItemViewModel item in model.Needs)
         {
+            // Gjør skjemaets ViewModel om til en Need, som er det som lagres i tabellen Needs.
             Need need = new Need
             {
+                // ! og .Value: vi vet at typen er valgt, fordi det ble sjekket over.
                 ResourceType = item.ResourceType!.Value,
 
                 Priority = item.Priority,
@@ -195,6 +214,7 @@ public class NeedController : Controller
 
                 Longitude = item.Longitude!.Value,
 
+                // .Date fjerner klokkeslettet, så fristen bare er en dato.
                 Deadline = item.Deadline?.Date,
 
                 ContactName = NormalizeText(item.ContactName),
@@ -208,15 +228,20 @@ public class NeedController : Controller
                 OwnerEmail = user.Email
             };
 
+            // Legger behovet i kø for lagring. Ingenting skjer i databasen ennå.
             _context.Needs.Add(need);
         }
 
+        // Nå lagres alle behovene i MariaDB i én INSERT-runde.
         await _context.SaveChangesAsync();
 
+        // Logger registreringen i aktivitetsloggen.
         await this.AuditAsync(AuditActions.NeedCreated, $"Registrerte {model.Needs.Count} behov.");
 
+        // Grønn melding øverst på «Behov»-siden.
         TempData["NeedSuccess"] = $"{model.Needs.Count} behov ble registrert.";
 
+        // Post-Redirect-Get: brukeren sendes til «Behov», der de nye behovene nå vises.
         return RedirectToAction(nameof(NeedOverview));
     }
 
@@ -244,13 +269,19 @@ public class NeedController : Controller
             return Challenge();
         }
 
+        // Finner behovet bare hvis det tilhører brukeren. Er det noen andres, får vi null.
         Need? need = await FindOwnNeedAsync(id, user);
 
         if (need is null)
         {
+            /*
+                404 «finnes ikke», også når behovet er noen andres. Da kan man ikke gjette seg frem
+                til andres behov ved å endre tallet i adressen.
+            */
             return NotFound();
         }
 
+        // Fyller skjemaet med verdiene som er lagret i dag.
         NeedItemViewModel model = new NeedItemViewModel
         {
             Id = need.Id,
@@ -300,6 +331,10 @@ public class NeedController : Controller
             return Challenge();
         }
 
+        /*
+            Samme eierskapssjekk når skjemaet sendes inn, så ingen kan endre ID-en i skjemaet og
+            overskrive andres behov.
+        */
         Need? need = await FindOwnNeedAsync(model.Id, user);
 
         if (need is null)
@@ -322,6 +357,7 @@ public class NeedController : Controller
             return View(model);
         }
 
+        // Kopierer de nye verdiene inn i behovet. EF Core merker hvilke felt som er endret.
         need.ResourceType = model.ResourceType!.Value;
 
         need.Priority = model.Priority;
@@ -340,13 +376,18 @@ public class NeedController : Controller
 
         need.ContactPhone = NormalizeText(model.ContactPhone);
 
-        // OwnerUserId og OwnerEmail endres ikke.
+        /*
+            OwnerUserId og OwnerEmail endres ikke.
+
+            Lagrer endringene (UPDATE i databasen).
+        */
         await _context.SaveChangesAsync();
 
         await this.AuditAsync(
             AuditActions.NeedUpdated,
             $"Endret behov #{need.Id} ({EnumDisplay.Name(need.ResourceType)}).");
 
+        // Grønn melding på «Behov»-siden.
         TempData["NeedSuccess"] = "Behovet ble oppdatert.";
 
         return RedirectToAction(nameof(NeedOverview));
@@ -374,6 +415,7 @@ public class NeedController : Controller
             return Challenge();
         }
 
+        // Bare eieren kan slette.
         Need? need = await FindOwnNeedAsync(id, user);
 
         if (need is null)
@@ -381,8 +423,13 @@ public class NeedController : Controller
             return NotFound();
         }
 
+        // Teksten lages før slettingen, mens vi fortsatt har ID og type.
         string deletedText = $"Slettet behov #{need.Id} ({EnumDisplay.Name(need.ResourceType)}).";
 
+        /*
+            Merker behovet for sletting. Forespørslene som hører til, slettes automatisk (Cascade i
+            ApplicationDbContext).
+        */
         _context.Needs.Remove(need);
 
         await _context.SaveChangesAsync();
@@ -422,6 +469,10 @@ public class NeedController : Controller
     */
     private async Task<Need?> FindOwnNeedAsync(int id, ApplicationUser user)
     {
+        /*
+            Finner behovet med riktig ID OG riktig eier i samme spørring. Begrep:
+            FirstOrDefaultAsync gir første treff, eller null hvis ingen.
+        */
         Need? need = await _context.Needs
             .FirstOrDefaultAsync(
                 need =>
@@ -438,7 +489,12 @@ public class NeedController : Controller
             return null;
         }
 
-        // Oppgrader eldre behov til permanent eierskap.
+        /*
+            Oppgrader eldre behov til permanent eierskap.
+
+            Gammelt behov som bare hadde e-post: lagre bruker-ID-en nå, så det virker også etter
+            e-postbytte.
+        */
         if (need.OwnerUserId is null)
         {
             need.OwnerUserId = user.Id;
@@ -466,6 +522,7 @@ public class NeedController : Controller
             return;
         }
 
+        // Behov uten bruker-ID, men med brukerens e-post.
         List<Need> legacyNeeds = await _context.Needs
             .Where(need => need.OwnerUserId == null && need.OwnerEmail == user.Email)
             .ToListAsync();
@@ -475,6 +532,7 @@ public class NeedController : Controller
             return;
         }
 
+        // Kobler hvert av dem til brukerens ID.
         foreach (Need need in legacyNeeds)
         {
             need.OwnerUserId = user.Id;
@@ -489,17 +547,20 @@ public class NeedController : Controller
     */
     private IActionResult? CheckAccess()
     {
+        // Ikke innlogget: Challenge sender til innlogging.
         if (User.Identity?.IsAuthenticated != true)
         {
             return Challenge();
         }
 
+        // User.IsInRole leser rollene fra innloggingscookien, uten å spørre databasen.
         bool isPublicActor = User.IsInRole(IdentitySeeder.PublicActorRole);
 
         bool isAdmin = User.IsInRole(IdentitySeeder.AdminRole);
 
         if (!isPublicActor && !isAdmin)
         {
+            // Innlogget, men feil rolle: Forbid sender til «Ingen tilgang».
             return Forbid();
         }
 

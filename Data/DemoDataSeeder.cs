@@ -31,6 +31,7 @@ public static class DemoDataSeeder
 
     public const string CompanyEmail = "entreprenor@beredskap.no";
 
+    // Passordet til demobrukerne. Brukes bare lokalt i utviklingsmiljøet, aldri i drift.
     private const string DemoPassword = "Test123!";
 
     /*
@@ -39,6 +40,8 @@ public static class DemoDataSeeder
         som «Ukjent kommune». Her byttes de til samme format som skjemaet
         lager: «sted, postnummer poststed – kommune kommune».
         Bare demoressurser endres, og bare hvis adressen er helt lik den gamle.
+
+        Oppslagstabell: gammel adresse → ny adresse i riktig format.
     */
     private static readonly Dictionary<string, string> LegacyDemoAddresses = new()
     {
@@ -63,6 +66,10 @@ public static class DemoDataSeeder
         ApplicationDbContext context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         UserManager<ApplicationUser> userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
+        /*
+            Finnes det allerede ressurser eller behov, legges det ikke inn demodata på nytt. Da blir
+            ikke testdataene dine overskrevet ved omstart.
+        */
         if (await context.Resources.AnyAsync() || await context.Needs.AnyAsync())
         {
             /*
@@ -77,12 +84,20 @@ public static class DemoDataSeeder
         ApplicationUser? publicActor =
             await userManager.FindByEmailAsync(IdentitySeeder.PublicActorEmail);
 
+        /*
+            Lager de to demobrukerne hvis de ikke finnes. På nettsiden: man kan logge inn som
+            frivillig@beredskap.no og se ressursene deres.
+        */
         ApplicationUser volunteer =
             await EnsureUserAsync(userManager, VolunteerEmail, "Kari Frivillig");
 
         ApplicationUser company =
             await EnsureUserAsync(userManager, CompanyEmail, "Sørlandet Maskin AS (demo)");
 
+        /*
+            AddRange legger mange ressurser i kø for lagring samtidig. Koordinatene er ekte steder
+            på Sørlandet, så de havner riktig på kartet.
+        */
         context.Resources.AddRange(
             CreateResource(volunteer, ResourceType.Boat, "Sjark med påhengsmotor",
                 "5,5 m båt, kan frakte personer og utstyr i grunt vann.", 1, "6 personer",
@@ -116,6 +131,10 @@ public static class DemoDataSeeder
                 "Oppvarmet lokale som kan brukes til evakuerte.", 1, "60 personer",
                 "Hele døgnet", "Landvik, 4885, Grimstad – Grimstad kommune", 58.3570, 8.5170, "90000001"));
 
+        /*
+            Noen behov eid av den offentlige testbrukeren, så Koordinering og «Finn ressurser» har
+            noe å vise.
+        */
         context.Needs.AddRange(
             CreateNeed(publicActor?.Id, ResourceType.SandAndGravel, NeedPriority.Acute, 200,
                 "Flom i Grimstad sentrum. Trenger sandsekker for å beskytte bygg ved havna.", 58.3405, 8.5934),
@@ -129,6 +148,7 @@ public static class DemoDataSeeder
             CreateNeed(publicActor?.Id, ResourceType.Drone, NeedPriority.Planned, 1,
                 "Oversiktsbilder av flomområdet langs Nidelva.", 58.4300, 8.7100));
 
+        // Lagrer alt i én omgang.
         await context.SaveChangesAsync();
     }
 
@@ -138,6 +158,7 @@ public static class DemoDataSeeder
 
     private static async Task FixLegacyDemoAddressesAsync(ApplicationDbContext context)
     {
+        // De gamle adressene vi leter etter.
         List<string> oldAddresses = LegacyDemoAddresses.Keys.ToList();
 
         List<Resource> legacy =
@@ -155,6 +176,7 @@ public static class DemoDataSeeder
 
         foreach (Resource resource in legacy)
         {
+            // Bytter til den nye adressen fra oppslagstabellen.
             resource.Address = LegacyDemoAddresses[resource.Address!];
         }
 
@@ -166,6 +188,7 @@ public static class DemoDataSeeder
         string email,
         string name)
     {
+        // Lager brukeren bare hvis den ikke finnes fra før.
         ApplicationUser? user = await userManager.FindByEmailAsync(email);
 
         if (user is null)
@@ -187,6 +210,7 @@ public static class DemoDataSeeder
             }
         }
 
+        // Sørger for at demobrukeren har rollen frivillig.
         if (!await userManager.IsInRoleAsync(user, IdentitySeeder.ResourceProviderRole))
         {
             await userManager.AddToRoleAsync(user, IdentitySeeder.ResourceProviderRole);
@@ -195,6 +219,7 @@ public static class DemoDataSeeder
         return user;
     }
 
+    // Hjelpemetode som lager én ressurs, så listen over blir kort og lett å lese.
     private static Resource CreateResource(
         ApplicationUser owner,
         ResourceType type,
@@ -229,6 +254,7 @@ public static class DemoDataSeeder
         };
     }
 
+    // Hjelpemetode som lager ett behov.
     private static Need CreateNeed(
         string? ownerUserId,
         ResourceType type,

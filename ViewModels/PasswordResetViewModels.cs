@@ -12,8 +12,10 @@ namespace FirstWebAppInDocker.ViewModels;
 
 // --- Glemt passord ---
 
+// Skjemaet «Glemt passord»: bare e-post.
 public class ForgotPasswordViewModel
 {
+    // 254 tegn er den lengste lovlige e-postadressen.
     [Required(ErrorMessage = "E-post er påkrevd.")]
     [EmailAddress(ErrorMessage = "Skriv inn en gyldig e-postadresse.")]
     [MaxLength(254)]
@@ -23,8 +25,10 @@ public class ForgotPasswordViewModel
 
 // --- Tilbakestill passord ---
 
+// Skjemaet man kommer til fra lenken i e-posten.
 public class ResetPasswordViewModel
 {
+    // UserId og Code kommer fra lenken og ligger i skjulte felt i skjemaet.
     [Required]
     public string UserId { get; set; } = string.Empty;
 
@@ -37,6 +41,7 @@ public class ResetPasswordViewModel
     [Display(Name = "Nytt passord")]
     public string NewPassword { get; set; } = string.Empty;
 
+    // Det nye passordet må skrives to ganger likt.
     [Required(ErrorMessage = "Bekreft passordet.")]
     [DataType(DataType.Password)]
     [Compare(nameof(NewPassword), ErrorMessage = "Passordene må være like.")]

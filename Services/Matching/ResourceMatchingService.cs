@@ -40,6 +40,9 @@ namespace FirstWebAppInDocker.Services.Matching;
     Availability: Oppgitt tilgjengelighet.
     Address: Ressursens registrerte adresse.
     DistanceKm: Avstand i kilometer, avrundet til én desimal.
+
+    Begrep: en record er en enkel klasse for data. Alle verdiene settes når den lages og kan ikke
+    endres etterpå.
 */
 public record ResourceCandidate(
     int ResourceId,
@@ -73,6 +76,8 @@ public record ResourceCandidate(
 
     MatchingResourceName:
     Navnet på ressursleverandørens nærmeste passende ressurs.
+
+    Samme type record, men for et behov sett fra en frivillig.
 */
 public record NeedCandidate(
     int NeedId,
@@ -111,6 +116,7 @@ public class ResourceMatchingService
 
     private const int MaxResultsLimit = 25;
 
+    // Databasedelen. Den henter grovt utvalgte ressurser, og denne klassen gjør resten.
     private readonly IResourceMatchingRepository _repository;
 
     /*
@@ -161,12 +167,17 @@ public class ResourceMatchingService
         int maxResults = 10,
         int? excludeRequestedForNeedId = null)
     {
+        // Holder radius mellom 1 og 500 km.
         radiusKm = NormalizeRadius(radiusKm);
+
+        // Mellom 1 og 25 treff.
         maxResults = Math.Clamp(maxResults, 1, MaxResultsLimit);
 
+        // Punktet vi søker fra (behovets plassering).
         Coordinate searchPosition = new(latitude, longitude);
 
         IReadOnlyList<Resource> resources =
+            // Steg 1: henter ledige ressurser innenfor firkanten rundt punktet, fra databasen.
             await _repository.GetAvailableResourcesNearAsync(
                 searchPosition,
                 radiusKm,
@@ -182,6 +193,7 @@ public class ResourceMatchingService
             fordi visningsavstanden rundes ned.
         */
         List<ResourceCandidate> candidates = resources
+            // Regner ut den nøyaktige avstanden til hver ressurs.
             .Select(resource => new
             {
                 Resource = resource,
@@ -199,7 +211,9 @@ public class ResourceMatchingService
             */
             .OrderBy(item => item.DistanceKm)
             .ThenBy(item => item.Resource.Id)
+            // Bare de nærmeste.
             .Take(maxResults)
+            // Lager resultatet. Avstanden rundes av til én desimal først nå, for visning.
             .Select(item => new ResourceCandidate(
                 item.Resource.Id,
                 item.Resource.ResourceType,
@@ -212,6 +226,7 @@ public class ResourceMatchingService
                 Math.Round(item.DistanceKm, 1)))
             .ToList();
 
+        // Listen brukes både av «Finn ressurser» (MatchController) og av Sami (SamiTools).
         return candidates;
     }
 
@@ -251,6 +266,7 @@ public class ResourceMatchingService
         double radiusKm = DefaultRadiusKm,
         int maxResults = 10)
     {
+        // Uten bruker-ID er det ingenting å søke på.
         if (string.IsNullOrWhiteSpace(userId))
         {
             return new List<NeedCandidate>();
@@ -260,22 +276,30 @@ public class ResourceMatchingService
         maxResults = Math.Clamp(maxResults, 1, MaxResultsLimit);
 
         IReadOnlyList<Resource> ownResources =
+            // Henter alle ledige ressurser den frivillige eier.
             await _repository.GetAvailableResourcesForProviderAsync(userId);
 
+        // Ingen ledige ressurser: ingen behov å vise.
         if (ownResources.Count == 0)
         {
             return new List<NeedCandidate>();
         }
 
+        /*
+            Hvilke typer den frivillige har, for eksempel aggregat og båt. Distinct fjerner
+            duplikater.
+        */
         List<ResourceType> ownTypes = ownResources
             .Select(resource => resource.ResourceType)
             .Distinct()
             .ToList();
 
+        // Åpne behov av de samme typene.
         IReadOnlyList<Need> openNeeds = await _repository.GetOpenNeedsForTypesAsync(ownTypes);
 
         List<NeedCandidate> result = new List<NeedCandidate>();
 
+        // For hvert behov: finn den frivilliges nærmeste ressurs som passer.
         foreach (Need need in openNeeds)
         {
             Coordinate needPosition = need.Position;
@@ -296,11 +320,13 @@ public class ResourceMatchingService
                 .ThenBy(item => item.Resource.Id)
                 .FirstOrDefault();
 
+            // For langt unna: hopp over behovet. continue går videre til neste i løkken.
             if (closest is null || closest.DistanceKm > radiusKm)
             {
                 continue;
             }
 
+            // Legger behovet til, med avstand og hvilken ressurs som passer best.
             result.Add(new NeedCandidate(
                 need.Id,
                 need.ResourceType,
@@ -339,6 +365,8 @@ public class ResourceMatchingService
             GeoDistance beholder sin eksisterende signatur.
             Coordinate gjør at koordinatpar håndteres samlet
             i matchinglogikken.
+
+            Selve formelen ligger i GeoDistance.cs.
         */
         return GeoDistance.HaversineKm(from.Latitude, from.Longitude, to.Latitude, to.Longitude);
     }

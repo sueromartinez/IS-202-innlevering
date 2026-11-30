@@ -30,12 +30,17 @@ public class TwoFactorController : Controller
 {
     #region Felt og konstruktør
 
+    /*
+        Hvor lenge man må vente før «Send ny kode» virker igjen. Begrep: const betyr at verdien er
+        fast og aldri endres mens appen kjører.
+    */
     private const long ResendCooldownSeconds = 60;
 
     private readonly UserManager<ApplicationUser> _userManager;
 
     private readonly SignInManager<ApplicationUser> _signInManager;
 
+    // Sender koden på e-post. Lokalt havner e-posten i Mailpit (http://localhost:8025).
     private readonly IEmailCodeSender _emailSender;
 
     private readonly ILogger<TwoFactorController> _logger;
@@ -90,11 +95,16 @@ public class TwoFactorController : Controller
             etter at brukeren har oppgitt riktig passord.
         */
         ApplicationUser? user =
+            /*
+                Henter brukeren som skrev riktig passord på forsiden. Identity har husket hen i en
+                midlertidig cookie. Er den borte, er det ingen innlogging på gang.
+            */
             await _signInManager
                 .GetTwoFactorAuthenticationUserAsync();
 
         if (user is null)
         {
+            // Ingen innlogging på gang: tilbake til forsiden.
             return RedirectToAction("Index", "Home");
         }
 
@@ -106,18 +116,26 @@ public class TwoFactorController : Controller
                 "Kontoen er midlertidig låst " +
                 "etter for mange feilaktige forsøk.");
 
+            // Viser siden med kodefeltet og feilmeldingen, men sender ingen ny kode.
             return View(new TwoFactorLoginViewModel());
         }
 
-        // Forhindre ny utsending ved oppdatering av siden.
+        /*
+            Forhindre ny utsending ved oppdatering av siden.
+
+            Session husker om vi allerede har sendt kode til denne brukeren. Trykker man F5, skal
+            det ikke komme en ny e-post hver gang.
+        */
         string? previouslySentTo =
             HttpContext.Session.GetString(SessionKeys.TwoFactorEmailSentToUser);
 
         if (!string.Equals(previouslySentTo, user.Id, StringComparison.Ordinal))
         {
+            // Første besøk: lag og send en 6-sifret kode (se hjelpemetoden lenger ned).
             await SendEmailCodeAsync(user);
         }
 
+        // På nettsiden: «Skriv inn koden vi sendte til e-posten din».
         return View(new TwoFactorLoginViewModel());
     }
 
@@ -140,6 +158,7 @@ public class TwoFactorController : Controller
     public async Task<IActionResult> Login(TwoFactorLoginViewModel model)
     {
         ApplicationUser? user =
+            // Samme sjekk som over: er det en innlogging på gang?
             await _signInManager
                 .GetTwoFactorAuthenticationUserAsync();
 
@@ -153,6 +172,7 @@ public class TwoFactorController : Controller
             return View(model);
         }
 
+        // Tomt kodefelt.
         if (string.IsNullOrWhiteSpace(model.Code))
         {
             ModelState.AddModelError(nameof(model.Code), "Skriv inn sikkerhetskoden.");
@@ -171,6 +191,9 @@ public class TwoFactorController : Controller
         /*
             AccountController lagrer Husk meg-valget etter
             godkjent passord. Manglende verdi gir false.
+
+            Leser «Husk meg»-valget som AccountController lagret i Session. Er det borte, blir det
+            false.
         */
         bool rememberMe =
             string.Equals(
@@ -186,12 +209,20 @@ public class TwoFactorController : Controller
             innlogging fortsatt skal kreve tofaktor.
         */
         Microsoft.AspNetCore.Identity.SignInResult result =
+            // Identity sjekker koden. Feil kode teller som et feilforsøk, akkurat som feil passord.
             await _signInManager.TwoFactorSignInAsync(
+                /*
+                    Hvilken kodetype som brukes: e-postkoder, som lages av
+                    Services/UniqueEmailTokenProvider.cs.
+                */
                 TokenOptions.DefaultEmailProvider,
+                // Fjerner mellomrom, i tilfelle koden ble limt inn med et mellomrom.
                 model.Code.Trim(),
+                // true betyr at man forblir innlogget etter at nettleseren lukkes («Husk meg»).
                 isPersistent: rememberMe,
                 rememberClient: false);
 
+        // For mange feil koder: kontoen er låst i 10 minutter.
         if (result.IsLockedOut)
         {
             await this.AuditAsync(
@@ -208,6 +239,7 @@ public class TwoFactorController : Controller
             return View(model);
         }
 
+        // Feil eller utløpt kode (koden virker i 5 minutter og bare én gang).
         if (!result.Succeeded)
         {
             await this.AuditAsync(
@@ -228,6 +260,8 @@ public class TwoFactorController : Controller
             Identity har nå opprettet autentiseringscookien.
             Portalens eksisterende sesjonsdata opprettes
             først etter vellykket tofaktorinnlogging.
+
+            Riktig kode: nå er brukeren logget inn. Navn og rolle legges i Session.
         */
         await CreateLegacySessionAsync(user);
 
@@ -237,6 +271,7 @@ public class TwoFactorController : Controller
             user.Id,
             user.Email);
 
+        // På nettsiden: brukeren havner på dashbordet.
         return RedirectToAction("Dashboard", "Home");
     }
 
@@ -262,6 +297,7 @@ public class TwoFactorController : Controller
     public async Task<IActionResult> ResendCode()
     {
         ApplicationUser? user =
+            // Knappen «Send ny kode» virker bare midt i en innlogging.
             await _signInManager
                 .GetTwoFactorAuthenticationUserAsync();
 
@@ -270,6 +306,7 @@ public class TwoFactorController : Controller
             return RedirectToAction("Index", "Home");
         }
 
+        // Låste kontoer får ingen ny kode.
         if (await _userManager.IsLockedOutAsync(user))
         {
             ModelState.AddModelError(
@@ -277,6 +314,10 @@ public class TwoFactorController : Controller
                 "Kontoen er midlertidig låst. " +
                 "Du kan ikke be om en ny kode ennå.");
 
+            /*
+                Viser kodesiden igjen med feilmeldingen. "Login" betyr at vi bruker
+                Views/TwoFactor/Login.
+            */
             return View("Login", new TwoFactorLoginViewModel());
         }
 
@@ -294,6 +335,7 @@ public class TwoFactorController : Controller
             return View("Login", new TwoFactorLoginViewModel());
         }
 
+        // Lager og sender en ny kode. Den gamle slutter å virke.
         bool sent = await SendEmailCodeAsync(user);
 
         if (!sent)
@@ -307,6 +349,7 @@ public class TwoFactorController : Controller
         */
         TempData["TwoFactorSuccess"] = "En sikkerhetskode er sendt til e-posten din.";
 
+        // Tilbake til kodesiden, med den grønne meldingen «En sikkerhetskode er sendt».
         return RedirectToAction(nameof(Login));
     }
 
@@ -323,6 +366,7 @@ public class TwoFactorController : Controller
     */
     private async Task<bool> SendEmailCodeAsync(ApplicationUser user)
     {
+        // Koden sendes bare til en bekreftet e-postadresse.
         string? email = await _userManager.GetEmailAsync(user);
 
         if (string.IsNullOrWhiteSpace(email) || !await _userManager.IsEmailConfirmedAsync(user))
@@ -354,6 +398,10 @@ public class TwoFactorController : Controller
             Koden lagres ikke i sesjonen eller applikasjonsloggen.
         */
         string code =
+            /*
+                Lager en ny 6-sifret kode. Selve kodelagingen skjer i
+                Services/UniqueEmailTokenProvider.cs.
+            */
             await _userManager.GenerateTwoFactorTokenAsync(user, TokenOptions.DefaultEmailProvider);
 
         if (string.IsNullOrWhiteSpace(code))
@@ -367,6 +415,7 @@ public class TwoFactorController : Controller
 
         try
         {
+            // Sender koden. Lokalt havner den i Mailpit.
             await _emailSender.SendCodeAsync(email, code);
         }
         catch (Exception exception)
@@ -388,10 +437,16 @@ public class TwoFactorController : Controller
         /*
             Registrer utsending først etter at e-posttjenesten
             har godtatt meldingen.
+
+            Husker hvem koden ble sendt til...
         */
         HttpContext.Session.SetString(SessionKeys.TwoFactorEmailSentToUser, user.Id);
 
         HttpContext.Session.SetString(
+            /*
+                ...og når (som sekunder siden 1970, et vanlig tidsformat kalt Unix-tid). Brukes til
+                60-sekunders ventetiden.
+            */
             SessionKeys.TwoFactorEmailLastSentUtc,
             DateTimeOffset.UtcNow
                 .ToUnixTimeSeconds()
@@ -413,6 +468,10 @@ public class TwoFactorController : Controller
     */
     private bool IsWithinCooldown(ApplicationUser user)
     {
+        /*
+            Ble det sendt kode til denne brukeren i denne nettleseren? Hvis ikke, er det ingen
+            ventetid.
+        */
         string? sentToUser =
             HttpContext.Session.GetString(SessionKeys.TwoFactorEmailSentToUser);
 
@@ -423,6 +482,10 @@ public class TwoFactorController : Controller
 
         string? storedTime = HttpContext.Session.GetString(SessionKeys.TwoFactorEmailLastSentUtc);
 
+        /*
+            Gjør teksten i Session om til et tall. TryParse gir false i stedet for å krasje hvis
+            teksten er ødelagt.
+        */
         if (!long.TryParse(
             storedTime,
             NumberStyles.Integer,
@@ -434,8 +497,10 @@ public class TwoFactorController : Controller
 
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
+        // Hvor mange sekunder siden forrige kode.
         long secondsSinceLastSend = now - lastSentUnixTime;
 
+        // true betyr «vent litt til». Sjekken >= 0 beskytter mot rare klokkeslett i fremtiden.
         return secondsSinceLastSend >= 0
             && secondsSinceLastSend < ResendCooldownSeconds;
     }
@@ -456,8 +521,13 @@ public class TwoFactorController : Controller
     */
     private async Task CreateLegacySessionAsync(ApplicationUser user)
     {
+        // Henter rollene til brukeren fra databasen.
         IList<string> roles = await _userManager.GetRolesAsync(user);
 
+        /*
+            Samme utfylling av Session som ved vanlig innlogging (Services/UserSession.cs), så
+            menyen viser riktig navn og rolle.
+        */
         UserSession.Fill(HttpContext.Session, user, UserRoles.PrimaryRole(roles));
     }
 

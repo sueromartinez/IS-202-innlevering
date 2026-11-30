@@ -64,11 +64,18 @@ public class ResourceController : Controller
     /*
         GET /Resource/RegisterResource
         På nettsiden: viser det tomme skjemaet «Registrer ressurs» med kartet ved siden av.
+
+        Strammer inn: bare frivillige kan registrere. Offentlige aktører og admin får «Ingen
+        tilgang».
     */
     [HttpGet]
     [Authorize(Roles = IdentitySeeder.ResourceProviderRole)]
     public IActionResult RegisterResource()
     {
+        /*
+            Et tomt skjema. Viewet er Views/Resource/RegisterResource.cshtml, og kartet kommer fra
+            wwwroot/js/kartverket.js.
+        */
         return View(new RegisterResourceViewModel());
     }
 
@@ -89,7 +96,12 @@ public class ResourceController : Controller
     [Authorize(Roles = IdentitySeeder.ResourceProviderRole)]
     public async Task<IActionResult> RegisterResource(RegisterResourceViewModel model)
     {
-        // Krever en gyldig periode selv om klientvalidering er slått av.
+        /*
+            Krever en gyldig periode selv om klientvalidering er slått av.
+
+            Periods er listen over lovlige valg (1, 3, 6, 12 måneder osv.) i
+            Services/ResourceAvailability.cs. ContainsKey sjekker at valget finnes der.
+        */
         if (!model.AvailabilityMonths.HasValue
             || !ResourceAvailability.Periods.ContainsKey(model.AvailabilityMonths.Value))
         {
@@ -108,6 +120,7 @@ public class ResourceController : Controller
             return View(model);
         }
 
+        // Type må være valgt. HasValue er false når nedtrekkslisten står på «Velg type».
         if (!model.ResourceType.HasValue)
         {
             ModelState.AddModelError(nameof(model.ResourceType), "Velg type ressurs.");
@@ -132,6 +145,7 @@ public class ResourceController : Controller
             {
                 // --- Ressursinformasjon ---
 
+                // .Value henter selve typen, siden vi vet at den er valgt.
                 ResourceType = model.ResourceType.Value,
 
                 ResourceName = model.ResourceName.Trim(),
@@ -140,6 +154,7 @@ public class ResourceController : Controller
 
                 Quantity = model.Quantity,
 
+                // Valgfritt felt: tom tekst lagres som null (se hjelpemetoden nederst).
                 Capacity = NormalizeOptionalText(model.Capacity),
 
                 // Lagrer valgt periode og sluttdato i eksisterende felt.
@@ -147,14 +162,20 @@ public class ResourceController : Controller
 
                 // --- Plassering ---
 
+                // CombinedAddress setter gate, postnummer og kommune sammen til én tekst.
                 Address = NormalizeOptionalText(model.CombinedAddress()),
 
+                /*
+                    Breddegrad og lengdegrad fra punktet brukeren klikket på i kartet. JavaScript la
+                    dem i skjulte felt i skjemaet.
+                */
                 Latitude = model.Latitude,
 
                 Longitude = model.Longitude,
 
                 // --- Kontakt ---
 
+                // Ingen egen kontakt-e-post fylt ut: bruk brukerens e-post.
                 ContactEmail =
                     string.IsNullOrWhiteSpace(model.ContactEmail)
                         ? user.Email
@@ -184,6 +205,7 @@ public class ResourceController : Controller
 
                 // --- Metadata ---
 
+                // Tidspunktet ressursen ble registrert, brukt til sortering (nyeste først).
                 CreatedAt =
                     DateTime.UtcNow
             };
@@ -211,6 +233,10 @@ public class ResourceController : Controller
         // Fortell oversikten at den skal vise feiring (gif, konfetti, sang)
         TempData["ResourceCelebrate"] = true;
 
+        /*
+            Post-Redirect-Get: brukeren sendes til dashbordet, der den nye ressursen og feiringen
+            vises.
+        */
         return RedirectToAction("Dashboard", "Home");
     }
 
@@ -233,6 +259,10 @@ public class ResourceController : Controller
             return Challenge();
         }
 
+        /*
+            Rollene leses fra innloggingscookien. De bestemmer om brukeren ser alle eller bare egne
+            ressurser.
+        */
         bool isPublicActor = User.IsInRole(IdentitySeeder.PublicActorRole);
 
         bool isAdmin = User.IsInRole(IdentitySeeder.AdminRole);
@@ -263,6 +293,10 @@ public class ResourceController : Controller
             await LinkLegacyResourcesToIdentityUserAsync(user);
         }
 
+        /*
+            Begrep: IQueryable er en spørring som ikke er sendt ennå. Vi kan legge til filtre under,
+            og alt blir én SQL-spørring når ToListAsync kjøres.
+        */
         IQueryable<Resource> query =
             _context.Resources
                 /*
@@ -293,6 +327,7 @@ public class ResourceController : Controller
                         (resource.OwnerUserId == null  &&  resource.OwnerEmail == user.Email));
         }
 
+        // Her sendes spørringen til databasen.
         List<ResourceOverviewViewModel> resources =
             await query
                 .OrderByDescending(resource => resource.CreatedAt)
@@ -318,6 +353,7 @@ public class ResourceController : Controller
 
                             Description = resource.Description,
 
+                            // Koordinatene brukes til markøren på kartet.
                             Position = new Coordinate(resource.Latitude, resource.Longitude),
 
                             ContactEmail = resource.ContactEmail,
@@ -338,6 +374,7 @@ public class ResourceController : Controller
         // Sender rollen til viewet, slik at det kan vise eller skjule knapper.
         ViewBag.UserRole = User.GetPrimaryRole();
 
+        // Viser Views/Resource/ResourceOverview.cshtml: kort, filter og kart.
         return View(resources);
     }
 
@@ -351,11 +388,16 @@ public class ResourceController : Controller
     [Authorize(Roles = IdentitySeeder.ResourceProviderRole)]
     public async Task<IActionResult> SetStatus(int id, ResourceStatus status)
     {
+        /*
+            Opptatt kan ikke velges av brukeren. Prøver noen likevel (for eksempel ved å endre
+            skjemaet), svarer vi 400.
+        */
         if (status == ResourceStatus.Busy)
         {
             return BadRequest();
         }
 
+        // ID-en til den innloggede, til eierskapssjekken under.
         string? userId = _userManager.GetUserId(User);
 
         Resource? resource =
@@ -371,6 +413,7 @@ public class ResourceController : Controller
             return NotFound();
         }
 
+        // Ressursen er allerede tildelt et behov. Da kan ikke eieren endre status selv.
         if (resource.Status == ResourceStatus.Busy)
         {
             TempData["ResourceSuccess"] =
@@ -379,6 +422,7 @@ public class ResourceController : Controller
             return RedirectToAction(nameof(ResourceOverview));
         }
 
+        // Endrer status. Utilgjengelige ressurser vises ikke i søket for offentlige aktører.
         resource.Status = status;
 
         await _context
@@ -409,6 +453,7 @@ public class ResourceController : Controller
     [Authorize(Roles = IdentitySeeder.ResourceProviderRole)]
     public async Task<IActionResult> EditResource(int id)
     {
+        // Henter ressursen bare hvis den tilhører brukeren.
         Resource? resource = await FindOwnResourceAsync(id);
 
         if (resource is null)
@@ -416,8 +461,13 @@ public class ResourceController : Controller
             return NotFound();
         }
 
+        /*
+            Forteller viewet at det er endring, ikke ny registrering. Da står det «Lagre endringer»
+            på knappen.
+        */
         ViewData["EditResourceId"] = resource.Id;
 
+        // Gjenbruker registreringssiden, fylt ut med verdiene som er lagret.
         return View(nameof(RegisterResource), ToViewModel(resource));
     }
 
@@ -427,6 +477,7 @@ public class ResourceController : Controller
     [Authorize(Roles = IdentitySeeder.ResourceProviderRole)]
     public async Task<IActionResult> EditResource(int id, RegisterResourceViewModel model)
     {
+        // Samme eierskapssjekk når endringen sendes inn.
         Resource? resource = await FindOwnResourceAsync(id);
 
         if (resource is null)
@@ -434,6 +485,7 @@ public class ResourceController : Controller
             return NotFound();
         }
 
+        // Samme sjekker som ved registrering.
         if (!model.AvailabilityMonths.HasValue
             || !ResourceAvailability.Periods.ContainsKey(model.AvailabilityMonths.Value))
         {
@@ -445,6 +497,7 @@ public class ResourceController : Controller
             ModelState.AddModelError(nameof(model.ResourceType), "Velg type ressurs.");
         }
 
+        // Noe er feil: vis skjemaet igjen med feilmeldingene.
         if (!ModelState.IsValid)
         {
             ViewData["EditResourceId"] = resource.Id;
@@ -454,6 +507,10 @@ public class ResourceController : Controller
 
         ApplicationUser? user = await _userManager.GetUserAsync(User);
 
+        /*
+            Kopierer de nye verdiene inn i ressursen. EF Core merker hva som er endret og lager én
+            UPDATE.
+        */
         resource.ResourceType = model.ResourceType!.Value;
         resource.ResourceName = model.ResourceName.Trim();
         resource.Description = model.Description.Trim();
@@ -476,12 +533,14 @@ public class ResourceController : Controller
         resource.ContactPhoneCountryCode = NormalizeOptionalText(model.ContactPhoneCountryCode);
         resource.ContactPhoneNumber = NormalizeOptionalText(model.ContactPhoneNumber);
 
+        // Lagrer endringene.
         await _context.SaveChangesAsync();
 
         await this.AuditAsync(
             AuditActions.ResourceUpdated,
             $"Endret ressursen «{resource.ResourceName}» (#{resource.Id}).");
 
+        // Grønn melding på «Mine ressurser».
         TempData["ResourceSuccess"] = $"Endringene på «{resource.ResourceName}» er lagret.";
 
         return RedirectToAction(nameof(ResourceOverview));
@@ -503,6 +562,7 @@ public class ResourceController : Controller
     [Authorize(Roles = IdentitySeeder.ResourceProviderRole)]
     public async Task<IActionResult> DeleteResource(int id)
     {
+        // Bare eieren kan slette.
         Resource? resource = await FindOwnResourceAsync(id);
 
         if (resource is null)
@@ -518,6 +578,10 @@ public class ResourceController : Controller
             return RedirectToAction(nameof(ResourceOverview));
         }
 
+        /*
+            Har ressursen noen gang fått en forespørsel? Da beholdes den, så historikken i rapporter
+            og tildelinger ikke forsvinner.
+        */
         bool hasHistory =
             await _context.NeedAssignments
                 .AnyAsync(assignment => assignment.ResourceId == resource.Id);
@@ -531,9 +595,11 @@ public class ResourceController : Controller
             return RedirectToAction(nameof(ResourceOverview));
         }
 
+        // Navn og ID lagres før slettingen, til meldingen og loggen.
         string name = resource.ResourceName;
         int resourceId = resource.Id;
 
+        // Merker ressursen for sletting. SaveChangesAsync sletter den fra databasen.
         _context.Resources.Remove(resource);
 
         await _context.SaveChangesAsync();
@@ -557,6 +623,7 @@ public class ResourceController : Controller
     */
     private async Task<Resource?> FindOwnResourceAsync(int id)
     {
+        // Den innloggede brukeren.
         ApplicationUser? user = await _userManager.GetUserAsync(User);
 
         if (user is null)
@@ -566,6 +633,10 @@ public class ResourceController : Controller
 
         string? email = user.Email;
 
+        /*
+            Ressursen må ha riktig ID OG tilhøre brukeren. Ellers blir svaret null, og controlleren
+            svarer 404.
+        */
         return await _context.Resources
             .FirstOrDefaultAsync(resource =>
                 resource.Id == id
@@ -583,6 +654,10 @@ public class ResourceController : Controller
         string? postal = null;
         string? municipality = null;
 
+        /*
+            Adressen er lagret som «Gate 1, 4630 Kristiansand – Kristiansand kommune». Split deler
+            den ved tankestreken.
+        */
         string[] mainParts = resource.Address?.Split(" – ", 2) ?? Array.Empty<string>();
 
         /*
@@ -591,8 +666,10 @@ public class ResourceController : Controller
         */
         if (mainParts.Length == 2 && mainParts[1].EndsWith(" kommune", StringComparison.Ordinal))
         {
+            // [..^n] betyr «alt unntatt de siste n tegnene». Her fjernes ordet « kommune».
             municipality = mainParts[1][..^" kommune".Length].Trim();
 
+            // Finner kommaet mellom gate og postnummer.
             int comma = mainParts[0].IndexOf(", ", StringComparison.Ordinal);
 
             if (comma > 0)
@@ -606,7 +683,12 @@ public class ResourceController : Controller
             }
         }
 
-        // Finn perioden som ble valgt sist, f.eks. "6 måneder; til 2027-05-01".
+        /*
+            Finn perioden som ble valgt sist, f.eks. "6 måneder; til 2027-05-01".
+
+            Finner hvilken periode som ble valgt sist, ved å se hvordan Availability-teksten
+            starter.
+        */
         int? months =
             ResourceAvailability.Periods
                 .Where(period => resource.Availability?.StartsWith(period.Value + ";") == true)
@@ -628,6 +710,7 @@ public class ResourceController : Controller
             Latitude = resource.Latitude,
             Longitude = resource.Longitude,
             ContactEmail = resource.ContactEmail,
+            // Mangler landkode, brukes norsk (+47).
             ContactPhoneCountryCode = resource.ContactPhoneCountryCode ?? "+47",
             ContactPhoneNumber = resource.ContactPhoneNumber
         };
@@ -650,6 +733,7 @@ public class ResourceController : Controller
             return;
         }
 
+        // Gamle ressurser uten bruker-ID, men med brukerens e-post.
         List<Resource> legacyResources =
             await _context.Resources
                 .Where(
@@ -668,6 +752,7 @@ public class ResourceController : Controller
             return;
         }
 
+        // Kobler dem til brukerens ID, så de virker også etter e-postbytte.
         foreach (Resource resource in legacyResources)
         {
             resource.OwnerUserId = user.Id;

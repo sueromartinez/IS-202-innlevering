@@ -24,8 +24,10 @@ public class SamiReply
 {
     public string Text { get; init; } = string.Empty;
 
+    // Forslag til match som Sami fant underveis. Vises som kort i chatten.
     public List<SamiSuggestion> Suggestions { get; init; } = new();
 
+    // Utkast til ressurser. Vises med knappen «Registrer ressursen».
     public List<SamiResourceDraft> ResourceDrafts { get; init; } = new();
 }
 
@@ -43,8 +45,10 @@ public class SamiAssistantService
 {
     #region Felt og konstruktør
 
+    // Språkmodellen (Ollama eller Claude). Vi vet ikke hvilken, bare at den har CompleteAsync.
     private readonly IChatModelClient _chatModel;
 
+    // Verktøyene Sami kan bruke. Hvert verktøy er vanlig C#-kode som spør databasen.
     private readonly SamiTools _tools;
 
     private readonly SamiOptions _options;
@@ -75,9 +79,13 @@ public class SamiAssistantService
         // Reglene og verktøylisten er forskjellig for frivillig, offentlig aktør og admin.
         string systemPrompt = SamiPrompts.For(context);
 
+        // Bare verktøyene rollen har lov til. En frivillig får aldri admin-verktøy.
         IReadOnlyList<ChatToolDefinition> tools = _tools.GetDefinitions(context.Role);
 
+        // En kopi av samtalen. Verktøysvarene legges til her underveis.
         List<ChatMessage> messages = new List<ChatMessage>(history);
+
+        // Samler forslag og utkast som verktøyene lager i løpet av denne runden.
         SamiTurnOutput output = new SamiTurnOutput();
 
         /*
@@ -86,6 +94,7 @@ public class SamiAssistantService
         */
         for (int round = 0; round < _options.MaxToolRounds; round++)
         {
+            // Sender hele samtalen og verktøylisten til modellen, og venter på svar.
             ChatModelResponse response =
                 await _chatModel.CompleteAsync(systemPrompt, messages, tools, cancellationToken);
 
@@ -94,6 +103,7 @@ public class SamiAssistantService
             {
                 return new SamiReply
                 {
+                    // Tomt svar fra modellen: vis en standardtekst i stedet for en tom boble.
                     Text = string.IsNullOrWhiteSpace(response.Text)
                         ? "Beklager, jeg fikk ikke til å lage et svar. Kan du prøve å spørre på en annen måte?"
                         : response.Text.Trim(),
@@ -102,6 +112,7 @@ public class SamiAssistantService
                 };
             }
 
+            // Legger modellens ønske om verktøy inn i samtalen, så den husker hva den ba om.
             messages.Add(new ChatMessage
             {
                 Role = ChatRole.Assistant,
@@ -109,8 +120,13 @@ public class SamiAssistantService
                 ToolCalls = response.ToolCalls
             });
 
+            // Modellen kan be om flere verktøy samtidig. Vi kjører dem ett etter ett.
             foreach (ChatToolCall call in response.ToolCalls)
             {
+                /*
+                    Logger hvert verktøykall: hvilket verktøy, hvem og med hvilke argumenter. Det
+                    gir sporbarhet.
+                */
                 _logger.LogInformation(
                     "Sami-verktøy {Tool} for bruker {UserId} ({Role}) med {Arguments}",
                     call.Name,
@@ -128,6 +144,11 @@ public class SamiAssistantService
                     */
                     result = await _tools.ExecuteAsync(call, context, output, cancellationToken);
                 }
+
+                /*
+                    Feilet verktøyet, får modellen en feilmelding i stedet. Da kan den si fra til
+                    brukeren på en vennlig måte.
+                */
                 catch (SamiToolException exception)
                 {
                     _logger.LogError(exception.InnerException, "Sami-verktøyet {Tool} feilet", exception.ToolName);
@@ -137,6 +158,10 @@ public class SamiAssistantService
 
                 messages.Add(new ChatMessage
                 {
+                    /*
+                        Verktøysvaret legges inn som en egen melding med rollen Tool, koblet til
+                        kallet med ToolCallId.
+                    */
                     Role = ChatRole.Tool,
                     ToolCallId = call.Id,
                     ToolName = call.Name,
@@ -145,6 +170,7 @@ public class SamiAssistantService
             }
         }
 
+        // Kommer vi hit, ble taket på runder nådd uten at modellen ble ferdig.
         _logger.LogWarning("Sami brukte for mange verktøyrunder for bruker {UserId}", context.UserId);
 
         return new SamiReply
