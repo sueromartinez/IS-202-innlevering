@@ -1,105 +1,109 @@
-Drift og konfigurering
+# Drift: slik starter du løsningen
 
-Denne siden forklarer hvordan sensor (eller andre) får applikasjonen til å kjøre, hvilke brukere som finnes, og hva man gjør hvis noe går galt.
+Denne siden viser hvordan sensor (eller andre) får nettsiden til å kjøre, hvilke brukere som
+finnes, og hva man gjør hvis noe går galt.
 
-Forutsetninger
-Programvare	Trengs til
-Docker Desktop (startet)	Kjøre appen, databasen, e-post (Mailpit) og AI-modellen
-Git	Hente koden
-.NET SDK 10	Bare for å kjøre testene eller bygge utenfor Docker
-1. Konfigurasjon (.env)
+## Du trenger
 
-Passord og hemmeligheter ligger i en lokal .env-fil som ikke er i Git. Lag den fra malen i rotmappen (samme mappe som docker-compose.yml):
+- **Docker Desktop** (må være startet)
+- **Git** for å hente koden
+- **.NET SDK 10**, bare hvis du vil kjøre testene uten Docker
 
-powershell
+## 1. Lag .env-filen
+
+Passordene ligger i en fil som heter `.env`. Den er ikke i Git, så den må lages på hver PC.
+Kjør dette i mappen der `docker-compose.yml` ligger:
+
+```powershell
 Copy-Item .env.example .env
+```
 
-Malen har ferdige testpassord for admin og offentlig aktør. Fyll bare inn de to databasepassordene:
+Åpne `.env` og fyll inn to passord du finner på selv:
 
-Variabel	Påkrevd	Standard i malen	Forklaring
-MARIADB_PASSWORD	Ja	–	Passord for databasebrukeren beredskap_user
-MARIADB_ROOT_PASSWORD	Ja	–	Root-passord for MariaDB (bruk et annet enn over)
-ADMIN_EMAIL	Ja	admin@beredskap.no	E-post til admin-kontoen
-ADMIN_PASSWORD	Ja	Admin123!	Passord til admin-kontoen. Må ha minst 8 tegn med stor og liten bokstav, tall og spesialtegn.
-PUBLIC_ACTOR_PASSWORD	Nei	Test123!	Passord til testbrukeren offentlig@beredskap.no. Står det tomt, får brukeren et tilfeldig passord.
-SAMI_PROVIDER	Nei	Ollama	Ollama (lokal modell) eller Claude
-SAMI_OLLAMA_MODEL	Nei	qwen2.5:7b	Modellen Ollama bruker
-ANTHROPIC_API_KEY	Bare for Claude	–	API-nøkkel når SAMI_PROVIDER=Claude
+```
+MARIADB_PASSWORD=EtPassord123
+MARIADB_ROOT_PASSWORD=EtAnnetPassord456
+```
 
-Mangler en påkrevd variabel, stopper docker compose med en melding om hvilken.
+Resten har ferdige verdier:
 
-Om testpassordene: Admin123! og Test123! er bare ment for lokal testing. Utenfor utviklingsmiljøet krever appen minst 16 tegn i admin-passordet, så Admin123! kan ikke brukes i drift.
+- `ADMIN_EMAIL` og `ADMIN_PASSWORD`: admin-brukeren (`admin@beredskap.no` / `Admin123!`)
+- `PUBLIC_ACTOR_PASSWORD`: passord til `offentlig@beredskap.no` (`Test123!`)
+- `SAMI_PROVIDER`: AI-modellen Sami bruker (`Ollama` eller `Claude`)
+- `ANTHROPIC_API_KEY`: trengs bare hvis `SAMI_PROVIDER=Claude`
 
-Passordene brukes bare når brukerne lages første gang. Endrer man et passord i .env senere, beholder brukeren som allerede finnes det gamle. Nullstill da databasen med docker compose down -v (se steg 4).
+Passordene brukes bare første gang brukerne lages. Endrer du dem senere, må databasen
+nullstilles (se steg 4).
 
-2. Start
-powershell
+## 2. Start
+
+```powershell
 docker compose up --build
+```
 
-Docker Compose starter disse containerne:
+Nettsiden er klar når loggen viser `Now listening on`. Første gang tar det et par minutter.
 
-Tjeneste	Adresse	Hva
-app	http://localhost:8080	Nettsiden
-mariadb	127.0.0.1:3307	Databasen beredskap_db (MariaDB 11.4)
-mailpit	http://localhost:8025	Fanger all e-post (bekreftelseslenker og tofaktorkoder)
-ollama	127.0.0.1:11434	Lokal AI-modell for Sami
-ollama-pull	–	Laster ned AI-modellen første gang (ca. 4–5 GB), og avslutter så
+- **Nettsiden:** http://localhost:8080
+- **Mailpit** (all e-post og alle innloggingskoder): http://localhost:8025
 
-Appen venter til databasen svarer. Deretter lager den tabellene selv (EF Core-migrasjoner) og legger inn roller, brukere og eksempeldata. Ingen manuelle databasesteg trengs.
+Databasen og tabellene lages automatisk. Du trenger ikke gjøre noe med databasen selv.
+Sami (AI-assistenten) virker først når AI-modellen er lastet ned (ca. 4–5 GB). Resten av
+nettsiden virker med en gang.
 
-Nettsiden er klar når loggen viser Now listening on: http://[::]:5216. Første oppstart kan ta et par minutter. Sami svarer først når modellen er lastet ned (docker compose logs -f ollama-pull). Resten av portalen virker i mellomtiden.
+## 3. Brukere
 
-3. Brukere
+Disse brukerne lages automatisk første gang:
 
-Brukerne er både forhåndsdefinert og mulige å opprette.
+- **Admin:** `admin@beredskap.no` / `Admin123!`
+- **Offentlig aktør:** `offentlig@beredskap.no` / `Test123!`
+- **Frivillig (demo):** `frivillig@beredskap.no` / `Test123!`
+- **Bedrift (demo):** `entreprenor@beredskap.no` / `Test123!`
 
-Forhåndsdefinerte brukere (lages automatisk ved første oppstart):
+**Admin og nye brukere må skrive inn en kode ved innlogging.** Koden finner du i Mailpit:
+http://localhost:8025
 
-Rolle	E-post	Passord	Merk
-Admin	admin@beredskap.no	Admin123!	Har tofaktor: koden hentes i Mailpit (http://localhost:8025)
-Offentlig aktør	offentlig@beredskap.no	Test123!	Fra PUBLIC_ACTOR_PASSWORD. Bare i utviklingsmiljøet.
-Frivillig (demo)	frivillig@beredskap.no	Test123!	Bare i utviklingsmiljøet
-Bedrift (demo)	entreprenor@beredskap.no	Test123!	Bare i utviklingsmiljøet
+**Nye brukere** kan registrere seg på forsiden. De får en bekreftelseslenke i Mailpit og blir
+alltid frivillige. Offentlige aktører kan bare lages av admin, under «Brukere».
 
-E-post og passord for admin og offentlig aktør kommer fra .env. Verdiene over er standardverdiene i .env.example.
+## 4. Stoppe og nullstille
 
-Demobrukere, ressurser og behov lages bare når databasen er tom og miljøet er Development (som i docker-compose). De kan slås av med Seed__DemoData=false.
+- `docker compose down` stopper alt. Dataene beholdes.
+- `docker compose down -v` stopper alt og sletter databasen. Neste start begynner helt på nytt.
+- `docker compose logs -f app` viser loggen til nettsiden (nyttig ved feil).
 
-Nye brukere kan registrere seg selv på forsiden («Registrer»):
+## 5. Kjøre testene
 
-Fyll ut navn, e-post, telefon og passord.
-Åpne Mailpit (http://localhost:8025) og klikk bekreftelseslenken.
-Logg inn. Tofaktor slås på når e-posten bekreftes, så koden fra Mailpit trengs ved innlogging.
+```powershell
+dotnet test FirstWebAppInDocker.Tests
+```
 
-Nye brukere får alltid rollen frivillig. Offentlige aktører kan ikke registrere seg selv, men opprettes av admin under «Brukere». Admin kan også endre rolle og deaktivere brukere.
+Uten .NET installert, eller hvis Windows blokkerer testene, kan du kjøre dem i Docker:
 
-4. Stoppe og nullstille
-Kommando	Effekt
-docker compose down	Stopper alt. Dataene i databasen beholdes.
-docker compose down -v	Stopper alt og sletter databasen, innloggingsnøklene og AI-modellen. Neste oppstart begynner helt på nytt, med passordene i .env.
-docker compose logs -f app	Viser loggen til nettsiden (nyttig ved feil). Simulerte SMS-er vises også her.
-5. Kjøre testene
+```powershell
+docker run --rm -v "${PWD}:/src" -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet test FirstWebAppInDocker.Tests
+```
 
-Enhetstestene trenger ikke Docker:
+To integrasjonstester trenger en ekte MariaDB og hoppes over vanligvis. Slik kjører du dem:
 
-powershell
-dotnet test .\FirstWebAppInDocker.Tests\FirstWebAppInDocker.Tests.csproj
-
-De to integrasjonstestene kjøres mot en egen MariaDB (port 3308) og hoppes over hvis de ikke er slått på:
-
-powershell
+```powershell
 docker compose -f docker-compose.integration.yml up -d
 $env:BEREDSKAP_RUN_MARIADB_TESTS = "1"
 $env:BEREDSKAP_TEST_DB_PASSWORD = "<samme som MARIADB_PASSWORD i .env>"
-dotnet test .\FirstWebAppInDocker.Tests\FirstWebAppInDocker.Tests.csproj --filter Category=Integration
+dotnet test FirstWebAppInDocker.Tests --filter Category=Integration
+```
 
-Se testing.md for hva testene dekker og resultatene.
+Resultatene står i [testing.md](testing.md).
 
-6. Feilsøking
-Problem	Løsning
-Sett MARIADB_PASSWORD i .env	.env mangler, ligger i feil mappe eller er ikke fylt ut. Den må ligge ved siden av docker-compose.yml (se steg 1).
-Appen starter på nytt hele tiden, og loggen viser Access denied	Databasen ble laget med andre passord tidligere. Bruk de gamle passordene, eller nullstill med docker compose down -v.
-Port 8080, 3307 eller 8025 er opptatt	Stopp programmet som bruker porten, eller endre porten i docker-compose.yml.
-Får ikke logget inn som admin eller offentlig aktør	Admin trenger koden fra Mailpit. Er passordet i .env endret etter første oppstart, gjelder fortsatt det gamle. Nullstill med docker compose down -v.
-Sami svarer «ikke tilgjengelig»	AI-modellen lastes fortsatt ned, eller ANTHROPIC_API_KEY mangler når SAMI_PROVIDER=Claude.
-Rare data etter mye testing	docker compose down -v og start på nytt.
+## 6. Hvis noe går galt
+
+- **«Sett MARIADB_PASSWORD i .env»:** `.env` mangler eller er ikke fylt ut. Se steg 1.
+- **«Access denied» i loggen:** databasen ble laget med andre passord før. Kjør
+  `docker compose down -v`.
+- **Port 8080, 3307 eller 8025 er opptatt:** lukk programmet som bruker porten.
+- **Kommer ikke inn som admin:** husk koden fra Mailpit. Er passordet endret i `.env`, kjør
+  `docker compose down -v`.
+- **Sami svarer «ikke tilgjengelig»:** AI-modellen lastes fortsatt ned. Vent litt.
+- **«En programkontrollpolicy har blokkert denne filen» ved `dotnet test`:** Windows (Smart App
+  Control) blokkerer testfilen. Koden er i orden. Kjør testene i Docker (steg 5), og kjør
+  `dotnet restore` etterpå.
+- **Rare data etter mye testing:** `docker compose down -v` og start på nytt.

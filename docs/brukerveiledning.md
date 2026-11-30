@@ -1,52 +1,50 @@
-# Brukerveiledning og navigasjon
+# Brukerveiledning
 
-Portalen har tre roller. Menyen øverst viser bare det rollen har tilgang til, og serveren sjekker tilgangen uansett (å skrive en adresse direkte hjelper ikke).
+Nettsiden har tre roller: frivillig, offentlig aktør og admin. Menyen viser bare det rollen har
+tilgang til.
 
-## Felles for alle
+## For alle
 
-- **Forside** (`/`): informasjon, **Logg inn** og **Registrer**.
-- **Varselklokka** i menyen: nye forespørsler, svar og tilbud. Klikk for å åpne **Varsler**.
-- **Profil**: endre navn, telefon og e-post, se status for e-post og tofaktor, og slette konto.
-- **Sami**: den runde knappen nede til høyre. Svarer på spørsmål om portalen og hjelper med oppgavene under.
-- **Tema**: lyst/mørkt og fargeblind modus (huskes i nettleseren).
-- Alle sidene er tilpasset mobil. På smale skjermer blir menyen en meny man åpner med en knapp.
+- **Logg inn** og **Registrer** på forsiden.
+- **Varselklokka** i menyen viser nye forespørsler og svar.
+- **Profil**: endre navn, telefon og e-post, eller slette kontoen.
+- **Sami**: den runde knappen nede til høyre. Svarer på spørsmål og hjelper med oppgaver.
+- **Tema**: lyst, mørkt eller fargeblind modus.
+- Nettsiden virker også på mobil.
 
-## Frivillig / ressursleverandør
+## Frivillig
 
-Meny: **Oversikt · Mine ressurser · Registrer ressurs · Forespørsler · Behov jeg kan hjelpe med · Profil**
-
-1. **Registrer ressurs**: velg type, skriv navn, antall og beskrivelse, søk opp adressen eller klikk i kartet, velg hvor lenge den er tilgjengelig, og trykk **Registrer ressurs**.
-2. **Mine ressurser**: liste og kart over egne ressurser. Sett **Tilgjengelig/Utilgjengelig**, **Endre** eller **Slett**. Opptatte ressurser og ressurser med historikk kan ikke slettes.
-3. **Forespørsler**: når en offentlig aktør spør om en ressurs, svar **Bekreft** eller **Avslå**. Kontaktinfo til den som spør vises etter bekreftelse.
-4. **Behov jeg kan hjelpe med**: åpne behov i nærheten av egne ressurser. **Tilby hjelp** sender et varsel til den offentlige aktøren.
-5. **Sami** kan lage et utkast til en ressurs ut fra en beskrivelse i chatten. Den lagres først når du trykker **Registrer ressursen**.
+1. **Registrer ressurs**: velg type, skriv navn og antall, og sett et punkt i kartet.
+2. **Mine ressurser**: se, endre eller slette ressursene dine.
+3. **Forespørsler**: svar **Bekreft** eller **Avslå** når noen trenger ressursen din.
+   Kontaktinfo vises etter at du har bekreftet.
+4. **Behov jeg kan hjelpe med**: se behov i nærheten og trykk **Tilby hjelp**.
+5. **Sami** kan lage et utkast til en ressurs. Den lagres først når du trykker på knappen.
 
 ## Offentlig aktør
 
-Meny: **Oversikt · Behov · Registrer behov · Ressurser · Koordinering · Rapporter · Profil**
-
-1. **Registrer behov**: ett eller flere behov i samme skjema, hvert med type, prioritet (akutt/planlagt), antall, punkt i kartet, frist og kontaktperson.
-2. **Behov**: alle behov. Egne behov kan endres og slettes.
-3. **Ressurser**: alle registrerte ressurser i liste og kart.
-4. **Koordinering**: tavle over aktive behov (trenger ressurser · venter på svar · bekreftet).
-   - **Finn ressurser** på et behov: passende ressurser sortert etter avstand, med kart. **Send forespørsel** til de du vil ha.
-   - **Avbryt** en forespørsel, eller **Marker som løst** når behovet er dekket. Da blir ressursene ledige igjen.
-   - **Tildelinger**: alle forespørsler med status og kontaktinfo.
-5. **Rapporter**: situasjonsrapport med nøkkeltall, oppsummering fra Sami, ressursliste per kommune for utskrift, og eksport til CSV/JSON.
-6. **Sami** kan foreslå ressurser til en hendelse. Forslagene vises som kort med **Send forespørsel**.
+1. **Registrer behov**: ett eller flere behov i samme skjema, med type, prioritet, antall og
+   punkt i kartet.
+2. **Behov**: se alle behov og endre dine egne.
+3. **Ressurser**: se alle ressurser i liste og kart.
+4. **Koordinering**: oversikt over behovene.
+   - **Finn ressurser** viser passende ressurser sortert etter avstand. Trykk **Send forespørsel**.
+   - **Marker som løst** når behovet er dekket. Da blir ressursene ledige igjen.
+5. **Rapporter**: nøkkeltall og eksport til CSV.
+6. **Sami** kan foreslå ressurser til en hendelse.
 
 ## Admin
 
 Alt en offentlig aktør kan, og i tillegg under **Brukere**:
-- se alle brukere, **endre rolle**, **deaktivere** og **aktivere**
-- **opprette offentlig aktør**
-- se og slette ressursene til en bruker
-- **Aktivitetslogg**: hvem gjorde hva og når, med filter
 
-## Statusgang
+- endre rolle, deaktivere og aktivere brukere
+- opprette offentlige aktører
+- se **Aktivitetslogg**: hvem gjorde hva og når
+
+## Status
 
 ```
-Behov:        Nytt → Til vurdering → Tildelt → Løst
+Behov:        Ny → Vurderes → Tildelt → Løst
 Forespørsel:  Sendt → Bekreftet / Avslått / Avbrutt
-Ressurs:      Tilgjengelig ⇄ Opptatt (settes av systemet)   ·   Utilgjengelig (settes av eieren)
+Ressurs:      Tilgjengelig ⇄ Opptatt (settes automatisk)  ·  Utilgjengelig (settes av eieren)
 ```
