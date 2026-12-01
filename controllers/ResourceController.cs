@@ -134,11 +134,11 @@ public class ResourceController : Controller
             return Challenge();
         }
 
-        /*
-            Flytter verdiene fra skjemaet over til en ny Resource som skal lagres.
-            Tomme valgfrie felt lagres som tomme (null), og mellomrom før og etter tekst fjernes.
-        */
-        var resource =
+        Resource resource =
+            /*
+                Flytter verdiene fra skjemaet over til en ny Resource som skal lagres. Tomme
+                valgfrie felt lagres som tomme (null), og mellomrom før og etter tekst fjernes.
+            */
             new Resource
             {
                 // --- Ressursinformasjon ---
@@ -336,11 +336,7 @@ public class ResourceController : Controller
                         {
                             Id = resource.Id,
 
-                            Name =
-                                resource.Name,
-
-                            ResourceType =
-                                resource.ResourceType,
+                            ResourceType = resource.ResourceType,
 
                             // Sender faktiske navn, perioder og adresser til søk og ressurskort.
                             ResourceName = resource.ResourceName,

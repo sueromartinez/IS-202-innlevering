@@ -1,4 +1,4 @@
-﻿/*
+/*
     Resource.cs – en ressurs
 
     Hva filen gjør: Beskriver én ressurs en frivillig har registrert, for eksempel et aggregat,
@@ -31,43 +31,35 @@ public class Resource
     // Unik identifikator for ressursen.
     public int Id { get; set; }
 
-    [Required]
-    [StringLength(150)]
-    public string Name { get; set; } = string.Empty;
-
     #endregion
 
     #region Ressursinformasjon
 
-    /// <summary>
-    /// Kategorien ressursen tilhører.
-    /// </summary>
-    [EnumDataType(typeof(ResourceType),
-        ErrorMessage = "Velg en gyldig ressurskategori.")]
+    /*
+        Kategorien (Transport, Drone, Aggregat ...) er en fast liste (enum). Da kan matchingen
+        sammenligne type mot type i stedet for fritekst.
+        På nettsiden: nedtrekkslisten «Type» i skjemaet og ikonet ved hver ressurs.
+    */
+    [Required]
     public ResourceType ResourceType { get; set; }
         = ResourceType.Other;
 
-    /// <summary>
-    /// Navnet på ressursen.
-    /// </summary>
-    [Required(ErrorMessage = "Du må oppgi et ressursnavn.")]
-    [StringLength(100, MinimumLength = 3,
-        ErrorMessage = "Ressursnavnet må være mellom 3 og 100 tegn.")]
+    // Navnet på ressursen.
+    [Required]
+    [StringLength(100)]
     public string ResourceName { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Beskrivelse av ressursens egenskaper og bruksområder.
-    /// </summary>
-    [Required(ErrorMessage = "Du må skrive en beskrivelse.")]
-    [StringLength(500, MinimumLength = 10,
-        ErrorMessage = "Beskrivelsen må være mellom 10 og 500 tegn.")]
+    // Beskrivelse av ressursens egenskaper og bruksområder.
+    [Required]
+    [StringLength(500)]
     public string Description { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Antall enheter som er registrert.
-    /// </summary>
-    [Range(1, int.MaxValue,
-        ErrorMessage = "Antallet må være minst 1.")]
+    /*
+        Antall enheter som er registrert.
+
+        [Range] krever at tallet er minst 1.
+    */
+    [Range(1, int.MaxValue)]
     public int Quantity { get; set; } = 1;
 
     // Ressursens kapasitet, beskrevet ut fra ressurstype.
@@ -153,12 +145,10 @@ public class Resource
 
     #region Eierskap
 
-    /// <summary>
-    /// Permanent Identity-ID til brukeren som eier ressursen.
-    /// Nullable fordi eldre ressurser kan mangle Identity-ID.
-    /// Brukes til at en frivillig bare ser og kan endre sine egne ressurser.
-    /// </summary>
-    
+    /*
+        Hvem som eier ressursen. Brukes til at en frivillig bare ser og kan endre sine egne
+        ressurser.
+    */
     [StringLength(255)]
     public string? OwnerUserId { get; set; }
 
@@ -170,12 +160,12 @@ public class Resource
     [ForeignKey(nameof(OwnerUserId))]
     public ApplicationUser? Owner { get; set; }
 
-    /// <summary>
-    /// E-postadressen som ble registrert som ressurseier.
-    /// Beholdes av hensyn til eldre data og historikk.
-    /// Permanent eierskap skal kontrolleres gjennom OwnerUserId.
-    /// </summary>
-    
+    /*
+        E-postadressen som ble registrert som ressurseier.
+
+        Beholdes av hensyn til eldre data og historikk.
+        Permanent eierskap skal kontrolleres gjennom OwnerUserId.
+    */
     [Required]
     [StringLength(150)]
     public string OwnerEmail { get; set; } = string.Empty;
@@ -187,14 +177,11 @@ public class Resource
     // Tidspunktet ressursen ble registrert, angitt i UTC.
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    /// <summary>
-    /// Angir om ressursen er tilgjengelig.
-    /// Ressursen blir opptatt ved bekreftet tildeling
-    /// og kan bli tilgjengelig igjen når tildelingen avsluttes.
-    /// På nettsiden vises dette som en statusmerkelapp.
-    /// Bare tilgjengelige ressurser foreslås i matchingen.
-    /// </summary>
-    public bool IsAvailable { get; set; } = true;
+    /*
+        Tilgjengelig, Opptatt eller Utilgjengelig.
+        På nettsiden: den fargede statusmerkelappen. Bare tilgjengelige ressurser foreslås i
+        matchingen.
+    */
     public ResourceStatus Status { get; set; }
         = ResourceStatus.Available;
 
