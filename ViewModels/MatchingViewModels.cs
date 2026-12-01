@@ -40,24 +40,25 @@ public class MatchIndexViewModel
     public int TotalFor(int needId) => TotalByNeed.GetValueOrDefault(needId);
 }
 
-// Siden "Finn ressurser" for ett behov.
+/// <summary>Siden "Finn ressurser" for ett behov.</summary>
 public class MatchNeedViewModel
 {
     public Need Need { get; init; } = new();
 
     public double RadiusKm { get; init; }
 
-    // Ressursene som passer, nærmest først. Vises som kort og som markører på kartet.
+    /// <summary>
+    /// Ressursene som passer, nærmest først. Vises som kort og som markører på kartet.
+    /// </summary>
     public List<ResourceCandidate> Candidates { get; init; } = new();
 
-    // Forespørslene som allerede er sendt, vist nederst på siden.
+    /// <summary>Forespørslene som allerede er sendt, vist nederst på siden.</summary>
     public List<AssignmentRowViewModel> Assignments { get; init; } = new();
 }
 
-/*
-    En forespørsel slik den offentlige aktøren ser den,
-    med kontaktinformasjon til eieren.
-*/
+/// <summary>
+/// En forespørsel slik den offentlige aktøren ser den, med kontaktinformasjon til eieren.
+/// </summary>
 public class AssignmentRowViewModel
 {
     public int Id { get; init; }
@@ -70,10 +71,12 @@ public class AssignmentRowViewModel
 
     public string? Message { get; init; }
 
-    // true hvis forespørselen kom fra et forslag fra Sami. Vises med et lite merke.
+    /// <summary>
+    /// true hvis forespørselen kom fra et forslag fra Sami. Vises med et lite merke.
+    /// </summary>
     public bool SuggestedByAssistant { get; init; }
 
-    // Kontaktinfo til eieren av ressursen.
+    /// <summary>Kontaktinfo til eieren av ressursen.</summary>
     public string? ContactEmail { get; init; }
 
     public string? ContactPhone { get; init; }
@@ -83,11 +86,10 @@ public class AssignmentRowViewModel
     public DateTime? RespondedAt { get; init; }
 }
 
-/*
-    En forespørsel slik den frivillige ser den.
-    Kontaktinfo til den offentlige aktøren vises først
-    etter at den frivillige har bekreftet.
-*/
+/// <summary>
+/// En forespørsel slik den frivillige ser den. Kontaktinfo til den offentlige aktøren vises først
+/// etter at den frivillige har bekreftet.
+/// </summary>
 public class VolunteerRequestViewModel
 {
     public int Id { get; init; }
@@ -104,28 +106,28 @@ public class VolunteerRequestViewModel
 
     public DateTime? NeedDeadline { get; init; }
 
-    // Avstand i luftlinje mellom behovet og ressursen.
+    /// <summary>Avstand i luftlinje mellom behovet og ressursen.</summary>
     public double DistanceKm { get; init; }
 
     public AssignmentStatus Status { get; init; }
 
     public string? Message { get; init; }
 
-    // Kontaktinfo til den som spurte. null til forespørselen er bekreftet.
+    /// <summary>Kontaktinfo til den som spurte. null til forespørselen er bekreftet.</summary>
     public string? RequesterContact { get; init; }
 
     public DateTime CreatedAt { get; init; }
 }
 
-// Siden "Behov jeg kan hjelpe med".
+/// <summary>Siden "Behov jeg kan hjelpe med".</summary>
 public class MatchingNeedsViewModel
 {
     public double RadiusKm { get; init; }
 
-    /*
-        false hvis brukeren ikke har noen ledige ressurser. Da viser siden «Registrer en ressurs
-        først».
-    */
+    /// <summary>
+    /// false hvis brukeren ikke har noen ledige ressurser. Da viser siden «Registrer en ressurs
+    /// først».
+    /// </summary>
     public bool HasAvailableResources { get; init; }
 
     public List<NeedCandidate> Needs { get; init; } = new();

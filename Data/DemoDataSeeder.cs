@@ -13,14 +13,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.Data;
 
-/*
-    Fyller en tom database med falske data for demo (EXPO):
-    to ressursleverandører med ressurser rundt Grimstad, Arendal,
-    Lillesand og Kristiansand, og noen behov fra den offentlige testbrukeren.
-
-    Gjør ingenting hvis det allerede finnes ressurser eller behov.
-    Alle personer, firma og telefonnummer er oppdiktet.
-*/
+/// <summary>
+/// Fyller en tom database med falske data for demo (EXPO): to ressursleverandører med ressurser
+/// rundt Grimstad, Arendal, Lillesand og Kristiansand, og noen behov fra den offentlige
+/// testbrukeren.
+///
+/// Gjør ingenting hvis det allerede finnes ressurser eller behov. Alle personer, firma og
+/// telefonnummer er oppdiktet.
+/// </summary>
 public static class DemoDataSeeder
 {
     #region Konstanter og felt
@@ -29,18 +29,19 @@ public static class DemoDataSeeder
 
     public const string CompanyEmail = "entreprenor@beredskap.no";
 
-    // Passordet til demobrukerne. Brukes bare lokalt i utviklingsmiljøet, aldri i drift.
+    /// <summary>
+    /// Passordet til demobrukerne. Brukes bare lokalt i utviklingsmiljøet, aldri i drift.
+    /// </summary>
     private const string DemoPassword = "Test123!";
 
-    /*
-        Eldre versjoner av demodataene hadde adresser i fritekst
-        («Arendal», «Lillesand» ...) uten kommune. Rapportene viste dem da
-        som «Ukjent kommune». Her byttes de til samme format som skjemaet
-        lager: «sted, postnummer poststed – kommune kommune».
-        Bare demoressurser endres, og bare hvis adressen er helt lik den gamle.
-
-        Oppslagstabell: gammel adresse → ny adresse i riktig format.
-    */
+    /// <summary>
+    /// Eldre versjoner av demodataene hadde adresser i fritekst («Arendal», «Lillesand» ...) uten
+    /// kommune. Rapportene viste dem da som «Ukjent kommune». Her byttes de til samme format som
+    /// skjemaet lager: «sted, postnummer poststed – kommune kommune». Bare demoressurser endres, og
+    /// bare hvis adressen er helt lik den gamle.
+    ///
+    /// Oppslagstabell: gammel adresse → ny adresse i riktig format.
+    /// </summary>
     private static readonly Dictionary<string, string> LegacyDemoAddresses = new()
     {
         ["Grimstad gjestehavn"] = "Grimstad gjestehavn, 4876, Grimstad – Grimstad kommune",
@@ -146,7 +147,6 @@ public static class DemoDataSeeder
             CreateNeed(publicActor?.Id, ResourceType.Drone, NeedPriority.Planned, 1,
                 "Oversiktsbilder av flomområdet langs Nidelva.", 58.4300, 8.7100));
 
-        // Lagrer alt i én omgang.
         await context.SaveChangesAsync();
     }
 
@@ -156,7 +156,6 @@ public static class DemoDataSeeder
 
     private static async Task FixLegacyDemoAddressesAsync(ApplicationDbContext context)
     {
-        // De gamle adressene vi leter etter.
         List<string> oldAddresses = LegacyDemoAddresses.Keys.ToList();
 
         List<Resource> legacy =
@@ -174,7 +173,6 @@ public static class DemoDataSeeder
 
         foreach (Resource resource in legacy)
         {
-            // Bytter til den nye adressen fra oppslagstabellen.
             resource.Address = LegacyDemoAddresses[resource.Address!];
         }
 
@@ -186,7 +184,6 @@ public static class DemoDataSeeder
         string email,
         string name)
     {
-        // Lager brukeren bare hvis den ikke finnes fra før.
         ApplicationUser? user = await userManager.FindByEmailAsync(email);
 
         if (user is null)
@@ -208,7 +205,6 @@ public static class DemoDataSeeder
             }
         }
 
-        // Sørger for at demobrukeren har rollen frivillig.
         if (!await userManager.IsInRoleAsync(user, IdentitySeeder.ResourceProviderRole))
         {
             await userManager.AddToRoleAsync(user, IdentitySeeder.ResourceProviderRole);
@@ -217,7 +213,9 @@ public static class DemoDataSeeder
         return user;
     }
 
-    // Hjelpemetode som lager én ressurs, så listen over blir kort og lett å lese.
+    /// <summary>
+    /// Hjelpemetode som lager én ressurs, så listen over blir kort og lett å lese.
+    /// </summary>
     private static Resource CreateResource(
         ApplicationUser owner,
         ResourceType type,
@@ -252,7 +250,7 @@ public static class DemoDataSeeder
         };
     }
 
-    // Hjelpemetode som lager ett behov.
+    /// <summary>Hjelpemetode som lager ett behov.</summary>
     private static Need CreateNeed(
         string? ownerUserId,
         ResourceType type,
@@ -270,7 +268,6 @@ public static class DemoDataSeeder
             Description = description,
             Latitude = latitude,
             Longitude = longitude,
-            // Den offentlige testbrukeren eier behovene.
             OwnerUserId = ownerUserId,
             OwnerEmail = IdentitySeeder.PublicActorEmail,
             Status = NeedStatus.New

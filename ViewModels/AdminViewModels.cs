@@ -9,7 +9,7 @@ using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.ViewModels;
 
-// En rad i brukeroversikten for admin.
+/// <summary>En rad i brukeroversikten for admin.</summary>
 public class AdminUserViewModel
 {
     public string Id { get; init; } = string.Empty;
@@ -20,23 +20,24 @@ public class AdminUserViewModel
 
     public string Role { get; init; } = string.Empty;
 
-    // Deaktivert av admin. Vises som en grå merkelapp, med knappen «Aktiver».
+    /// <summary>Deaktivert av admin. Vises som en grå merkelapp, med knappen «Aktiver».</summary>
     public bool IsDeactivated { get; init; }
 
-    // Låst i 10 minutter etter for mange feil passord.
+    /// <summary>Låst i 10 minutter etter for mange feil passord.</summary>
     public bool IsTemporarilyLocked { get; init; }
 
-    // true på adminens egen rad. Da skjules knappene for å endre rolle og deaktivere.
+    /// <summary>
+    /// true på adminens egen rad. Da skjules knappene for å endre rolle og deaktivere.
+    /// </summary>
     public bool IsCurrentUser { get; init; }
 
     public DateTime CreatedAt { get; init; }
 }
 
-/*
-    Skjema for at admin oppretter en offentlig aktør.
-    Offentlige aktører kan ikke registrere seg selv,
-    fordi de får se alle ressurser med kontaktinformasjon.
-*/
+/// <summary>
+/// Skjema for at admin oppretter en offentlig aktør. Offentlige aktører kan ikke registrere seg
+/// selv, fordi de får se alle ressurser med kontaktinformasjon.
+/// </summary>
 public class CreatePublicActorViewModel
 {
     [Required(ErrorMessage = "Navn er påkrevd.")]
@@ -50,7 +51,9 @@ public class CreatePublicActorViewModel
     [Display(Name = "E-post")]
     public string Email { get; set; } = string.Empty;
 
-    // Admin velger et midlertidig passord og gir det til den offentlige aktøren.
+    /// <summary>
+    /// Admin velger et midlertidig passord og gir det til den offentlige aktøren.
+    /// </summary>
     [Required(ErrorMessage = "Midlertidig passord er påkrevd.")]
     [StringLength(100, MinimumLength = 8, ErrorMessage = "Passordet må være minst 8 tegn.")]
     [DataType(DataType.Password)]
@@ -58,7 +61,7 @@ public class CreatePublicActorViewModel
     public string Password { get; set; } = string.Empty;
 }
 
-// Aktivitetsloggen for administrator.
+/// <summary>Aktivitetsloggen for administrator.</summary>
 public class AuditLogViewModel
 {
     public List<AuditLogEntry> Entries { get; init; } = new();
@@ -75,12 +78,12 @@ public class AuditLogViewModel
 
     public int TotalCount { get; init; }
 
-    /*
-        Antall sider, regnet ut fra antall treff og 50 per side. Ceiling runder opp, så 51 treff gir
-        2 sider.
-    */
+    /// <summary>
+    /// Antall sider, regnet ut fra antall treff og 50 per side. Ceiling runder opp, så 51 treff gir
+    /// 2 sider.
+    /// </summary>
     public int PageCount => Math.Max(1, (int)Math.Ceiling(TotalCount / (double)Math.Max(1, PageSize)));
 
-    // Antall av hver handling, til oppsummeringen øverst i loggen.
+    /// <summary>Antall av hver handling, til oppsummeringen øverst i loggen.</summary>
     public Dictionary<string, int> ActionCounts { get; init; } = new();
 }

@@ -10,16 +10,16 @@ using System.Text.Json;
 
 namespace FirstWebAppInDocker.Services.Ai;
 
-// Svaret fra et stedsoppslag: koordinater og det fulle navnet på stedet.
+/// <summary>Svaret fra et stedsoppslag: koordinater og det fulle navnet på stedet.</summary>
 public record GeocodeResult(double Latitude, double Longitude, string DisplayName);
 
-/*
-    Gjør et stedsnavn ("Grimstad sentrum") om til koordinater
-    via Nominatim (OpenStreetMap), samme tjeneste som kartet bruker.
-
-    Kalles fra serveren, ikke fra modellen direkte. Nominatim krever
-    en beskrivende User-Agent og maks ett kall i sekundet.
-*/
+/// <summary>
+/// Gjør et stedsnavn ("Grimstad sentrum") om til koordinater via Nominatim (OpenStreetMap), samme
+/// tjeneste som kartet bruker.
+///
+/// Kalles fra serveren, ikke fra modellen direkte. Nominatim krever en beskrivende User-Agent og
+/// maks ett kall i sekundet.
+/// </summary>
 public class NominatimGeocoder
 {
     #region Felt og konstruktør
@@ -45,10 +45,10 @@ public class NominatimGeocoder
 
     #region Adressesøk
 
-    /*
-        Returnerer null hvis stedet ikke finnes eller tjenesten ikke svarer.
-        Søket begrenses til Norge.
-    */
+    /// <summary>
+    /// Returnerer null hvis stedet ikke finnes eller tjenesten ikke svarer. Søket begrenses til
+    /// Norge.
+    /// </summary>
     public async Task<GeocodeResult?> GeocodeAsync(
         string place,
         CancellationToken cancellationToken)
@@ -68,7 +68,6 @@ public class NominatimGeocoder
 
         try
         {
-            // Spør Nominatim og venter på svar.
             using HttpResponseMessage response = await _httpClient.GetAsync(url, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
@@ -91,7 +90,6 @@ public class NominatimGeocoder
 
             JsonElement first = root[0];
 
-            // Nominatim returnerer koordinatene som tekst.
             double latitude = double.Parse(
                 // InvariantCulture: punktum er desimaltegn, uansett språkinnstilling på serveren.
                 first.GetProperty("lat").GetString()!, CultureInfo.InvariantCulture);

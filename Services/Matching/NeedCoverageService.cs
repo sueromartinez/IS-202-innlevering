@@ -14,19 +14,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.Services.Matching;
 
-/*
-    Teller hvor mange tilgjengelige ressurser av riktig type
-    som finnes i nærheten av hvert behov.
-    Brukes i situasjonsrapporten for å finne behov uten dekning.
-*/
+/// <summary>
+/// Teller hvor mange tilgjengelige ressurser av riktig type som finnes i nærheten av hvert behov.
+/// Brukes i situasjonsrapporten for å finne behov uten dekning.
+/// </summary>
 public class NeedCoverageService
 {
     #region Felt og konstruktør
 
-    /*
-        Hvor langt unna en ressurs kan være og fortsatt telle som dekning. På nettsiden: «behov uten
-        ressurser innen 50 km» i situasjonsrapporten.
-    */
+    /// <summary>
+    /// Hvor langt unna en ressurs kan være og fortsatt telle som dekning. På nettsiden: «behov uten
+    /// ressurser innen 50 km» i situasjonsrapporten.
+    /// </summary>
     public const double CoverageRadiusKm = 50;
 
     private readonly ApplicationDbContext _context;
@@ -40,11 +39,10 @@ public class NeedCoverageService
 
     #region Dekning
 
-    /*
-        Antall tilgjengelige ressurser av samme type innen
-        CoverageRadiusKm for hvert behov (nøkkel = behovets id).
-        Henter ressursene én gang og teller i minnet.
-    */
+    /// <summary>
+    /// Antall tilgjengelige ressurser av samme type innen CoverageRadiusKm for hvert behov (nøkkel
+    /// = behovets id). Henter ressursene én gang og teller i minnet.
+    /// </summary>
     public async Task<Dictionary<int, int>> CountNearbyResourcesAsync(IEnumerable<Need> needs)
     {
         DateTime now = DateTime.UtcNow;
@@ -76,13 +74,11 @@ public class NeedCoverageService
                 == ResourceStatus.Available)
             .ToList();
 
-        // Svaret: behov-ID → antall ressurser i nærheten.
         Dictionary<int, int> result = new Dictionary<int, int>();
 
         foreach (Need need in needs)
         {
             result[need.Id] =
-                // Teller ressurser av samme type som er innen 50 km (Haversine-avstand).
                 resources.Count(resource =>
                     resource.ResourceType == need.ResourceType
                     && GeoDistance.HaversineKm(

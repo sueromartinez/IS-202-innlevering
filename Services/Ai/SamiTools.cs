@@ -26,7 +26,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.Services.Ai;
 
-// De tre rollene Sami skiller mellom. SamiController gjør Identity-rollen om til en av disse.
+/// <summary>
+/// De tre rollene Sami skiller mellom. SamiController gjør Identity-rollen om til en av disse.
+/// </summary>
 public enum SamiRole
 {
     Volunteer,
@@ -34,26 +36,24 @@ public enum SamiRole
     Admin
 }
 
-/*
-    Hvem Sami snakker med. Rollen bestemmer hvilke verktøy
-    modellen får se og får lov til å bruke.
-*/
+/// <summary>
+/// Hvem Sami snakker med. Rollen bestemmer hvilke verktøy modellen får se og får lov til å bruke.
+/// </summary>
 public class SamiContext
 {
-    // Brukerens ID. Verktøyene bruker den til å finne «mine» ressurser.
+    /// <summary>Brukerens ID. Verktøyene bruker den til å finne «mine» ressurser.</summary>
     public string UserId { get; init; } = string.Empty;
 
     public string UserName { get; init; } = string.Empty;
 
-    // Rollen bestemmer hvilke verktøy modellen får se og bruke.
+    /// <summary>Rollen bestemmer hvilke verktøy modellen får se og bruke.</summary>
     public SamiRole Role { get; init; }
 }
 
-/*
-    Et forslag fra Sami om å koble en ressurs til et behov.
-    Vises som et kort i chatten med en "Send forespørsel"-knapp.
-    Ingenting lagres før et menneske trykker på knappen.
-*/
+/// <summary>
+/// Et forslag fra Sami om å koble en ressurs til et behov. Vises som et kort i chatten med en "Send
+/// forespørsel"-knapp. Ingenting lagres før et menneske trykker på knappen.
+/// </summary>
 public class SamiSuggestion
 {
     public int NeedId { get; init; }
@@ -66,22 +66,23 @@ public class SamiSuggestion
 
     public string NeedDescription { get; init; } = string.Empty;
 
-    // Avstanden er regnet ut av systemet, ikke av modellen.
+    /// <summary>Avstanden er regnet ut av systemet, ikke av modellen.</summary>
     public double DistanceKm { get; init; }
 
     public string Reason { get; init; } = string.Empty;
 }
 
-/*
-    Et utkast til en ny ressurs som Sami har fylt ut for en frivillig.
-    Vises som et kort i chatten med knappen "Registrer ressursen".
-    Knappen sender det vanlige registreringsskjemaet, så ressursen
-    valideres og lagres akkurat som når brukeren fyller ut skjemaet selv.
-    Feltnavnene er de samme som i RegisterResourceViewModel.
-*/
+/// <summary>
+/// Et utkast til en ny ressurs som Sami har fylt ut for en frivillig. Vises som et kort i chatten
+/// med knappen "Registrer ressursen". Knappen sender det vanlige registreringsskjemaet, så
+/// ressursen valideres og lagres akkurat som når brukeren fyller ut skjemaet selv. Feltnavnene er
+/// de samme som i RegisterResourceViewModel.
+/// </summary>
 public class SamiResourceDraft
 {
-    // Feltene har samme navn som i registreringsskjemaet, så utkastet kan sendes rett dit.
+    /// <summary>
+    /// Feltene har samme navn som i registreringsskjemaet, så utkastet kan sendes rett dit.
+    /// </summary>
     public string ResourceType { get; init; } = string.Empty;
 
     public string ResourceTypeName { get; init; } = string.Empty;
@@ -113,10 +114,10 @@ public class SamiResourceDraft
     public string? ContactPhoneNumber { get; init; }
 }
 
-/*
-    Det Sami har laget i løpet av ett svar, i tillegg til teksten:
-    forslag til koblinger og utkast til ressurser. Vises som kort i chatten.
-*/
+/// <summary>
+/// Det Sami har laget i løpet av ett svar, i tillegg til teksten: forslag til koblinger og utkast
+/// til ressurser. Vises som kort i chatten.
+/// </summary>
 public class SamiTurnOutput
 {
     public List<SamiSuggestion> Suggestions { get; } = new();
@@ -124,24 +125,24 @@ public class SamiTurnOutput
     public List<SamiResourceDraft> ResourceDrafts { get; } = new();
 }
 
-/*
-    Verktøyene Sami kan bruke. All tilgang til data går gjennom her.
-
-    Sikkerhet:
-    - Hvert verktøy sjekker rollen på nytt, selv om modellen bare
-      får se verktøyene den har lov til (forsvar i dybden).
-    - Ingen verktøy returnerer kontaktinformasjon (e-post/telefon).
-    - Ingen verktøy endrer data. suggest_match og prepare_resource_registration
-      lager bare forslag/utkast som brukeren selv må bekrefte.
-*/
+/// <summary>
+/// Verktøyene Sami kan bruke. All tilgang til data går gjennom her.
+///
+/// Sikkerhet:
+/// - Hvert verktøy sjekker rollen på nytt, selv om modellen bare
+///   får se verktøyene den har lov til (forsvar i dybden).
+/// - Ingen verktøy returnerer kontaktinformasjon (e-post/telefon).
+/// - Ingen verktøy endrer data. suggest_match og prepare_resource_registration
+///   lager bare forslag/utkast som brukeren selv må bekrefte.
+/// </summary>
 public class SamiTools
 {
     #region Felt og konstruktør
 
-    /*
-        Verktøysvarene sendes til modellen som JSON. SnakeCaseLower gir feltnavn som resource_name,
-        som modellene forstår godt.
-    */
+    /// <summary>
+    /// Verktøysvarene sendes til modellen som JSON. SnakeCaseLower gir feltnavn som resource_name,
+    /// som modellene forstår godt.
+    /// </summary>
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -149,19 +150,19 @@ public class SamiTools
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    /*
-        Verktøyene. Den siste delen er et JSON-skjema som forteller modellen hvilke opplysninger
-        verktøyet trenger.
-    */
+    /// <summary>
+    /// Verktøyene. Den siste delen er et JSON-skjema som forteller modellen hvilke opplysninger
+    /// verktøyet trenger.
+    /// </summary>
     private static readonly ChatToolDefinition GetPortalPages = Define(
         "get_portal_pages",
         "Lister sidene i portalen som brukeren har tilgang til, med lenke og forklaring. Bruk når brukeren spør hvor noe er eller hvordan de gjør noe.",
         """{ "type": "object", "properties": {} }""");
 
-    /*
-        Hvert verktøy defineres med Define(navn, beskrivelse, JSON-skjema). Beskrivelsen forteller
-        modellen når verktøyet skal brukes.
-    */
+    /// <summary>
+    /// Hvert verktøy defineres med Define(navn, beskrivelse, JSON-skjema). Beskrivelsen forteller
+    /// modellen når verktøyet skal brukes.
+    /// </summary>
     private static readonly ChatToolDefinition GetResourceTypes = Define(
         "get_resource_types",
         "Lister ressurstypene i portalen (verdi og norsk navn). Bruk før find_nearby_resources for å velge riktige typer.",
@@ -177,7 +178,9 @@ public class SamiTools
         "Lister ressursene brukeren selv har registrert, med type og status.",
         """{ "type": "object", "properties": {} }""");
 
-    // For frivillige. Gir bare omtrentlig avstand, aldri nøyaktig sted (personvern).
+    /// <summary>
+    /// For frivillige. Gir bare omtrentlig avstand, aldri nøyaktig sted (personvern).
+    /// </summary>
     private static readonly ChatToolDefinition FindNeedsICanHelpWith = Define(
         "find_needs_i_can_help_with",
         "Finner åpne behov som passer brukerens egne tilgjengelige ressurser. Returnerer bare omtrentlig avstand, ikke eksakt sted.",
@@ -228,7 +231,9 @@ public class SamiTools
         }
         """);
 
-    // Hovedverktøyet for offentlige aktører. Bruker samme søk som siden «Finn ressurser».
+    /// <summary>
+    /// Hovedverktøyet for offentlige aktører. Bruker samme søk som siden «Finn ressurser».
+    /// </summary>
     private static readonly ChatToolDefinition FindNearbyResources = Define(
         "find_nearby_resources",
         "Finner TILGJENGELIGE ressurser nær et punkt eller et behov, sortert etter avstand (beregnet av systemet). Oppgi enten need_id, eller latitude og longitude.",
@@ -250,7 +255,9 @@ public class SamiTools
         }
         """);
 
-    // Lager bare et forslag. Forespørselen sendes først når et menneske trykker på knappen.
+    /// <summary>
+    /// Lager bare et forslag. Forespørselen sendes først når et menneske trykker på knappen.
+    /// </summary>
     private static readonly ChatToolDefinition SuggestMatch = Define(
         "suggest_match",
         "Foreslår å koble en ressurs til et registrert behov. Brukeren får et kort med knappen 'Send forespørsel'. Ingenting lagres før brukeren trykker. Bruk bare id-er du har fått fra andre verktøy.",
@@ -266,7 +273,7 @@ public class SamiTools
         }
         """);
 
-    // Bare for admin.
+    /// <summary>Bare for admin.</summary>
     private static readonly ChatToolDefinition GetStatistics = Define(
         "get_statistics",
         "Gir tall for hele portalen: antall ressurser per type og status, behov per status og antall brukere.",
@@ -290,7 +297,9 @@ public class SamiTools
         "Gir brukerens nåværende nivå, poeng og hvor mange ressurser som mangler til neste nivå.",
         """{ "type": "object", "properties": {} }""");
 
-    // Lager et utkast. Ressursen lagres først når den frivillige trykker «Registrer ressursen».
+    /// <summary>
+    /// Lager et utkast. Ressursen lagres først når den frivillige trykker «Registrer ressursen».
+    /// </summary>
     private static readonly ChatToolDefinition PrepareResourceRegistration = Define(
         "prepare_resource_registration",
         "Lager et utkast til en ny ressurs for brukeren. Systemet slår opp adressen og sjekker reglene i skjemaet. Brukeren får et kort med knappen «Registrer ressursen»; ingenting lagres før brukeren trykker. Spør brukeren om opplysninger som mangler i stedet for å finne på dem. Lag et nytt utkast hvis brukeren vil endre noe.",
@@ -318,7 +327,7 @@ public class SamiTools
 
     private readonly NominatimGeocoder _geocoder;
 
-    // Slår opp adresser hos Kartverket når Sami lager et ressursutkast.
+    /// <summary>Slår opp adresser hos Kartverket når Sami lager et ressursutkast.</summary>
     private readonly IAddressLookup _addressLookup;
 
     public SamiTools(
@@ -337,12 +346,11 @@ public class SamiTools
 
     #region Verktøyliste
 
-    /*
-        Verktøy per rolle. Frivillig: hjelp, egne ressurser, registrere ressurs, behov i
-        nærheten.
-        Offentlig aktør: åpne behov, finne ressurser, foreslå match. Admin: i tillegg
-        statistikk. En ukjent rolle får ingen verktøy.
-    */
+    /// <summary>
+    /// Verktøy per rolle. Frivillig: hjelp, egne ressurser, registrere ressurs, behov i nærheten.
+    /// Offentlig aktør: åpne behov, finne ressurser, foreslå match. Admin: i tillegg statistikk. En
+    /// ukjent rolle får ingen verktøy.
+    /// </summary>
     public IReadOnlyList<ChatToolDefinition> GetDefinitions(SamiRole role)
     {
         return role switch
@@ -379,10 +387,10 @@ public class SamiTools
 
     #region Kjør verktøy
 
-    /*
-        Utfører et verktøykall og returnerer resultatet som JSON-tekst
-        som sendes tilbake til modellen.
-    */
+    /// <summary>
+    /// Utfører et verktøykall og returnerer resultatet som JSON-tekst som sendes tilbake til
+    /// modellen.
+    /// </summary>
     public async Task<string> ExecuteAsync(
         ChatToolCall call,
         SamiContext context,
@@ -450,10 +458,6 @@ public class SamiTools
             new { title = "Oversikt", url = "/Home/Dashboard", description = "Startsiden etter innlogging." }
         };
 
-        /*
-            Frivillige får bare sine egne sider. Begrep: new { title = ..., url = ... } er en anonym
-            type, et lite objekt uten eget klassenavn.
-        */
         if (role == SamiRole.Volunteer)
         {
             pages.Add(new { title = "Mine ressurser", url = "/Resource/ResourceOverview", description = "Ressursene du har registrert." });
@@ -471,7 +475,6 @@ public class SamiTools
             pages.Add(new { title = "Ressursliste per kommune", url = "/Report/Resources", description = "Utskriftsvennlig ressursliste, og eksport som CSV (Excel) eller JSON." });
         }
 
-        // Admin får i tillegg admin-sidene.
         if (role == SamiRole.Admin)
         {
             pages.Add(new { title = "Brukere", url = "/Admin/Users", description = "Administrer brukere: roller, deaktivering og opplåsing." });
@@ -489,10 +492,6 @@ public class SamiTools
     {
         return new
         {
-            /*
-                Alle verdiene i ResourceType-enumen, med norsk navn. Modellen bruker value når den
-                søker.
-            */
             resource_types = Enum.GetValues<ResourceType>()
                 .Select(type => new { value = type.ToString(), name = EnumDisplay.Name(type) })
         };
@@ -504,7 +503,6 @@ public class SamiTools
         {
             return new
             {
-                // Reglene i skjemaet, så Sami kan forklare dem riktig.
                 form = "Registrer ressurs",
                 url = "/Resource/RegisterResource",
                 fields = new object[]
@@ -543,7 +541,6 @@ public class SamiTools
     {
         string? query = GetString(arguments, "query");
 
-        // Søker i hjelpeartiklene (SamiHelpGuide.cs) etter spørsmålet.
         List<SamiHelpArticle> articles = SamiHelpGuide.Search(query, role);
 
         // Ingen treff: Sami får beskjed om å si ærlig at den ikke vet, og listen over emner.
@@ -573,7 +570,6 @@ public class SamiTools
         SamiContext context,
         CancellationToken cancellationToken)
     {
-        // Henter e-posten til brukeren, for å finne gamle ressurser som bare er koblet via e-post.
         string? email =
             await _context.Users
                 .Where(user => user.Id == context.UserId)
@@ -621,11 +617,11 @@ public class SamiTools
 
     #region Verktøy: ressurser
 
-    /*
-        Registrere ressurs via chatten: Sami slår opp adressen hos Kartverket og sjekker feltene
-        med de samme reglene som skjemaet. Resultatet er et utkast. Når brukeren trykker
-        «Registrer ressursen», sendes det til den vanlige RegisterResource-metoden.
-    */
+    /// <summary>
+    /// Registrere ressurs via chatten: Sami slår opp adressen hos Kartverket og sjekker feltene med
+    /// de samme reglene som skjemaet. Resultatet er et utkast. Når brukeren trykker «Registrer
+    /// ressursen», sendes det til den vanlige RegisterResource-metoden.
+    /// </summary>
     private async Task<string> PrepareResourceAsync(
         JsonElement arguments,
         SamiTurnOutput output,
@@ -634,7 +630,6 @@ public class SamiTools
         // Samler opp hva som mangler, så Sami kan spørre om alt i én melding.
         List<string> missing = new List<string>();
 
-        // Leser argumentene modellen sendte. Hjelpemetodene nederst gir null hvis et felt mangler.
         ResourceType? type = ParseResourceType(GetString(arguments, "resource_type"));
         string name = GetString(arguments, "resource_name")?.Trim() ?? string.Empty;
         string description = GetString(arguments, "description")?.Trim() ?? string.Empty;
@@ -645,7 +640,6 @@ public class SamiTools
         string? phoneNumber = NullIfEmpty(GetString(arguments, "phone_number"));
         string phoneCountryCode = NullIfEmpty(GetString(arguments, "phone_country_code")) ?? "+47";
 
-        // En linje per påkrevd felt.
         if (type is null) missing.Add("ressurstype (gyldig verdi fra get_resource_types)");
         if (name.Length == 0) missing.Add("navn på ressursen");
         if (description.Length == 0) missing.Add("beskrivelse");
@@ -696,10 +690,6 @@ public class SamiTools
 
         List<ValidationResult> errors = new List<ValidationResult>();
 
-        /*
-            Begrep: Validator kjører valideringsreglene ([Required], [StringLength] osv.) uten at
-            det er et skjema. Feilene havner i listen errors.
-        */
         bool valid = Validator.TryValidateObject(
             model,
             new ValidationContext(model),
@@ -720,7 +710,6 @@ public class SamiTools
             });
         }
 
-        // Teksten for perioden, for eksempel «6 måneder».
         string availabilityName = ResourceAvailability.Periods[months!.Value];
 
         // Utkastet som sendes til chatten. Koordinatene rundes til 6 desimaler (omtrent 10 cm).
@@ -766,7 +755,6 @@ public class SamiTools
         SamiContext context,
         CancellationToken cancellationToken)
     {
-        // Bare brukerens egne ressurser.
         List<Resource> resources =
             await _context.Resources
                 .AsNoTracking()
@@ -794,7 +782,6 @@ public class SamiTools
 
     private async Task<string> NeedsICanHelpWithAsync(JsonElement arguments, SamiContext context)
     {
-        // Radius fra modellen, eller 50 km hvis den ikke sendte noen.
         double radiusKm = GetDouble(arguments, "radius_km") ?? ResourceMatchingService.DefaultRadiusKm;
 
         List<NeedCandidate> needs =
@@ -823,7 +810,6 @@ public class SamiTools
         JsonElement arguments,
         CancellationToken cancellationToken)
     {
-        // Alle behov som ikke er løst.
         IQueryable<Need> query =
             _context.Needs
                 .AsNoTracking()
@@ -831,7 +817,6 @@ public class SamiTools
 
         ResourceType? type = ParseResourceType(GetString(arguments, "resource_type"));
 
-        // Filtrer på type hvis modellen ba om det.
         if (type.HasValue)
         {
             ResourceType filter = type.Value;
@@ -871,7 +856,6 @@ public class SamiTools
     {
         int? needId = GetInt(arguments, "need_id");
 
-        // Henter behovet modellen spør om. Finnes ikke ID-en, blir need null.
         Need? need =
             needId is null
                 ? null
@@ -929,7 +913,6 @@ public class SamiTools
             return Serialize(new { found = false, error = "Mangler stedsnavn." });
         }
 
-        // Slår opp stedet hos Nominatim (OpenStreetMap).
         GeocodeResult? result = await _geocoder.GeocodeAsync(place, cancellationToken);
 
         if (result is null)
@@ -961,7 +944,6 @@ public class SamiTools
         double radiusKm = GetDouble(arguments, "radius_km") ?? ResourceMatchingService.DefaultRadiusKm;
         int maxResults = GetInt(arguments, "max_results") ?? 8;
 
-        // Gjør typene modellen sendte om til ResourceType. Ugyldige typer hoppes over.
         List<ResourceType> types =
             GetStringArray(arguments, "resource_types")
                 .Select(ParseResourceType)
@@ -1037,10 +1019,10 @@ public class SamiTools
         });
     }
 
-    /*
-        Sami foreslår en match. Vi sjekker selv at behovet og ressursen finnes, er åpne og
-        ledige, og ikke er spurt fra før. Vi stoler ikke blindt på ID-ene modellen sender.
-    */
+    /// <summary>
+    /// Sami foreslår en match. Vi sjekker selv at behovet og ressursen finnes, er åpne og ledige,
+    /// og ikke er spurt fra før. Vi stoler ikke blindt på ID-ene modellen sender.
+    /// </summary>
     private async Task<string> SuggestMatchAsync(
         JsonElement arguments,
         List<SamiSuggestion> suggestions,
@@ -1050,7 +1032,6 @@ public class SamiTools
         int? resourceId = GetInt(arguments, "resource_id");
         string reason = GetString(arguments, "reason") ?? string.Empty;
 
-        // Begge ID-ene må være med.
         if (needId is null || resourceId is null)
         {
             return Serialize(new { ok = false, error = "need_id og resource_id må oppgis." });
@@ -1081,7 +1062,6 @@ public class SamiTools
             return Serialize(new { ok = false, error = "Ressursen er ikke tilgjengelig." });
         }
 
-        // Er ressursen allerede spurt om dette behovet?
         bool alreadyRequested =
             await _context.NeedAssignments.AnyAsync(a =>
                 a.NeedId == need.Id
@@ -1128,7 +1108,6 @@ public class SamiTools
 
     private async Task<string> StatisticsAsync(CancellationToken cancellationToken)
     {
-        // Teller ressurser per type og status i databasen (GROUP BY).
         var resourcesByType =
             await _context.Resources
                 .AsNoTracking()
@@ -1178,20 +1157,18 @@ public class SamiTools
         {
             Name = name,
             Description = description,
-            // Leser JSON-skjemaet fra teksten, så det kan sendes til modellen.
             Parameters = JsonNode.Parse(schemaJson)!.AsObject()
         };
     }
 
     private static string Serialize(object value)
     {
-        // Gjør et C#-objekt om til JSON-tekst som modellen kan lese.
         return JsonSerializer.Serialize(value, JsonOptions);
     }
 
-    /*
-        Godtar både "Boat", "boat" og "Båt", fordi AI-modeller ikke alltid skriver likt.
-    */
+    /// <summary>
+    /// Godtar både "Boat", "boat" og "Båt", fordi AI-modeller ikke alltid skriver likt.
+    /// </summary>
     private static ResourceType? ParseResourceType(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -1206,7 +1183,6 @@ public class SamiTools
             return parsed;
         }
 
-        // Så det norske navnet (Båt).
         foreach (ResourceType type in Enum.GetValues<ResourceType>())
         {
             if (string.Equals(EnumDisplay.Name(type), value.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -1226,7 +1202,6 @@ public class SamiTools
             return null;
         }
 
-        // Tekst gis tilbake som den er. Et tall gjøres om til tekst.
         return value.ValueKind switch
         {
             JsonValueKind.String => value.GetString(),
@@ -1235,7 +1210,7 @@ public class SamiTools
         };
     }
 
-    // Leser et tall, også når modellen sender det som tekst ("12").
+    /// <summary>Leser et tall, også når modellen sender det som tekst ("12").</summary>
     private static double? GetDouble(JsonElement arguments, string name)
     {
         if (arguments.ValueKind != JsonValueKind.Object
@@ -1267,7 +1242,6 @@ public class SamiTools
     {
         double? value = GetDouble(arguments, name);
 
-        // Runder av til nærmeste hele tall. (int) gjør desimaltallet om til et heltall.
         return value is null ? null : (int)Math.Round(value.Value);
     }
 
@@ -1281,7 +1255,6 @@ public class SamiTools
             return result;
         }
 
-        // Vanlig tilfelle: en liste med tekster.
         if (value.ValueKind == JsonValueKind.Array)
         {
             foreach (JsonElement item in value.EnumerateArray())
@@ -1304,10 +1277,10 @@ public class SamiTools
     #endregion
 }
 
-/*
-    Et verktøy feilet (f.eks. databasefeil). Fanges i SamiAssistantService,
-    som logger detaljene og gir modellen en kort feilmelding.
-*/
+/// <summary>
+/// Et verktøy feilet (f.eks. databasefeil). Fanges i SamiAssistantService, som logger detaljene og
+/// gir modellen en kort feilmelding.
+/// </summary>
 public class SamiToolException : Exception
 {
     public SamiToolException(string toolName, Exception inner)

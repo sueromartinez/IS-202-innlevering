@@ -19,31 +19,29 @@ using Xunit;
 
 namespace FirstWebAppInDocker.Tests;
 
-/*
-    Integrasjonstester for samtidige kanselleringer
-    og bekreftelser av ressursforespørsler.
-
-    Testene bruker utelukkende:
-    127.0.0.1:3308 / beredskap_test_db.
-
-    Integrasjonstester må aktiveres eksplisitt med:
-    BEREDSKAP_RUN_MARIADB_TESTS=1.
-
-    Databasepassordet leses fra:
-    BEREDSKAP_TEST_DB_PASSWORD.
-
-    Eksisterende utviklingsdatabase påvirkes ikke.
-*/
+/// <summary>
+/// Integrasjonstester for samtidige kanselleringer og bekreftelser av ressursforespørsler.
+///
+/// Testene bruker utelukkende:
+/// 127.0.0.1:3308 / beredskap_test_db.
+///
+/// Integrasjonstester må aktiveres eksplisitt med: BEREDSKAP_RUN_MARIADB_TESTS=1.
+///
+/// Databasepassordet leses fra:
+/// BEREDSKAP_TEST_DB_PASSWORD.
+///
+/// Eksisterende utviklingsdatabase påvirkes ikke.
+/// </summary>
 public class CancellationConcurrencyIntegrationTests
 {
     #region Databasekonfigurasjon
 
     private const string PasswordVariable = "BEREDSKAP_TEST_DB_PASSWORD";
 
-    /*
-        Oppretter en tilkobling utelukkende til
-        den isolerte MariaDB-testdatabasen.
-    */
+    /// <summary>
+    /// Oppretter en tilkobling utelukkende til
+    /// den isolerte MariaDB-testdatabasen.
+    /// </summary>
     private static string CreateConnectionString()
     {
         string? password = Environment.GetEnvironmentVariable(PasswordVariable);
@@ -65,10 +63,7 @@ public class CancellationConcurrencyIntegrationTests
         return connection.ConnectionString;
     }
 
-    /*
-        Konfigurerer EF Core med samme MariaDB-versjon
-        som hovedapplikasjonen.
-    */
+    /// <summary>Konfigurerer EF Core med samme MariaDB-versjon som hovedapplikasjonen.</summary>
     private static DbContextOptions<ApplicationDbContext> CreateOptions(
         string connectionString,
         IInterceptor? interceptor = null)
@@ -89,26 +84,23 @@ public class CancellationConcurrencyIntegrationTests
 
     #region Samtidighetstest
 
-    /*
-        Kontrollerer at samtidig kansellering og bekreftelse
-        ikke etterlater en inkonsistent ressursreservasjon.
-
-        Testen setter kanselleringen på pause rett før
-        dens endringer lagres i databasen.
-
-        Bekreftelsen får deretter fullføre først.
-
-        Når kanselleringen fortsetter, skal den ikke
-        kunne overskrive en allerede bekreftet tildeling
-        uten korrekt håndtering av ressursstatus.
-
-        Forventningen er at bare én av de konkurrerende
-        handlingene skal lykkes, og at databasen
-        skal ha konsistente sluttstatuser.
-
-        Testen er ment å avdekke en mulig feil
-        i den nåværende implementasjonen.
-    */
+    /// <summary>
+    /// Kontrollerer at samtidig kansellering og bekreftelse ikke etterlater en inkonsistent
+    /// ressursreservasjon.
+    ///
+    /// Testen setter kanselleringen på pause rett før dens endringer lagres i databasen.
+    ///
+    /// Bekreftelsen får deretter fullføre først.
+    ///
+    /// Når kanselleringen fortsetter, skal den ikke kunne overskrive en allerede bekreftet
+    /// tildeling uten korrekt håndtering av ressursstatus.
+    ///
+    /// Forventningen er at bare én av de konkurrerende handlingene skal lykkes, og at databasen
+    /// skal ha konsistente sluttstatuser.
+    ///
+    /// Testen er ment å avdekke en mulig feil
+    /// i den nåværende implementasjonen.
+    /// </summary>
     [MariaDbIntegrationFact]
     [Trait("Category", "Integration")]
     public async Task CancelAndConfirmSameRequest_CannotCauseInconsistentBooking()
@@ -363,10 +355,7 @@ public class CancellationConcurrencyIntegrationTests
 
     #region Testavhengigheter
 
-    /*
-        Oppretter den ekte AssignmentService uten
-        å sende eksterne meldinger.
-    */
+    /// <summary>Oppretter den ekte AssignmentService uten å sende eksterne meldinger.</summary>
     private static AssignmentService CreateAssignmentService(ApplicationDbContext context)
     {
         var emailSender = new Mock<IPortalEmailSender>(MockBehavior.Strict);
@@ -389,18 +378,16 @@ public class CancellationConcurrencyIntegrationTests
 
     #region Synkronisering
 
-    /*
-        Holder kanselleringens første SaveChangesAsync
-        tilbake inntil testen tillater lagring.
-
-        Ved å bruke en SaveChangesInterceptor
-        vet vi at kanselleringen allerede har lest
-        forespørselen og bestemt hvilken status
-        som skal lagres.
-
-        Dette gjør testen mer målrettet enn
-        å forsøke å treffe en tilfeldig timing.
-    */
+    /// <summary>
+    /// Holder kanselleringens første SaveChangesAsync tilbake inntil testen tillater lagring.
+    ///
+    /// Ved å bruke en SaveChangesInterceptor
+    /// vet vi at kanselleringen allerede har lest forespørselen og bestemt hvilken status
+    /// som skal lagres.
+    ///
+    /// Dette gjør testen mer målrettet enn
+    /// å forsøke å treffe en tilfeldig timing.
+    /// </summary>
     private sealed class PauseBeforeCancellationSaveInterceptor
         : SaveChangesInterceptor
     {
@@ -412,16 +399,16 @@ public class CancellationConcurrencyIntegrationTests
 
         private int _hasPaused;
 
-        /*
-            Venter på at kanselleringen skal nå
-            lagringspunktet.
-        */
+        /// <summary>
+        /// Venter på at kanselleringen skal nå
+        /// lagringspunktet.
+        /// </summary>
         public Task WaitUntilPausedAsync()
         {
             return _paused.Task.WaitAsync(TimeSpan.FromSeconds(20));
         }
 
-        // Lar kanselleringen fortsette.
+        /// <summary>Lar kanselleringen fortsette.</summary>
         public void Release()
         {
             _release.TrySetResult(true);

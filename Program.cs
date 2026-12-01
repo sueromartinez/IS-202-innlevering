@@ -27,8 +27,7 @@ using Microsoft.Extensions.Options;
 
 /*
     Program.cs er det første som kjører når appen starter. Først registreres alle tjenestene
-    (builder.Services), så bygges appen, og til slutt settes rekkefølgen på middleware opp. Begrep:
-    builder samler opp innstillingene før appen lages.
+    (builder.Services), så bygges appen, og til slutt settes rekkefølgen på middleware opp.
 */
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -94,7 +93,6 @@ builder.Services
     */
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
-        // To brukere kan ikke ha samme e-post.
         options.User.RequireUniqueEmail = true;
 
         /*
@@ -213,10 +211,6 @@ if (!builder.Environment.IsDevelopment())
 
 #region Matching, varsling og rapportering
 
-/*
-    Begrep: Options-mønsteret. Leser seksjonen Smtp fra innstillingene inn i en SmtpOptions-klasse
-    som tjenestene kan be om.
-*/
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
 
 /*
@@ -224,9 +218,6 @@ builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp")
     bestemmer vi hvilken klasse som brukes. SMS er foreløpig simulert. Skal vi sende ekte SMS,
     lager vi én ny klasse og bytter én linje her.
     AddScoped betyr ett objekt per forespørsel fra nettleseren.
-
-    Begrep: AddScoped betyr én ny instans per forespørsel. Første type er det koden ber om, den
-    andre er klassen som faktisk lages.
 */
 builder.Services.AddScoped<IPortalEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<ISmsSender, SimulatedSmsSender>();
@@ -396,7 +387,6 @@ if (!app.Environment.IsDevelopment())
     // I produksjon ser brukeren en enkel feilside i stedet for tekniske detaljer om koden.
     app.UseExceptionHandler("/Home/Error");
 
-    // Begrep: HSTS forteller nettleseren at den alltid skal bruke HTTPS mot siden.
     app.UseHsts();
 }
 
@@ -412,9 +402,6 @@ if (!app.Environment.IsDevelopment())
     Leaflet, Kartverket eller Sami.
     Content-Security-Policy innføres separat etter
     kartlegging av eksterne ressurser.
-
-    Begrep: middleware er kode som kjører for hver forespørsel, i rekkefølge. Denne legger til
-    headerne og sender så forespørselen videre med next().
 */
 app.Use(async (context, next) =>
 {

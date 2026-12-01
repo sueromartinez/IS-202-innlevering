@@ -12,7 +12,7 @@ Vi har testet løsningen på fire måter:
 Testene ligger i `FirstWebAppInDocker.Tests/`. Slik kjører du dem: se
 [drift.md](drift.md#5-kjøre-testene).
 
-**Resultat 30.11.2026:** 326 bestått, 0 feilet, 2 hoppet over.
+**Resultat 01.12.2026:** 327 bestått, 0 feilet, 2 hoppet over.
 
 De 2 som hoppes over, er integrasjonstester som trenger en ekte MariaDB-database. De kjøres
 bare når `BEREDSKAP_RUN_MARIADB_TESTS=1` er satt.

@@ -16,11 +16,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.Controllers;
 
-/*
-    Varsellisten bak varselklokken. Alle innloggede brukere har en.
-
-    [Authorize] på klassen betyr at alle sidene her krever innlogging. Varsler er personlige.
-*/
+/// <summary>
+/// Varsellisten bak varselklokka. Krever innlogging, og hver bruker ser bare sine egne varsler.
+/// </summary>
 [Authorize]
 public class NotificationController : Controller
 {
@@ -42,18 +40,15 @@ public class NotificationController : Controller
 
     #region Varsler
 
-    /*
-        GET /Notification
-        Viser de siste varslene. Uleste varsler vises uthevet
-        én gang, og markeres deretter som lest.
-    */
+    /// <summary>
+    /// GET /Notification
+    /// Viser de siste varslene. Uleste varsler vises uthevet én gang, og markeres deretter som
+    /// lest.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        /*
-            ID-en til den innloggede brukeren, hentet fra innloggingscookien. ! betyr at vi vet den
-            ikke er null, fordi [Authorize] krever innlogging.
-        */
+        // Kan ikke være null, fordi [Authorize] krever innlogging.
         string userId = _userManager.GetUserId(User)!;
 
         List<Notification> notifications =
@@ -70,9 +65,6 @@ public class NotificationController : Controller
         /*
             Lager en kopi av lest-status før den endres,
             slik at visningen kan utheve de som var nye.
-
-            Begrep: HashSet er en samling uten duplikater som er rask å slå opp i. Viewet sjekker
-            for hvert varsel om ID-en er i settet, og viser det i så fall uthevet.
         */
         HashSet<int> unreadIds =
             notifications

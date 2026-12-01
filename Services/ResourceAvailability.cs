@@ -13,20 +13,24 @@ using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.Services;
 
-// Lagrer periode og sluttdato i det eksisterende tekstfeltet uten å endre databasen.
+/// <summary>
+/// Lagrer periode og sluttdato i det eksisterende tekstfeltet uten å endre databasen.
+/// </summary>
 public static class ResourceAvailability
 {
-    /*
-        Valgene i nedtrekkslisten «Tilgjengelig i» på skjemaet: antall måneder → tekst.
-        IReadOnlyDictionary betyr at listen ikke kan endres utenfra.
-    */
+    /// <summary>
+    /// Valgene i nedtrekkslisten «Tilgjengelig i» på skjemaet: antall måneder → tekst.
+    /// IReadOnlyDictionary betyr at listen ikke kan endres utenfra.
+    /// </summary>
     public static IReadOnlyDictionary<int, string> Periods { get; } = new Dictionary<int, string>
     {
         [1] = "1 måned", [3] = "3 måneder", [6] = "6 måneder",
         [12] = "1 år", [24] = "2 år", [36] = "3 år"
     };
 
-    // Lager teksten som lagres i Availability, for eksempel «6 måneder; til 2027-05-30».
+    /// <summary>
+    /// Lager teksten som lagres i Availability, for eksempel «6 måneder; til 2027-05-30».
+    /// </summary>
     public static string CreatePeriod(int months, DateTime registeredAt)
     {
         // Ugyldig antall måneder er en programmeringsfeil, så vi kaster en feil.
@@ -34,21 +38,21 @@ public static class ResourceAvailability
         return $"{Periods[months]}; til {registeredAt.AddMonths(months):yyyy-MM-dd}";
     }
 
-    /*
-        Leser sluttdatoen ut av teksten igjen. null betyr at teksten ikke er i dette formatet (for
-        eksempel eldre fritekst).
-    */
+    /// <summary>
+    /// Leser sluttdatoen ut av teksten igjen. null betyr at teksten ikke er i dette formatet (for
+    /// eksempel eldre fritekst).
+    /// </summary>
     public static DateOnly? GetEndDate(string? availability)
     {
-        // Deler teksten i periode og dato ved «; til ».
         string[]? parts = availability?.Split("; til ", StringSplitOptions.None);
         return parts?.Length == 2 && Periods.Values.Contains(parts[0])
-            // Datoen må være på formen år-måned-dag. TryParseExact gir false i stedet for å krasje.
             && DateOnly.TryParseExact(parts[1], "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out var date) ? date : null;
     }
 
-    // En utløpt periode er utilgjengelig; eldre fritekst tolkes ikke som en oppdiktet periode.
+    /// <summary>
+    /// En utløpt periode er utilgjengelig; eldre fritekst tolkes ikke som en oppdiktet periode.
+    /// </summary>
     public static ResourceStatus EffectiveStatus(ResourceStatus status, string? availability, DateTime now)
     {
         /*
@@ -60,13 +64,14 @@ public static class ResourceAvailability
             ? ResourceStatus.Unavailable : status;
     }
 
-    // Bevarer dashboardets gamle tekster og filtre når nye registreringer bruker periodefeltet.
+    /// <summary>
+    /// Bevarer dashboardets gamle tekster og filtre når nye registreringer bruker periodefeltet.
+    /// </summary>
     public static string? DashboardStatus(Resource resource)
     {
         // Eldre ressurser uten periode: vis teksten slik den er.
         if (!GetEndDate(resource.Availability).HasValue) return resource.Availability;
 
-        // Nye ressurser: vis status som tekst på dashbordet.
         return EffectiveStatus(resource.Status, resource.Availability, DateTime.UtcNow) switch
         {
             ResourceStatus.Available => "Tilgjengelig",

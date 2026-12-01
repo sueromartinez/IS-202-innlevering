@@ -22,43 +22,43 @@ namespace FirstWebAppInDocker.Models;
 /// </summary>
 public enum ResourceType
 {
-    // Transportressurser.
+    /// <summary>Transportressurser.</summary>
     [Display(Name = "Transport")]
     Transport = 0,
 
-    // Droner og droneoperatører.
+    /// <summary>Droner og droneoperatører.</summary>
     [Display(Name = "Drone / droneoperatør")]
     Drone,
 
-    // Strømforsyning og aggregater.
+    /// <summary>Strømforsyning og aggregater.</summary>
     [Display(Name = "Strøm / aggregat")]
     Generator,
 
-    // Maskiner og maskinelt utstyr.
+    /// <summary>Maskiner og maskinelt utstyr.</summary>
     [Display(Name = "Maskiner")]
     Machinery,
 
-    // Sambands- og kommunikasjonsutstyr.
+    /// <summary>Sambands- og kommunikasjonsutstyr.</summary>
     [Display(Name = "Sambandsutstyr")]
     CommunicationEquipment,
 
-    // Mannskap og frivillige.
+    /// <summary>Mannskap og frivillige.</summary>
     [Display(Name = "Mannskap / frivillige")]
     Personnel,
 
-    // Lokaler og bygninger.
+    /// <summary>Lokaler og bygninger.</summary>
     [Display(Name = "Lokaler")]
     Premises,
 
-    // Sand, grus og tilsvarende masser.
+    /// <summary>Sand, grus og tilsvarende masser.</summary>
     [Display(Name = "Sand / grus")]
     SandAndGravel,
 
-    // Båter og maritime ressurser.
+    /// <summary>Båter og maritime ressurser.</summary>
     [Display(Name = "Båt")]
     Boat,
 
-    // Ressurser som ikke passer i de øvrige kategoriene.
+    /// <summary>Ressurser som ikke passer i de øvrige kategoriene.</summary>
     [Display(Name = "Annet")]
     Other
 }

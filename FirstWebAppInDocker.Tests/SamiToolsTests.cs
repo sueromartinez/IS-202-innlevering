@@ -17,11 +17,10 @@ using Xunit;
 
 namespace FirstWebAppInDocker.Tests;
 
-/*
-    Tester at Samis verktøy respekterer roller, ikke lekker
-    kontaktinformasjon, og at forslag valideres mot databasen.
-    Testene kaller verktøyene direkte, uten språkmodell.
-*/
+/// <summary>
+/// Tester at Samis verktøy respekterer roller, ikke lekker kontaktinformasjon, og at forslag
+/// valideres mot databasen. Testene kaller verktøyene direkte, uten språkmodell.
+/// </summary>
 public class SamiToolsTests
 {
     private static ApplicationDbContext CreateDatabase()
@@ -34,10 +33,10 @@ public class SamiToolsTests
         return new ApplicationDbContext(options);
     }
 
-    /*
-        Falskt adresseoppslag, så testene ikke trenger nettverk.
-        Kjenner bare "Storgata 5, Grimstad".
-    */
+    /// <summary>
+    /// Falskt adresseoppslag, så testene ikke trenger nettverk. Kjenner bare "Storgata 5,
+    /// Grimstad".
+    /// </summary>
     private sealed class FakeAddressLookup : IAddressLookup
     {
         public Task<AddressResult?> LookupAsync(string text, CancellationToken cancellationToken)

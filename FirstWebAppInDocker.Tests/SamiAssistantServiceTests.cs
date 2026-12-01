@@ -21,10 +21,10 @@ public class SamiAssistantServiceTests
 {
     #region Testoppsett
 
-    /*
-        Falsk språkmodell. Den gir svarene fra køen i rekkefølge, og husker hva den fikk se
-        hver gang, så testene kan sjekke samtalen.
-    */
+    /// <summary>
+    /// Falsk språkmodell. Den gir svarene fra køen i rekkefølge, og husker hva den fikk se hver
+    /// gang, så testene kan sjekke samtalen.
+    /// </summary>
     private sealed class FakeChatModel : IChatModelClient
     {
         private readonly Queue<ChatModelResponse> _responses;
@@ -40,7 +40,9 @@ public class SamiAssistantServiceTests
             _responses = new Queue<ChatModelResponse>(responses);
         }
 
-        // Modell som svarer det samme hver gang (for å teste taket på antall runder).
+        /// <summary>
+        /// Modell som svarer det samme hver gang (for å teste taket på antall runder).
+        /// </summary>
         public FakeChatModel(ChatModelResponse repeat, bool alwaysRepeat)
         {
             _responses = new Queue<ChatModelResponse>();
@@ -65,7 +67,7 @@ public class SamiAssistantServiceTests
         }
     }
 
-    // Falskt adresseoppslag, så testene ikke trenger nettverk.
+    /// <summary>Falskt adresseoppslag, så testene ikke trenger nettverk.</summary>
     private sealed class NoAddressLookup : IAddressLookup
     {
         public Task<AddressResult?> LookupAsync(string text, CancellationToken cancellationToken)
@@ -136,7 +138,7 @@ public class SamiAssistantServiceTests
 
     #region Agent-løkka
 
-    // Uten verktøyønske går svaret rett til brukeren.
+    /// <summary>Uten verktøyønske går svaret rett til brukeren.</summary>
     [Fact]
     public async Task Run_TextAnswer_IsReturnedDirectly()
     {
@@ -150,10 +152,10 @@ public class SamiAssistantServiceTests
         Assert.Single(model.ReceivedMessages);
     }
 
-    /*
-        Modellen ber om et verktøy. Vi kjører det, legger svaret inn i samtalen som en
-        verktøymelding, og spør modellen igjen. Andre gang svarer den med tekst.
-    */
+    /// <summary>
+    /// Modellen ber om et verktøy. Vi kjører det, legger svaret inn i samtalen som en
+    /// verktøymelding, og spør modellen igjen. Andre gang svarer den med tekst.
+    /// </summary>
     [Fact]
     public async Task Run_ToolCall_RunsToolAndSendsResultBack()
     {
@@ -178,7 +180,7 @@ public class SamiAssistantServiceTests
         Assert.False(string.IsNullOrWhiteSpace(toolResult.Text));
     }
 
-    // En modell som aldri blir ferdig, stoppes etter maks antall runder.
+    /// <summary>En modell som aldri blir ferdig, stoppes etter maks antall runder.</summary>
     [Fact]
     public async Task Run_ModelNeverFinishes_StopsAfterMaxRounds()
     {
@@ -192,7 +194,9 @@ public class SamiAssistantServiceTests
         Assert.Contains("for mange steg", reply.Text);
     }
 
-    // Tomt svar fra modellen gir en vennlig standardtekst, ikke en tom boble i chatten.
+    /// <summary>
+    /// Tomt svar fra modellen gir en vennlig standardtekst, ikke en tom boble i chatten.
+    /// </summary>
     [Fact]
     public async Task Run_EmptyAnswer_GivesFriendlyText()
     {
@@ -209,7 +213,7 @@ public class SamiAssistantServiceTests
 
     #region Verktøy per rolle
 
-    // Modellen får bare se verktøyene rollen har lov til.
+    /// <summary>Modellen får bare se verktøyene rollen har lov til.</summary>
     [Fact]
     public async Task Run_Volunteer_DoesNotSeeAdminOrPublicActorTools()
     {
@@ -236,7 +240,7 @@ public class SamiAssistantServiceTests
         Assert.Contains("get_statistics", names);
     }
 
-    // En rolle vi ikke kjenner, får ingen verktøy (trygg standard).
+    /// <summary>En rolle vi ikke kjenner, får ingen verktøy (trygg standard).</summary>
     [Fact]
     public void GetDefinitions_UnknownRole_GivesNoTools()
     {

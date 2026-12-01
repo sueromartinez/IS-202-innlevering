@@ -10,14 +10,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.Services.Matching;
 
-/*
-    Implementerer datatilgang for ressursmatching med
-    Entity Framework Core og ApplicationDbContext.
-
-    Repositoryet utfører databasefiltrering.
-    Eksakte avstander, prioritering og rangering
-    håndteres av ResourceMatchingService.
-*/
+/// <summary>
+/// Implementerer datatilgang for ressursmatching med Entity Framework Core og ApplicationDbContext.
+///
+/// Repositoryet utfører databasefiltrering. Eksakte avstander, prioritering og rangering håndteres
+/// av ResourceMatchingService.
+/// </summary>
 public sealed class EfResourceMatchingRepository
     : IResourceMatchingRepository
 {
@@ -25,13 +23,10 @@ public sealed class EfResourceMatchingRepository
 
     private readonly ApplicationDbContext _context;
 
-    /*
-        Oppretter repositoryet med databasekonteksten
-        som leveres gjennom Dependency Injection.
-
-        context:
-        EF Core-konteksten for Beredskapsportalen.
-    */
+    /// <summary>
+    /// Oppretter repositoryet med databasekonteksten som leveres gjennom Dependency Injection.
+    /// </summary>
+    /// <param name="context">EF Core-konteksten for Beredskapsportalen.</param>
     public EfResourceMatchingRepository(ApplicationDbContext context)
     {
         _context = context;
@@ -48,9 +43,6 @@ public sealed class EfResourceMatchingRepository
             IReadOnlyCollection<ResourceType>? types,
             int? excludeRequestedForNeedId)
     {
-        /*
-            Regner ut firkanten rundt søkepunktet.
-        */
         (double MinLatitude, double MaxLatitude, double MinLongitude, double MaxLongitude) box =
             /*
                 En firkant rundt behovet som er litt større enn sirkelen. Databasen kan raskt finne
@@ -82,25 +74,17 @@ public sealed class EfResourceMatchingRepository
                     && resource.Longitude >= minLongitude
                     && resource.Longitude <= maxLongitude);
 
-        // Er det valgt én eller flere typer, tas bare de med.
         if (types is { Count: > 0 })
         {
             ResourceType[] selectedTypes = types.ToArray();
 
-            // Contains blir til WHERE ResourceType IN (...) i SQL.
             query = query.Where(resource => selectedTypes.Contains(resource.ResourceType));
         }
 
         if (excludeRequestedForNeedId.HasValue)
         {
-            // Behovet vi leter for. Ressurser som allerede er spurt for det, skal ikke vises igjen.
             int needId = excludeRequestedForNeedId.Value;
 
-            /*
-                Ressurser som allerede er forespurt eller
-                bekreftet for samme behov skal ikke
-                foreslås på nytt.
-            */
             query = query.Where(resource =>
                 /*
                     Ressurser som allerede er spurt for dette behovet, tas bort, så de ikke
@@ -116,7 +100,6 @@ public sealed class EfResourceMatchingRepository
                         || assignment.Status == AssignmentStatus.Confirmed)));
         }
 
-        // Først nå sendes hele spørringen med alle filtrene til databasen.
         return await query.ToListAsync();
     }
 

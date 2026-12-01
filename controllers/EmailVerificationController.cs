@@ -21,11 +21,10 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace FirstWebAppInDocker.Controllers;
 
-/*
-    Håndterer bekreftelse av e-postadresser, status for
-    registrering og bekreftelse av endret e-postadresse.
-    Bruker ASP.NET Core Identity til tokenvalidering.
-*/
+/// <summary>
+/// Håndterer bekreftelse av e-postadresser, status for registrering og bekreftelse av endret
+/// e-postadresse. Bruker ASP.NET Core Identity til tokenvalidering.
+/// </summary>
 public class EmailVerificationController : Controller
 {
     #region Felt og konstruktør
@@ -34,21 +33,15 @@ public class EmailVerificationController : Controller
 
     private readonly SignInManager<ApplicationUser> _signInManager;
 
-    // Databasen. Trengs her for å starte en transaksjon (alt-eller-ingenting) rundt endringene.
+    /// <summary>
+    /// Databasen. Trengs her for å starte en transaksjon (alt-eller-ingenting) rundt endringene.
+    /// </summary>
     private readonly ApplicationDbContext _context;
 
-    /*
-        Oppretter kontrolleren med Identity og databasekonteksten.
-
-        userManager:
-        Administrerer brukere og Identity-tokener.
-
-        signInManager:
-        Administrerer autentiseringscookies.
-
-        context:
-        Databasekontekst for atomiske brukeroppdateringer.
-    */
+    /// <summary>Oppretter kontrolleren med Identity og databasekonteksten.</summary>
+    /// <param name="userManager">Administrerer brukere og Identity-tokener.</param>
+    /// <param name="signInManager">Administrerer autentiseringscookies.</param>
+    /// <param name="context">Databasekontekst for atomiske brukeroppdateringer.</param>
     public EmailVerificationController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
@@ -63,21 +56,14 @@ public class EmailVerificationController : Controller
 
     #region Bekreft e-post ved registrering
 
-    /*
-        GET /EmailVerification/Confirm
-        Validerer bekreftelseslenken og aktiverer e-postbasert
-        tofaktorautentisering når e-postadressen er bekreftet.
-
-        userId:
-        Identifikatoren til brukeren som skal bekreftes.
-
-        code:
-        Base64Url-kodet bekreftelsestoken.
-
-        Returnerer:
-        Registreringsbekreftelse eller en feilmelding
-        dersom lenken er ugyldig.
-    */
+    /// <summary>
+    /// GET /EmailVerification/Confirm
+    /// Validerer bekreftelseslenken og aktiverer e-postbasert tofaktorautentisering når
+    /// e-postadressen er bekreftet.
+    /// </summary>
+    /// <param name="userId">Identifikatoren til brukeren som skal bekreftes.</param>
+    /// <param name="code">Base64Url-kodet bekreftelsestoken.</param>
+    /// <returns>Registreringsbekreftelse eller en feilmelding dersom lenken er ugyldig.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
@@ -92,11 +78,9 @@ public class EmailVerificationController : Controller
             userId.Length > 256 ||
             code.Length > 4096)
         {
-            // Begrep: BadRequest gir HTTP-status 400 og viser teksten i nettleseren.
             return BadRequest("Bekreftelseslenken er ugyldig.");
         }
 
-        // Finner kontoen lenken gjelder.
         ApplicationUser? user = await _userManager.FindByIdAsync(userId);
 
         if (user is null)
@@ -161,7 +145,6 @@ public class EmailVerificationController : Controller
 
                 if (!enableResult.Succeeded)
                 {
-                    // Begrep: Problem gir HTTP-status 500 (feil på serveren) med en forklaring.
                     return Problem(
                         "E-postadressen er bekreftet, " +
                         "men tofaktorautentisering kunne " +
@@ -169,11 +152,9 @@ public class EmailVerificationController : Controller
                 }
             }
 
-            // Allerede ferdig: vis «Kontoen er klar» i stedet for en feilmelding.
             return ShowRegistrationCompleted(user.Id);
         }
 
-        // Første gang lenken brukes: gjør koden om til tokenet Identity laget ved registreringen.
         string? token = EmailTokenEncoding.Decode(code);
 
         if (token is null)
@@ -186,9 +167,6 @@ public class EmailVerificationController : Controller
             scoped ApplicationDbContext. Transaksjonen
             hindrer at e-post bekreftes uten at tofaktor
             samtidig blir aktivert.
-
-            Begrep: en transaksjon samler flere databaseendringer til én. Enten lagres alle, eller
-            ingen. await using betyr at den ryddes bort automatisk når metoden er ferdig.
         */
         await using IDbContextTransaction transaction =
             await _context.Database.BeginTransactionAsync();
@@ -218,7 +196,6 @@ public class EmailVerificationController : Controller
                 "ikke kunne aktiveres. Prøv igjen senere.");
         }
 
-        // Commit lagrer begge endringene for godt.
         await transaction.CommitAsync();
 
         /*
@@ -232,15 +209,13 @@ public class EmailVerificationController : Controller
 
     #region Registreringsstatus
 
-    /*
-        GET /EmailVerification/Status
-        Returnerer registreringsstatus til JavaScript i
-        RegistrationPending.cshtml.
-
-        Returnerer:
-        JSON med feltet confirmed, som er true når både
-        e-postbekreftelse og tofaktor er aktivert.
-    */
+    /// <summary>
+    /// GET /EmailVerification/Status
+    /// Returnerer registreringsstatus til JavaScript i RegistrationPending.cshtml.
+    /// </summary>
+    /// <returns>
+    /// JSON med feltet confirmed, som er true når både e-postbekreftelse og tofaktor er aktivert.
+    /// </returns>
     [AllowAnonymous]
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
@@ -257,10 +232,6 @@ public class EmailVerificationController : Controller
 
         if (string.IsNullOrWhiteSpace(pendingUserId))
         {
-            /*
-                Begrep: Json sender data i stedet for en side. JavaScript på «Sjekk e-posten din»
-                leser confirmed og går videre når den blir true.
-            */
             return Json(new
             {
                 confirmed = false
@@ -294,26 +265,19 @@ public class EmailVerificationController : Controller
         });
     }
 
-    /*
-        Viser fullført registrering i samme nettlesersesjon
-        eller direkte når bekreftelsen åpnes i en annen sesjon.
-
-        userId:
-        Brukeridentifikatoren til den bekreftede registreringen.
-
-        Returnerer:
-        Omdirigering til registreringssiden eller
-        fullførtvisningen direkte.
-    */
+    /// <summary>
+    /// Viser fullført registrering i samme nettlesersesjon eller direkte når bekreftelsen åpnes i
+    /// en annen sesjon.
+    /// </summary>
+    /// <param name="userId">Brukeridentifikatoren til den bekreftede registreringen.</param>
+    /// <returns>Omdirigering til registreringssiden eller fullførtvisningen direkte.</returns>
     private IActionResult ShowRegistrationCompleted(string userId)
     {
-        // Samme nettleser som registrerte kontoen?
         string? pendingUserId =
             HttpContext.Session.GetString(SessionKeys.PendingRegistrationUserId);
 
         if (string.Equals(pendingUserId, userId, StringComparison.Ordinal))
         {
-            // Ja: send tilbake til «Sjekk e-posten din», som nå viser at kontoen er klar.
             return RedirectToAction("RegistrationPending", "Account");
         }
 
@@ -327,7 +291,6 @@ public class EmailVerificationController : Controller
         */
         ViewData["RegistrationComplete"] = true;
 
-        // ~/ betyr fra roten av prosjektet. Vi gjenbruker viewet fra AccountController.
         return View("~/Views/Account/RegistrationPending.cshtml");
     }
 
@@ -335,23 +298,15 @@ public class EmailVerificationController : Controller
 
     #region Bekreft ny e-postadresse
 
-    /*
-        GET /EmailVerification/ConfirmChange
-        Validerer lenken for e-postendring og oppdaterer
-        både e-postadresse og brukernavn gjennom Identity.
-
-        userId:
-        Brukeren som har bedt om å endre e-postadresse.
-
-        newEmail:
-        Den nye e-postadressen som skal bekreftes.
-
-        code:
-        Base64Url-kodet token for e-postendringen.
-
-        Returnerer:
-        En bekreftelse eller feilmelding.
-    */
+    /// <summary>
+    /// GET /EmailVerification/ConfirmChange
+    /// Validerer lenken for e-postendring og oppdaterer både e-postadresse og brukernavn gjennom
+    /// Identity.
+    /// </summary>
+    /// <param name="userId">Brukeren som har bedt om å endre e-postadresse.</param>
+    /// <param name="newEmail">Den nye e-postadressen som skal bekreftes.</param>
+    /// <param name="code">Base64Url-kodet token for e-postendringen.</param>
+    /// <returns>En bekreftelse eller feilmelding.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
@@ -367,10 +322,8 @@ public class EmailVerificationController : Controller
             return BadRequest("Bekreftelseslenken er ugyldig.");
         }
 
-        // Fjerner mellomrom rundt den nye e-posten fra lenken.
         newEmail = newEmail.Trim();
 
-        // Samme e-postsjekk som i skjemaene ([EmailAddress]), her brukt direkte i koden.
         EmailAddressAttribute emailValidator = new EmailAddressAttribute();
 
         if (!emailValidator.IsValid(newEmail))
@@ -378,7 +331,6 @@ public class EmailVerificationController : Controller
             return BadRequest("E-postadressen er ugyldig.");
         }
 
-        // Kontoen som skal få ny e-post.
         ApplicationUser? user = await _userManager.FindByIdAsync(userId);
 
         if (user is null)
@@ -386,7 +338,6 @@ public class EmailVerificationController : Controller
             return BadRequest("Bekreftelseslenken er ugyldig.");
         }
 
-        // Gjør lenkekoden tilbake til tokenet.
         string? token = EmailTokenEncoding.Decode(code);
 
         if (token is null)
@@ -404,10 +355,6 @@ public class EmailVerificationController : Controller
         await using IDbContextTransaction transaction =
             await _context.Database.BeginTransactionAsync();
 
-        /*
-            ChangeEmailAsync kontrollerer at tokenet er
-            gyldig for brukeren og den nye adressen.
-        */
         IdentityResult changeResult = await _userManager.ChangeEmailAsync(user, newEmail, token);
 
         if (!changeResult.Succeeded)
@@ -448,7 +395,6 @@ public class EmailVerificationController : Controller
             }
         }
 
-        // Nå er den nye e-posten lagret for godt.
         await transaction.CommitAsync();
 
         /*
@@ -464,12 +410,10 @@ public class EmailVerificationController : Controller
         if (User.Identity?.IsAuthenticated == true &&
             string.Equals(signedInUserId, user.Id, StringComparison.Ordinal))
         {
-            // Det var brukeren selv: logg ut, så hen logger inn på nytt med den nye e-posten.
             await _signInManager.SignOutAsync();
             HttpContext.Session.Clear();
         }
 
-        // Begrep: Content sender ren tekst i stedet for en side. Her en kort bekreftelse.
         return Content(
             "Den nye e-postadressen er bekreftet!\n\n" +
             "E-postadressen på kontoen din " +

@@ -12,23 +12,19 @@ using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.Services;
 
-/*
-    Felles hjelpere for å vise ressurser pent i sidene:
-    ikon per ressurstype, adresse uten store bokstaver og riktig entall/flertall.
-*/
+/// <summary>
+/// Felles hjelpere for å vise ressurser pent i sidene: ikon per ressurstype, adresse uten store
+/// bokstaver og riktig entall/flertall.
+/// </summary>
 public static class ResourceDisplay
 {
-    /*
-        Et enkelt SVG-ikon for ressurstypen. Bruker currentColor,
-        så ikonet får fargen fra elementet det står i (fungerer også i mørk modus).
-        Brukes med @Html.Raw(ResourceDisplay.Icon(type)).
-    */
+    /// <summary>
+    /// Et enkelt SVG-ikon for ressurstypen. Bruker currentColor, så ikonet får fargen fra elementet
+    /// det står i (fungerer også i mørk modus). Brukes med @Html.Raw(ResourceDisplay.Icon(type)).
+    /// </summary>
     public static string Icon(ResourceType type)
     {
-        /*
-            Velger tegningen (SVG-stier) ut fra ressurstypen. Begrep: SVG er bilder beskrevet som
-            tekst med linjer og former, så de blir skarpe i alle størrelser.
-        */
+        // Velger tegningen (SVG-stier) ut fra ressurstypen.
         string paths = type switch
         {
             // Lastebil
@@ -81,12 +77,11 @@ public static class ResourceDisplay
                + "</svg>";
     }
 
-    /*
-        Kartverket skriver poststed og kommune med store bokstaver
-        («4611, KRISTIANSAND S – KRISTIANSAND kommune»). Her gjøres ord
-        som bare består av store bokstaver om til vanlig skrivemåte
-        («Kristiansand S»). Enkeltbokstaver som «S» beholdes.
-    */
+    /// <summary>
+    /// Kartverket skriver poststed og kommune med store bokstaver («4611, KRISTIANSAND S –
+    /// KRISTIANSAND kommune»). Her gjøres ord som bare består av store bokstaver om til vanlig
+    /// skrivemåte («Kristiansand S»). Enkeltbokstaver som «S» beholdes.
+    /// </summary>
     public static string? PrettyAddress(string? address)
     {
         if (string.IsNullOrWhiteSpace(address))
@@ -94,7 +89,6 @@ public static class ResourceDisplay
             return address;
         }
 
-        // Deler adressen i ord ved mellomrom.
         string[] words = address.Split(' ');
 
         for (int i = 0; i < words.Length; i++)
@@ -110,7 +104,6 @@ public static class ResourceDisplay
             // KRISTIANSAND blir Kristiansand. Enkeltbokstaver som «S» får stå.
             if (allUpper && letterCount > 1)
             {
-                // ToTitleCase gir stor forbokstav i hvert ord.
                 words[i] = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(word.ToLowerInvariant());
             }
         }
@@ -118,11 +111,10 @@ public static class ResourceDisplay
         return string.Join(' ', words);
     }
 
-    /*
-        Henter kommunen fra en adresse på formen
-        «gate, postnummer poststed – kommune kommune».
-        Returnerer «Ukjent kommune» for eldre adresser uten kommune.
-    */
+    /// <summary>
+    /// Henter kommunen fra en adresse på formen «gate, postnummer poststed – kommune kommune».
+    /// Returnerer «Ukjent kommune» for eldre adresser uten kommune.
+    /// </summary>
     public static string Municipality(string? address)
     {
         const string unknown = "Ukjent kommune";
@@ -153,10 +145,9 @@ public static class ResourceDisplay
             : PrettyAddress(municipality)!;
     }
 
-    // «1 ressurs», «2 ressurser».
+    /// <summary>«1 ressurs», «2 ressurser».</summary>
     public static string CountText(int count, string singular, string plural)
     {
-        // Entall når det er 1, ellers flertall.
         return count + " " + (count == 1 ? singular : plural);
     }
 }

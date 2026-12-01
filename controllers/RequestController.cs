@@ -21,25 +21,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.Controllers;
 
-/*
-    Håndterer forespørsler og matchende behov for
-    ressursleverandører i Beredskapsportalen.
-
-    Ressursleverandører kan se forespørsler knyttet til
-    egne ressurser, svare på forespørsler og tilby hjelp
-    til offentlige aktørers åpne behov.
-
-    Tilgang krever innlogging med ResourceProvider-rollen.
-    Eierskap kontrolleres i tillegg for hver handling.
-
-    Bare frivillige (ressursleverandører). Det er de som svarer på forespørsler.
-*/
+/// <summary>
+/// Sidene for frivillige: se og svare på forespørsler om egne ressurser, og tilby hjelp til åpne
+/// behov. Krever rollen ResourceProvider, og eierskapet sjekkes i hver handling.
+/// </summary>
 [Authorize(Roles = IdentitySeeder.ResourceProviderRole)]
 public class RequestController : Controller
 {
     #region Felt og konstruktør
 
-    // Grensene for søkeradius på «Behov jeg kan hjelpe med».
+    /// <summary>Grensene for søkeradius på «Behov jeg kan hjelpe med».</summary>
     private const double MinRadiusKm = 1;
 
     private const double MaxRadiusKm = 500;
@@ -50,29 +41,17 @@ public class RequestController : Controller
 
     private readonly ResourceMatchingService _matching;
 
-    // Lager varsler i portalen (varselklokka) og sender e-post.
+    /// <summary>Lager varsler i portalen (varselklokka) og sender e-post.</summary>
     private readonly NotificationService _notifications;
 
     private readonly UserManager<ApplicationUser> _userManager;
 
-    /*
-        Oppretter kontrolleren med nødvendige tjenester.
-
-        context:
-        Databasekontekst for behov, ressurser og forespørsler.
-
-        assignments:
-        Tjeneste for håndtering av forespørsler og tildelinger.
-
-        matching:
-        Tjeneste for geografisk matching av behov og ressurser.
-
-        notifications:
-        Tjeneste for varsling av brukere.
-
-        userManager:
-        Identity-tjeneste for innloggede brukere.
-    */
+    /// <summary>Oppretter kontrolleren med nødvendige tjenester.</summary>
+    /// <param name="context">Databasekontekst for behov, ressurser og forespørsler.</param>
+    /// <param name="assignments">Tjeneste for håndtering av forespørsler og tildelinger.</param>
+    /// <param name="matching">Tjeneste for geografisk matching av behov og ressurser.</param>
+    /// <param name="notifications">Tjeneste for varsling av brukere.</param>
+    /// <param name="userManager">Identity-tjeneste for innloggede brukere.</param>
     public RequestController(
         ApplicationDbContext context,
         AssignmentService assignments,
@@ -91,27 +70,21 @@ public class RequestController : Controller
 
     #region Mine forespørsler
 
-    /*
-        GET /Request
-        Nettleseren skal ikke lagre siden, så «Tilbake»-knappen ikke viser en gammel status.
-
-        Viser forespørsler knyttet til ressursene
-        som tilhører den innloggede ressursleverandøren.
-
-        Kansellerte forespørsler utelates fra listen.
-        De beholdes i databasen av historikkhensyn.
-
-        Kontaktinformasjon til den offentlige aktøren
-        vises bare for bekreftede forespørsler.
-
-        Returnerer:
-        En oversikt over ressursleverandørens forespørsler.
-    */
+    /// <summary>
+    /// GET /Request
+    /// Nettleseren skal ikke lagre siden, så «Tilbake»-knappen ikke viser en gammel status.
+    ///
+    /// Viser forespørsler knyttet til ressursene som tilhører den innloggede ressursleverandøren.
+    ///
+    /// Kansellerte forespørsler utelates fra listen. De beholdes i databasen av historikkhensyn.
+    ///
+    /// Kontaktinformasjon til den offentlige aktøren vises bare for bekreftede forespørsler.
+    /// </summary>
+    /// <returns>En oversikt over ressursleverandørens forespørsler.</returns>
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> Index()
     {
-        // ID-en til den innloggede frivillige, fra innloggingscookien.
         string? userId = _userManager.GetUserId(User);
 
         if (string.IsNullOrWhiteSpace(userId))
@@ -129,17 +102,14 @@ public class RequestController : Controller
         List<NeedAssignment> assignments =
             await _context.NeedAssignments
                 .AsNoTracking()
-                // Henter behovet og ressursen i samme databasespørring.
                 .Include(a => a.Need)
                 .Include(a => a.Resource)
                 .Where(a =>
-                    // Bare forespørsler til mine egne ressurser.
                     a.Resource!.OwnerUserId == userId
                     && a.Status != AssignmentStatus.Cancelled)
                 // Ubesvarte forespørsler først (0 kommer før 1), deretter nyeste først.
                 .OrderBy(a => a.Status == AssignmentStatus.Requested ? 0 : 1)
                 .ThenByDescending(a => a.CreatedAt)
-                // Maks 100, så siden ikke blir for tung.
                 .Take(100)
                 .ToListAsync();
 
@@ -155,10 +125,6 @@ public class RequestController : Controller
             .Distinct()
             .ToList();
 
-        /*
-            Slår opp navn og e-post til de offentlige aktørene i én spørring. _context.Users er
-            Identity-tabellen AspNetUsers.
-        */
         Dictionary<string, string> requesterContacts =
             await _context.Users
                 .AsNoTracking()
@@ -175,7 +141,6 @@ public class RequestController : Controller
             assignments
                 .Select(a =>
                 {
-                    // Behovet og ressursen ble hentet med Include over, så de er ikke null her.
                     Need need = a.Need!;
                     Resource resource = a.Resource!;
 
@@ -193,7 +158,6 @@ public class RequestController : Controller
                             resourcePosition.Latitude,
                             resourcePosition.Longitude);
 
-                    // Kontaktinfo er tom til forespørselen er bekreftet.
                     string? requesterContact = null;
 
                     if (a.Status == AssignmentStatus.Confirmed)
@@ -212,7 +176,6 @@ public class RequestController : Controller
                         else
                         {
                             requesterContact =
-                                // Ellers navn og e-post til den som sendte forespørselen.
                                 requesterContacts.GetValueOrDefault(a.RequestedByUserId);
                         }
                     }
@@ -228,7 +191,6 @@ public class RequestController : Controller
                         NeedQuantity = need.Quantity,
                         NeedDeadline = need.Deadline,
 
-                        // Avrundet til én desimal, for eksempel 12,3 km.
                         DistanceKm = Math.Round(distanceKm, 1),
 
                         Status = a.Status,
@@ -239,26 +201,18 @@ public class RequestController : Controller
                 })
                 .ToList();
 
-        // Viser Views/Request/Index.cshtml: kort med «Bekreft» og «Avslå».
         return View(model);
     }
 
-    /*
-        POST /Request/Respond – knappene «Bekreft» og «Avslå». Ved bekreftelse blir ressursen
-        opptatt, og den offentlige aktøren får et varsel.
-
-        Lar ressursleverandøren bekrefte eller avslå
-        en forespørsel om en av sine egne ressurser.
-
-        id:
-        Identifikatoren til forespørselen.
-
-        accept:
-        True for å bekrefte, false for å avslå.
-
-        Returnerer:
-        Omdirigering til oversikten over forespørsler.
-    */
+    /// <summary>
+    /// POST /Request/Respond – knappene «Bekreft» og «Avslå». Ved bekreftelse blir ressursen
+    /// opptatt, og den offentlige aktøren får et varsel.
+    ///
+    /// Lar ressursleverandøren bekrefte eller avslå en forespørsel om en av sine egne ressurser.
+    /// </summary>
+    /// <param name="id">Identifikatoren til forespørselen.</param>
+    /// <param name="accept">True for å bekrefte, false for å avslå.</param>
+    /// <returns>Omdirigering til oversikten over forespørsler.</returns>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Respond(int id, bool accept)
@@ -281,19 +235,16 @@ public class RequestController : Controller
 
         if (result.Success)
         {
-            // Logger svaret i aktivitetsloggen.
             await this.AuditAsync(
                 AuditActions.RequestAnswered,
                 $"Forespørsel #{id} ble " +
                 (accept ? "bekreftet" : "avslått"));
         }
 
-        // Grønn eller rød melding øverst på siden.
         TempData[
             result.Success ? "RequestSuccess" : "RequestError"
         ] = result.Message;
 
-        // Tilbake til forespørslene. Kortet viser nå ny status og eventuelt kontaktinfo.
         return RedirectToAction(nameof(Index));
     }
 
@@ -301,20 +252,16 @@ public class RequestController : Controller
 
     #region Behov jeg kan hjelpe med
 
-    /*
-        GET /Request/MatchingNeeds
-        På nettsiden: «Behov jeg kan hjelpe med», åpne behov av samme type som mine ressurser,
-        nærmest først.
-
-        Viser åpne behov som passer ressursleverandørens
-        tilgjengelige ressurser innenfor valgt radius.
-
-        radiusKm:
-        Ønsket søkeradius i kilometer.
-
-        Returnerer:
-        En liste over behov ressursleverandøren kan hjelpe med.
-    */
+    /// <summary>
+    /// GET /Request/MatchingNeeds
+    /// På nettsiden: «Behov jeg kan hjelpe med», åpne behov av samme type som mine ressurser,
+    /// nærmest først.
+    ///
+    /// Viser åpne behov som passer ressursleverandørens tilgjengelige ressurser innenfor valgt
+    /// radius.
+    /// </summary>
+    /// <param name="radiusKm">Ønsket søkeradius i kilometer.</param>
+    /// <returns>En liste over behov ressursleverandøren kan hjelpe med.</returns>
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> MatchingNeeds(
@@ -327,7 +274,6 @@ public class RequestController : Controller
             return Challenge();
         }
 
-        // Radius fra nedtrekkslisten på siden, holdt mellom 1 og 500 km.
         radiusKm = NormalizeRadius(radiusKm);
 
         /*
@@ -356,30 +302,22 @@ public class RequestController : Controller
         });
     }
 
-    /*
-        POST /Request/OfferHelp – knappen «Tilby hjelp». Dette er bare et tilbud. Den offentlige
-        aktøren får et varsel og bestemmer selv om hen vil sende en forespørsel. Mange sjekker
-        først: eier jeg ressursen, er den ledig, passer typen, og er behovet fortsatt åpent?
-
-        Lar ressursleverandøren tilby hjelp med et åpent behov.
-        Den offentlige aktøren får et varsel og kan deretter
-        sende en formell forespørsel fra Finn ressurser.
-
-        Handlingen oppretter ingen tildeling og reserverer
-        ikke ressursen. Den sender kun et interessetilbud.
-
-        Ressursen må være tilgjengelig, tilhøre den
-        innloggede brukeren og ha riktig ressurstype.
-
-        needId:
-        Identifikatoren til behovet.
-
-        resourceId:
-        Identifikatoren til ressursen som tilbys.
-
-        Returnerer:
-        Omdirigering til behovene brukeren kan hjelpe med.
-    */
+    /// <summary>
+    /// POST /Request/OfferHelp – knappen «Tilby hjelp». Dette er bare et tilbud. Den offentlige
+    /// aktøren får et varsel og bestemmer selv om hen vil sende en forespørsel. Mange sjekker
+    /// først: eier jeg ressursen, er den ledig, passer typen, og er behovet fortsatt åpent?
+    ///
+    /// Lar ressursleverandøren tilby hjelp med et åpent behov. Den offentlige aktøren får et varsel
+    /// og kan deretter sende en formell forespørsel fra Finn ressurser.
+    ///
+    /// Handlingen oppretter ingen tildeling og reserverer ikke ressursen. Den sender kun et
+    /// interessetilbud.
+    ///
+    /// Ressursen må være tilgjengelig, tilhøre den innloggede brukeren og ha riktig ressurstype.
+    /// </summary>
+    /// <param name="needId">Identifikatoren til behovet.</param>
+    /// <param name="resourceId">Identifikatoren til ressursen som tilbys.</param>
+    /// <returns>Omdirigering til behovene brukeren kan hjelpe med.</returns>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> OfferHelp(int needId, int resourceId)
@@ -435,7 +373,6 @@ public class RequestController : Controller
             return RedirectToAction(nameof(MatchingNeeds));
         }
 
-        // Et aggregat kan ikke hjelpe et behov for båt.
         if (resource.ResourceType != need.ResourceType)
         {
             TempData["RequestError"] = "Ressurstypen passer ikke til dette behovet.";
@@ -537,7 +474,6 @@ public class RequestController : Controller
             "for å avtale.",
             $"/Match/Need/{need.Id}");
 
-        // Grønn melding til den frivillige.
         TempData["RequestSuccess"] =
             "Takk! Den offentlige aktøren har fått beskjed " +
             "og kan sende deg en forespørsel.";
@@ -549,20 +485,16 @@ public class RequestController : Controller
 
     #region Hjelpemetoder
 
-    /*
-        Sikrer at søkeradius er et gyldig tall
-        innenfor portalens tillatte intervall.
-
-        radiusKm:
-        Ønsket søkeradius i kilometer.
-
-        Returnerer:
-        Gyldig søkeradius eller standardradius
-        dersom den oppgitte verdien ikke er et gyldig tall.
-    */
+    /// <summary>
+    /// Sikrer at søkeradius er et gyldig tall
+    /// innenfor portalens tillatte intervall.
+    /// </summary>
+    /// <param name="radiusKm">Ønsket søkeradius i kilometer.</param>
+    /// <returns>
+    /// Gyldig søkeradius eller standardradius dersom den oppgitte verdien ikke er et gyldig tall.
+    /// </returns>
     private static double NormalizeRadius(double radiusKm)
     {
-        // Ugyldig tall (NaN eller uendelig): bruk standardradius.
         if (!double.IsFinite(radiusKm))
         {
             return ResourceMatchingService.DefaultRadiusKm;

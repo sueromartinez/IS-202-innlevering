@@ -10,33 +10,33 @@ using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.ViewModels;
 
-/*
-    Skjemaet for å registrere behov.
-    Inneholder en liste, slik at flere behov kan sendes inn samtidig.
-*/
+/// <summary>
+/// Skjemaet for å registrere behov.
+/// Inneholder en liste, slik at flere behov kan sendes inn samtidig.
+/// </summary>
 public class RegisterNeedsViewModel
 {
-    /*
-        Feltene i skjemaet heter Needs[0].Description, Needs[1].Description osv. ASP.NET gjør dem om
-        til en liste automatisk. På nettsiden: knappen «Legg til behov» legger til et nytt sett med
-        felt.
-    */
+    /// <summary>
+    /// Feltene i skjemaet heter Needs[0].Description, Needs[1].Description osv. ASP.NET gjør dem om
+    /// til en liste automatisk. På nettsiden: knappen «Legg til behov» legger til et nytt sett med
+    /// felt.
+    /// </summary>
     public List<NeedItemViewModel> Needs { get; init; } = new();
 }
 
-/*
-    Ett behov i skjemaet.
-    Brukes både ved registrering og ved endring.
-*/
+/// <summary>
+/// Ett behov i skjemaet.
+/// Brukes både ved registrering og ved endring.
+/// </summary>
 public class NeedItemViewModel
 {
-    // Id til behovet som endres. Er 0 ved registrering.
+    /// <summary>Id til behovet som endres. Er 0 ved registrering.</summary>
     public int Id { get; init; }
 
-    /*
-        ? betyr at typen kan mangle, slik at «Velg type» i nedtrekkslisten gir en feilmelding i
-        stedet for å bli Transport (første verdi).
-    */
+    /// <summary>
+    /// ? betyr at typen kan mangle, slik at «Velg type» i nedtrekkslisten gir en feilmelding i
+    /// stedet for å bli Transport (første verdi).
+    /// </summary>
     [Required(ErrorMessage = "Velg type behov")]
     [Display(Name = "Type behov")]
     public ResourceType? ResourceType { get; init; }
@@ -61,13 +61,15 @@ public class NeedItemViewModel
     [Display(Name = "Kontaktperson")]
     public string? ContactName { get; init; }
 
-    // [Phone] sjekker at teksten ser ut som et telefonnummer.
+    /// <summary>[Phone] sjekker at teksten ser ut som et telefonnummer.</summary>
     [StringLength(30, ErrorMessage = "Maks 30 tegn")]
     [Phone(ErrorMessage = "Skriv inn et gyldig telefonnummer")]
     [Display(Name = "Telefon")]
     public string? ContactPhone { get; init; }
 
-    // Settes av JavaScript i Views/Need/RegisterNeed.cshtml når brukeren klikker i kartet.
+    /// <summary>
+    /// Settes av JavaScript i Views/Need/RegisterNeed.cshtml når brukeren klikker i kartet.
+    /// </summary>
     public double? Latitude { get; init; }
 
     public double? Longitude { get; init; }

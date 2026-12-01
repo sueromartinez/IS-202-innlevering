@@ -19,53 +19,43 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace FirstWebAppInDocker.Controllers;
 
-/*
-    Begrep: DTO betyr Data Transfer Object, en klasse som bare beskriver hvordan data ser ut når de
-    sendes mellom nettleseren og serveren. Én melding i chatten.
-*/
 public class SamiChatMessageDto
 {
-    // Hvem som skrev meldingen: "user" (brukeren) eller "assistant" (Sami).
+    /// <summary>Hvem som skrev meldingen: "user" (brukeren) eller "assistant" (Sami).</summary>
     public string Role { get; set; } = "user";
 
-    // Selve teksten. string.Empty betyr tom tekst som standard, aldri null.
+    /// <summary>Selve teksten. Tom tekst som standard, aldri null.</summary>
     public string Text { get; set; } = string.Empty;
 }
 
-// Hele forespørselen fra sami.js: listen med meldinger i samtalen så langt.
+/// <summary>Hele forespørselen fra sami.js: listen med meldinger i samtalen så langt.</summary>
 public class SamiChatRequestDto
 {
     public List<SamiChatMessageDto> Messages { get; set; } = new();
 }
 
-/*
-    Bare innloggede brukere kan bruke Sami, både fordi hvert kall koster penger og fordi Sami
-    har tilgang til data.
-
-    Endepunktet chat-widgeten snakker med: POST /Sami/Chat.
-
-    - Krever innlogging og antiforgery-token (sendes i headeren
-      RequestVerificationToken fra widgeten).
-    - Rollen hentes fra Identity, aldri fra nettleseren.
-    - API-nøkkel og modell finnes bare på serveren.
-*/
+/// <summary>
+/// Endepunktet chat-widgeten snakker med (POST /Sami/Chat). Krever innlogging og antiforgery-token.
+/// Rollen hentes fra Identity, aldri fra nettleseren, og API-nøkkel og modell finnes bare på
+/// serveren.
+/// </summary>
 [Authorize]
 public class SamiController : Controller
 {
     #region Felt og konstruktør
 
-    /*
-        Grenser: maks 20 meldinger og 2000 tegn per melding. Holder kostnadene nede og hindrer
-        misbruk.
-    */
+    /// <summary>
+    /// Grenser: maks 20 meldinger og 2000 tegn per melding. Holder kostnadene nede og hindrer
+    /// misbruk.
+    /// </summary>
     private const int MaxMessages = 20;
 
     private const int MaxMessageLength = 2000;
 
-    /*
-        Tjenesten som snakker med AI-modellen og kjører verktøyene
-        (Services/Ai/SamiAssistantService.cs).
-    */
+    /// <summary>
+    /// Tjenesten som snakker med AI-modellen og kjører verktøyene
+    /// (Services/Ai/SamiAssistantService.cs).
+    /// </summary>
     private readonly SamiAssistantService _sami;
 
     private readonly UserManager<ApplicationUser> _userManager;
@@ -86,10 +76,10 @@ public class SamiController : Controller
 
     #region Chat
 
-    /*
-        POST /Sami/Chat
-        Også chatten sender med sikkerhetskoden mot CSRF (i en header fra sami.js).
-    */
+    /// <summary>
+    /// POST /Sami/Chat
+    /// Også chatten sender med sikkerhetskoden mot CSRF (i en header fra sami.js).
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Chat(
@@ -98,10 +88,6 @@ public class SamiController : Controller
             SamiChatRequestDto-objekt.
         */
         [FromBody] SamiChatRequestDto request,
-        /*
-            Begrep: et CancellationToken sier fra hvis brukeren lukker siden. Da kan vi stoppe
-            AI-kallet i stedet for å vente på et svar ingen skal lese.
-        */
         CancellationToken cancellationToken)
     {
         /*
@@ -109,32 +95,23 @@ public class SamiController : Controller
             slik at lange samtaler ikke blir trege eller dyre.
         */
         List<SamiChatMessageDto> recent =
-            // Mangler listen helt, bruker vi en tom liste i stedet.
             (request.Messages ?? new List<SamiChatMessageDto>())
-                // Fjerner tomme meldinger.
                 .Where(message => !string.IsNullOrWhiteSpace(message.Text))
-                // Beholder bare de 20 siste.
                 .TakeLast(MaxMessages)
                 .ToList();
 
         // Samtalen må starte med brukeren.
         while (recent.Count > 0 && recent[0].Role != "user")
         {
-            // Fjerner den første meldingen til samtalen starter med en melding fra brukeren.
             recent.RemoveAt(0);
         }
 
-        /*
-            recent[^1] betyr siste element i listen. Siste melding må være fra brukeren, ellers er
-            det ingenting å svare på.
-        */
+        // Siste melding må være fra brukeren, ellers er det ingenting å svare på.
         if (recent.Count == 0 || recent[^1].Role != "user")
         {
-            // 400 med feilmelding som JSON. Chatten viser den i en boble.
             return BadRequest(new { error = "Skriv en melding til Sami." });
         }
 
-        // Gjør meldingene fra nettleseren om til typen Sami-tjenesten bruker.
         List<ChatMessage> history =
             recent
                 .Select(message => new ChatMessage
@@ -144,19 +121,16 @@ public class SamiController : Controller
                         inn andre roller.
                     */
                     Role = message.Role == "user" ? ChatRole.User : ChatRole.Assistant,
-                    // Lange meldinger klippes til 2000 tegn. [..n] betyr de første n tegnene.
                     Text = message.Text.Length > MaxMessageLength
                         ? message.Text[..MaxMessageLength]
                         : message.Text
                 })
                 .ToList();
 
-        // Den innloggede brukeren, slått opp fra innloggingscookien.
         ApplicationUser? user = await _userManager.GetUserAsync(User);
 
         if (user is null)
         {
-            // 401: ikke innlogget (lenger).
             return Unauthorized();
         }
 
@@ -168,12 +142,7 @@ public class SamiController : Controller
         SamiContext context = new SamiContext
         {
             UserId = user.Id,
-            // Navnet Sami bruker når den svarer, for eksempel «Hei, Anne».
             UserName = string.IsNullOrWhiteSpace(user.Name) ? "bruker" : user.Name,
-            /*
-                Begrep: switch velger en verdi ut fra hva rollen er. Admin blir SamiRole.Admin,
-                offentlig aktør blir PublicActor, alle andre blir Volunteer.
-            */
             Role = User.GetPrimaryRole() switch
             {
                 IdentitySeeder.AdminRole => SamiRole.Admin,
@@ -196,9 +165,7 @@ public class SamiController : Controller
             */
             return Json(new
             {
-                // Teksten som vises i chatboblen.
                 reply = reply.Text,
-                // Forslag til match. sami.js viser dem som kort med knappen «Send forespørsel».
                 suggestions = reply.Suggestions.Select(suggestion => new
                 {
                     needId = suggestion.NeedId,
@@ -235,7 +202,6 @@ public class SamiController : Controller
                         ["ContactPhoneCountryCode"] = draft.ContactPhoneCountryCode,
                         ["ContactPhoneNumber"] = draft.ContactPhoneNumber
                     },
-                    // Kortversjonen som vises i chatten før brukeren trykker «Registrer ressursen».
                     summary = new
                     {
                         typeName = draft.ResourceTypeName,
@@ -244,7 +210,6 @@ public class SamiController : Controller
                         quantity = draft.Quantity,
                         capacity = draft.Capacity,
                         availability = draft.AvailabilityName,
-                        // Setter sammen adressedelene med komma, og hopper over de som er tomme.
                         address = string.Join(", ", new[] { draft.StreetAddress, draft.PostalLocation, draft.Municipality }
                             .Where(part => !string.IsNullOrWhiteSpace(part))),
                         phone = draft.ContactPhoneNumber is null
@@ -260,10 +225,8 @@ public class SamiController : Controller
         */
         catch (ChatModelUnavailableException exception)
         {
-            // Skriver advarselen i loggen, så vi kan se det i docker compose logs.
             _logger.LogWarning(exception, "Sami er ikke tilgjengelig");
 
-            // 503 betyr «tjenesten er ikke tilgjengelig». Chatten viser meldingen til brukeren.
             return StatusCode(503, new
             {
                 error = "Sami er ikke tilgjengelig akkurat nå. Du kan fortsatt bruke portalen som vanlig, "

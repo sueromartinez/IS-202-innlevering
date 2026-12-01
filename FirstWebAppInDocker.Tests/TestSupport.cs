@@ -30,7 +30,9 @@ internal static class TestSupport
 {
     #region Database og brukere
 
-    // En ny, tom database i minnet for hver test, så testene ikke påvirker hverandre.
+    /// <summary>
+    /// En ny, tom database i minnet for hver test, så testene ikke påvirker hverandre.
+    /// </summary>
     public static ApplicationDbContext CreateDatabase()
     {
         var options =
@@ -41,7 +43,7 @@ internal static class TestSupport
         return new ApplicationDbContext(options);
     }
 
-    // En ekte UserManager som lagrer brukere og roller i testdatabasen.
+    /// <summary>En ekte UserManager som lagrer brukere og roller i testdatabasen.</summary>
     public static UserManager<ApplicationUser> CreateUserManager(ApplicationDbContext database)
     {
         return new UserManager<ApplicationUser>(
@@ -56,7 +58,7 @@ internal static class TestSupport
             NullLogger<UserManager<ApplicationUser>>.Instance);
     }
 
-    // Lager de tre rollene i portalen, slik IdentitySeeder gjør ved oppstart.
+    /// <summary>Lager de tre rollene i portalen, slik IdentitySeeder gjør ved oppstart.</summary>
     public static async Task SeedRolesAsync(ApplicationDbContext database)
     {
         string[] roles =
@@ -77,10 +79,10 @@ internal static class TestSupport
         await database.SaveChangesAsync();
     }
 
-    /*
-        Lager en bekreftet bruker med e-post <id>@example.com og gir den rollene som sendes inn.
-        Uten roller får brukeren ingen rolle.
-    */
+    /// <summary>
+    /// Lager en bekreftet bruker med e-post &lt;id&gt;@example.com og gir den rollene som
+    /// sendes inn. Uten roller får brukeren ingen rolle.
+    /// </summary>
     public static async Task<ApplicationUser> CreateUserAsync(
         UserManager<ApplicationUser> users,
         string id,
@@ -115,10 +117,10 @@ internal static class TestSupport
 
     #region Innlogget bruker
 
-    /*
-        Gir controlleren en innlogget bruker med ID og rolle, en Session og en TempData som
-        virker uten nettleser. RouteData og ActionDescriptor gjør at RedirectToAction virker.
-    */
+    /// <summary>
+    /// Gir controlleren en innlogget bruker med ID og rolle, en Session og en TempData som virker
+    /// uten nettleser. RouteData og ActionDescriptor gjør at RedirectToAction virker.
+    /// </summary>
     public static DefaultHttpContext SignIn(Controller controller, string userId, string role)
     {
         var claims = new[]
@@ -132,7 +134,7 @@ internal static class TestSupport
         return Attach(controller, new ClaimsPrincipal(identity));
     }
 
-    // Som SignIn, men uten innlogget bruker (for sider som er åpne for alle).
+    /// <summary>Som SignIn, men uten innlogget bruker (for sider som er åpne for alle).</summary>
     public static DefaultHttpContext SignInAnonymous(Controller controller)
     {
         return Attach(controller, new ClaimsPrincipal(new ClaimsIdentity()));
@@ -162,7 +164,9 @@ internal static class TestSupport
 
     #region Tjenester
 
-    // NotificationService med falsk e-post og SMS, så ingenting sendes på ordentlig.
+    /// <summary>
+    /// NotificationService med falsk e-post og SMS, så ingenting sendes på ordentlig.
+    /// </summary>
     public static NotificationService CreateNotifications(
         ApplicationDbContext database,
         RecordingEmailSender? emailSender = null)
@@ -178,7 +182,9 @@ internal static class TestSupport
     #endregion
 }
 
-// Session som bare ligger i minnet, så testene ikke trenger cookies eller nettleser.
+/// <summary>
+/// Session som bare ligger i minnet, så testene ikke trenger cookies eller nettleser.
+/// </summary>
 internal sealed class InMemorySession : ISession
 {
     private readonly Dictionary<string, byte[]> _values = new();
@@ -220,7 +226,7 @@ internal sealed class InMemorySession : ISession
     }
 }
 
-// TempData uten lagring, så vi kan lese meldingene direkte i testene.
+/// <summary>TempData uten lagring, så vi kan lese meldingene direkte i testene.</summary>
 internal sealed class InMemoryTempDataProvider : ITempDataProvider
 {
     public IDictionary<string, object> LoadTempData(HttpContext context)
@@ -234,7 +240,7 @@ internal sealed class InMemoryTempDataProvider : ITempDataProvider
     }
 }
 
-// Falsk e-posttjeneste som husker hvem som fikk e-post.
+/// <summary>Falsk e-posttjeneste som husker hvem som fikk e-post.</summary>
 internal sealed class RecordingEmailSender : IPortalEmailSender
 {
     public List<string> Recipients { get; } = new();
@@ -247,7 +253,7 @@ internal sealed class RecordingEmailSender : IPortalEmailSender
     }
 }
 
-// Falsk SMS-tjeneste som ikke gjør noe.
+/// <summary>Falsk SMS-tjeneste som ikke gjør noe.</summary>
 internal sealed class NullSmsSender : ISmsSender
 {
     public Task SendAsync(string phoneNumber, string message)

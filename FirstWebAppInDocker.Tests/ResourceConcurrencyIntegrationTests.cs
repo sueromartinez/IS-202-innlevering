@@ -20,36 +20,31 @@ using Xunit;
 
 namespace FirstWebAppInDocker.Tests;
 
-/*
-    Tester samtidig bekreftelse av samme ressurs
-    mot en separat MariaDB-testdatabase.
-
-    Testen bruker kun:
-    127.0.0.1:3308 / beredskap_test_db.
-
-    Krever miljøvariablene:
-    BEREDSKAP_RUN_MARIADB_TESTS=1
-    BEREDSKAP_TEST_DB_PASSWORD
-
-    Ved vanlig dotnet test hoppes testen over
-    dersom integrasjonstester ikke er aktivert.
-*/
+/// <summary>
+/// Tester samtidig bekreftelse av samme ressurs mot en separat MariaDB-testdatabase.
+///
+/// Testen bruker kun:
+/// 127.0.0.1:3308 / beredskap_test_db.
+///
+/// Krever miljøvariablene:
+/// BEREDSKAP_RUN_MARIADB_TESTS=1
+/// BEREDSKAP_TEST_DB_PASSWORD
+///
+/// Ved vanlig dotnet test hoppes testen over dersom integrasjonstester ikke er aktivert.
+/// </summary>
 public class ResourceConcurrencyIntegrationTests
 {
     #region Testkonfigurasjon
 
     private const string PasswordVariable = "BEREDSKAP_TEST_DB_PASSWORD";
 
-    /*
-        Oppretter en tilkoblingsstreng med faste,
-        isolerte tilkoblingsverdier.
-
-        Ingen miljøvariabel kan endre server,
-        port, database eller brukernavn.
-
-        Returnerer:
-        Tilkoblingsstrengen til MariaDB-testdatabasen.
-    */
+    /// <summary>
+    /// Oppretter en tilkoblingsstreng med faste, isolerte tilkoblingsverdier.
+    ///
+    /// Ingen miljøvariabel kan endre server,
+    /// port, database eller brukernavn.
+    /// </summary>
+    /// <returns>Tilkoblingsstrengen til MariaDB-testdatabasen.</returns>
     private static string CreateConnectionString()
     {
         string? password = Environment.GetEnvironmentVariable(PasswordVariable);
@@ -71,19 +66,12 @@ public class ResourceConcurrencyIntegrationTests
         return connection.ConnectionString;
     }
 
-    /*
-        Oppretter EF Core-innstillinger for MariaDB 11.4.
-
-        connectionString:
-        Tilkoblingsstrengen til testdatabasen.
-
-        interceptor:
-        Valgfri interceptor for synkronisering
-        av databaseoperasjoner.
-
-        Returnerer:
-        Konfigurerte innstillinger for ApplicationDbContext.
-    */
+    /// <summary>Oppretter EF Core-innstillinger for MariaDB 11.4.</summary>
+    /// <param name="connectionString">Tilkoblingsstrengen til testdatabasen.</param>
+    /// <param name="interceptor">
+    /// Valgfri interceptor for synkronisering av databaseoperasjoner.
+    /// </param>
+    /// <returns>Konfigurerte innstillinger for ApplicationDbContext.</returns>
     private static DbContextOptions<ApplicationDbContext> CreateOptions(
         string connectionString,
         IInterceptor? interceptor = null)
@@ -104,24 +92,22 @@ public class ResourceConcurrencyIntegrationTests
 
     #region Integrasjonstest
 
-    /*
-        Verifiserer at to samtidige bekreftelser
-        av samme ressurs ikke kan lykkes begge to.
-
-        Testen benytter to forskjellige ApplicationDbContext-
-        instanser for å etterligne samtidige forespørsler
-        fra separate databaseforbindelser.
-
-        Begge forsøker å bekrefte samme ressurs.
-
-        Forventet resultat:
-        - Nøyaktig én bekreftelse lykkes.
-        - Den andre forespørselen forblir ubesvart.
-        - Ressursen får status Busy.
-        - Nøyaktig ett behov får status Assigned.
-
-        Testdata slettes etter gjennomføringen.
-    */
+    /// <summary>
+    /// Verifiserer at to samtidige bekreftelser av samme ressurs ikke kan lykkes begge to.
+    ///
+    /// Testen benytter to forskjellige ApplicationDbContext- instanser for å etterligne samtidige
+    /// forespørsler fra separate databaseforbindelser.
+    ///
+    /// Begge forsøker å bekrefte samme ressurs.
+    ///
+    /// Forventet resultat:
+    /// - Nøyaktig én bekreftelse lykkes.
+    /// - Den andre forespørselen forblir ubesvart.
+    /// - Ressursen får status Busy.
+    /// - Nøyaktig ett behov får status Assigned.
+    ///
+    /// Testdata slettes etter gjennomføringen.
+    /// </summary>
     [MariaDbIntegrationFact]
     [Trait("Category", "Integration")]
     public async Task ConcurrentConfirmations_OnlyOneCanSucceed()
@@ -411,19 +397,14 @@ public class ResourceConcurrencyIntegrationTests
 
     #region Testavhengigheter
 
-    /*
-        Oppretter den ekte AssignmentService.
-
-        E-post og SMS erstattes av strenge mocks.
-        Testbrukerne har ingen e-postadresse eller
-        telefonnummer, så ingen eksterne meldinger sendes.
-
-        context:
-        Databasekonteksten for denne testoperasjonen.
-
-        Returnerer:
-        En AssignmentService med isolerte testavhengigheter.
-    */
+    /// <summary>
+    /// Oppretter den ekte AssignmentService.
+    ///
+    /// E-post og SMS erstattes av strenge mocks. Testbrukerne har ingen e-postadresse eller
+    /// telefonnummer, så ingen eksterne meldinger sendes.
+    /// </summary>
+    /// <param name="context">Databasekonteksten for denne testoperasjonen.</param>
+    /// <returns>En AssignmentService med isolerte testavhengigheter.</returns>
     private static AssignmentService CreateAssignmentService(ApplicationDbContext context)
     {
         var emailSender = new Mock<IPortalEmailSender>(MockBehavior.Strict);
@@ -446,17 +427,15 @@ public class ResourceConcurrencyIntegrationTests
 
     #region Synkronisering av samtidige operasjoner
 
-    /*
-        Synkroniserer de to første databaseoppslagene
-        som henter en forespørsel med tilhørende
-        behov og ressurs.
-
-        Dermed får begge operasjoner mulighet til
-        å observere ressursen som tilgjengelig før
-        bekreftelsene fortsetter.
-
-        Brukes kun i denne integrasjonstesten.
-    */
+    /// <summary>
+    /// Synkroniserer de to første databaseoppslagene som henter en forespørsel med tilhørende behov
+    /// og ressurs.
+    ///
+    /// Dermed får begge operasjoner mulighet til å observere ressursen som tilgjengelig før
+    /// bekreftelsene fortsetter.
+    ///
+    /// Brukes kun i denne integrasjonstesten.
+    /// </summary>
     private sealed class AssignmentReadBarrierInterceptor
         : DbCommandInterceptor
     {
@@ -465,16 +444,15 @@ public class ResourceConcurrencyIntegrationTests
 
         private int _arrivals;
 
-        /*
-            Antall relevante SQL-oppslag registrert
-            av interceptoren.
-        */
+        /// <summary>
+        /// Antall relevante SQL-oppslag registrert
+        /// av interceptoren.
+        /// </summary>
         public int Arrivals => Volatile.Read(ref _arrivals);
 
-        /*
-            Holder de første relevante SQL-oppslagene
-            tilbake til begge operasjonene er klare.
-        */
+        /// <summary>
+        /// Holder de første relevante SQL-oppslagene tilbake til begge operasjonene er klare.
+        /// </summary>
         public override async ValueTask<DbDataReader>
             ReaderExecutedAsync(
                 DbCommand command,
@@ -513,18 +491,16 @@ public class ResourceConcurrencyIntegrationTests
     #endregion
 }
 
-/*
-    Aktiverer MariaDB-integrasjonstester bare
-    når de er eksplisitt slått på.
-
-    Vanlige enhetstester trenger dermed ikke Docker.
-*/
+/// <summary>
+/// Aktiverer MariaDB-integrasjonstester bare når de er eksplisitt slått på.
+///
+/// Vanlige enhetstester trenger dermed ikke Docker.
+/// </summary>
 public sealed class MariaDbIntegrationFactAttribute : FactAttribute
 {
-    /*
-        Kontrollerer om MariaDB-integrasjonstester
-        er aktivert gjennom en miljøvariabel.
-    */
+    /// <summary>
+    /// Kontrollerer om MariaDB-integrasjonstester er aktivert gjennom en miljøvariabel.
+    /// </summary>
     public MariaDbIntegrationFactAttribute()
     {
         if (Environment.GetEnvironmentVariable("BEREDSKAP_RUN_MARIADB_TESTS") != "1")

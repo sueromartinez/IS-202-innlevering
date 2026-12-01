@@ -9,15 +9,12 @@ using System.Text;
 
 namespace FirstWebAppInDocker.Services.Ai;
 
-/*
-    En hjelpeartikkel Sami kan slå opp i.
-
-    Id: Kort, unik nøkkel.
-    Title: Overskrift, slik brukeren ville spurt.
-    Roles: Rollene artikkelen gjelder for.
-    Keywords: Søkeord, også vanlige skrivemåter og synonymer.
-    Text: Selve svaret. Skal bare inneholde ting som stemmer med portalen.
-*/
+/// <summary>En hjelpeartikkel Sami kan slå opp i.</summary>
+/// <param name="Id">Kort, unik nøkkel.</param>
+/// <param name="Title">Overskrift, slik brukeren ville spurt.</param>
+/// <param name="Roles">Rollene artikkelen gjelder for.</param>
+/// <param name="Keywords">Søkeord, også vanlige skrivemåter og synonymer.</param>
+/// <param name="Text">Selve svaret. Skal bare inneholde ting som stemmer med portalen.</param>
 public record SamiHelpArticle(
     string Id,
     string Title,
@@ -25,18 +22,18 @@ public record SamiHelpArticle(
     string[] Keywords,
     string Text);
 
-/*
-    Hjelpesenteret til Sami: korte artikler om alt man kan gjøre i portalen.
-
-    Sami slår opp her med verktøyet search_help i stedet for å gjette.
-    Når portalen endres, oppdaterer man teksten her, så svarer Sami riktig.
-*/
+/// <summary>
+/// Hjelpesenteret til Sami: korte artikler om alt man kan gjøre i portalen.
+///
+/// Sami slår opp her med verktøyet search_help i stedet for å gjette. Når portalen endres,
+/// oppdaterer man teksten her, så svarer Sami riktig.
+/// </summary>
 public static class SamiHelpGuide
 {
-    /*
-        Faste grupper av roller som artiklene merkes med, så hver rolle bare får artikler om det den
-        faktisk kan gjøre.
-    */
+    /// <summary>
+    /// Faste grupper av roller som artiklene merkes med, så hver rolle bare får artikler om det den
+    /// faktisk kan gjøre.
+    /// </summary>
     private static readonly SamiRole[] Everyone =
         { SamiRole.Volunteer, SamiRole.PublicActor, SamiRole.Admin };
 
@@ -46,7 +43,9 @@ public static class SamiHelpGuide
 
     private static readonly SamiRole[] Admins = { SamiRole.Admin };
 
-    // Selve artiklene. Hver artikkel: ID, tittel, roller, søkeord og teksten Sami svarer ut fra.
+    /// <summary>
+    /// Selve artiklene. Hver artikkel: ID, tittel, roller, søkeord og teksten Sami svarer ut fra.
+    /// </summary>
     public static IReadOnlyList<SamiHelpArticle> Articles { get; } = new List<SamiHelpArticle>
     {
         // --- For alle ---
@@ -344,10 +343,10 @@ public static class SamiHelpGuide
             """),
     };
 
-    /*
-        Finner de artiklene som passer best til spørsmålet, for brukerens rolle.
-        Enkel nøkkelordsøk: treff i søkeord teller mest, deretter treff i tittel og tekst.
-    */
+    /// <summary>
+    /// Finner de artiklene som passer best til spørsmålet, for brukerens rolle.
+    /// Enkel nøkkelordsøk: treff i søkeord teller mest, deretter treff i tittel og tekst.
+    /// </summary>
     public static List<SamiHelpArticle> Search(string? query, SamiRole role, int maxResults = 3)
     {
         // Kalles av verktøyet search_help i SamiTools.cs når brukeren spør hvordan noe virker.
@@ -365,16 +364,14 @@ public static class SamiHelpGuide
         return available
             // Gir hver artikkel en poengsum for hvor godt den passer.
             .Select(article => (Article: article, Score: Score(article, words)))
-            // Bare artikler med minst ett treff.
             .Where(item => item.Score > 0)
-            // Best treff først.
             .OrderByDescending(item => item.Score)
             .Take(maxResults)
             .Select(item => item.Article)
             .ToList();
     }
 
-    // Titlene på alle artiklene brukeren har tilgang til.
+    /// <summary>Titlene på alle artiklene brukeren har tilgang til.</summary>
     public static List<string> TopicsFor(SamiRole role)
     {
         // Sami bruker titlene til å foreslå emner når den ikke vet svaret.
@@ -419,7 +416,7 @@ public static class SamiHelpGuide
         return score;
     }
 
-    // Små ord som "jeg", "hvordan" og "på" gir ikke treff, så de hoppes over.
+    /// <summary>Små ord som "jeg", "hvordan" og "på" gir ikke treff, så de hoppes over.</summary>
     private static readonly HashSet<string> StopWords = new()
     {
         "jeg", "du", "deg", "meg", "min", "mitt", "mine", "hvordan", "hva", "hvor", "når", "kan", "skal", "vil",

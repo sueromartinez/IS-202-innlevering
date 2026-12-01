@@ -16,52 +16,39 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.Data;
 
-/*
-    Representerer databasekonteksten for Beredskapsportalen.
-    Håndterer ASP.NET Core Identity og applikasjonens egne entiteter
-    gjennom Entity Framework Core.
-
-    Konteksten benyttes av Identity, tjenester og datatilgangslaget.
-    Databaseleverandøren konfigureres gjennom Dependency Injection
-    i Program.cs.
-*/
+/// <summary>
+/// Representerer databasekonteksten for Beredskapsportalen. Håndterer ASP.NET Core Identity og
+/// applikasjonens egne entiteter gjennom Entity Framework Core.
+///
+/// Konteksten benyttes av Identity, tjenester og datatilgangslaget. Databaseleverandøren
+/// konfigureres gjennom Dependency Injection i Program.cs.
+/// </summary>
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
-    /*
-        Begrep: IdentityDbContext gir oss Identity-tabellene (AspNetUsers, AspNetRoles osv.)
-        automatisk. Vi legger til våre egne tabeller under.
-    */
     #region Felt og konstruktør
 
-    /*
-        Hver DbSet er én tabell i databasen.
-        Resources: ressursene frivillige har registrert. Needs: behovene offentlige aktører har
-        registrert. NeedAssignments: forespørslene som kobler et behov til en ressurs.
-        Notifications: varslene i varselklokka. AuditLog: aktivitetsloggen admin ser.
-
-        Begrep: DbSet er en tabell man kan spørre med LINQ, for eksempel
-        _context.Resources.Where(...). EF Core oversetter det til SQL.
-    */
+    /// <summary>
+    /// Hver DbSet er én tabell i databasen.
+    /// Resources: ressursene frivillige har registrert. Needs: behovene offentlige aktører har
+    /// registrert. NeedAssignments: forespørslene som kobler et behov til en ressurs.
+    /// Notifications: varslene i varselklokka. AuditLog: aktivitetsloggen admin ser.
+    /// </summary>
     public DbSet<Resource> Resources => Set<Resource>();
 
-    // Behov registrert av offentlige aktører.
+    /// <summary>Behov registrert av offentlige aktører.</summary>
     public DbSet<Need> Needs => Set<Need>();
 
-    // Forespørsler og tildelinger mellom behov og ressurser.
+    /// <summary>Forespørsler og tildelinger mellom behov og ressurser.</summary>
     public DbSet<NeedAssignment> NeedAssignments => Set<NeedAssignment>();
 
-    // Varsler knyttet til brukere i Beredskapsportalen.
+    /// <summary>Varsler knyttet til brukere i Beredskapsportalen.</summary>
     public DbSet<Notification> Notifications => Set<Notification>();
 
-    // Revisjonslogg over handlinger utført i systemet.
+    /// <summary>Revisjonslogg over handlinger utført i systemet.</summary>
     public DbSet<AuditLogEntry> AuditLog => Set<AuditLogEntry>();
 
-    /*
-        Oppretter en databasekontekst med konfigurerte EF Core-innstillinger.
-
-        options:
-        Innstillinger for databasetilkobling og Entity Framework Core.
-    */
+    /// <summary>Oppretter en databasekontekst med konfigurerte EF Core-innstillinger.</summary>
+    /// <param name="options">Innstillinger for databasetilkobling og Entity Framework Core.</param>
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
     {
@@ -71,37 +58,29 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     #region Modellkonfigurasjon
 
-    /*
-        Her bestemmer vi relasjoner, hva som skjer ved sletting, indekser og beskyttelse mot at
-        to personer endrer samme rad samtidig.
-    */
+    /// <summary>
+    /// Her bestemmer vi relasjoner, hva som skjer ved sletting, indekser og beskyttelse mot at to
+    /// personer endrer samme rad samtidig.
+    /// </summary>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         /*
-            Begrep: override betyr at vi bytter ut en metode fra klassen vi arver fra. EF Core
-            kaller den én gang når modellen bygges.
-
             Identity-konfigurasjonen må registreres før
             applikasjonens egne entiteter konfigureres.
         */
         base.OnModelCreating(builder);
 
-        // Hver tabell konfigureres i sin egen hjelpemetode under, så det er lett å finne frem.
         ConfigureNeedAssignments(builder);
         ConfigureNotifications(builder);
         ConfigureAuditLog(builder);
     }
 
-    /*
-        Konfigurerer relasjoner, indekser og samtidighetskontroll
-        for forespørsler og tildelinger.
-
-        builder:
-        Modellbyggeren som konfigurerer EF Core-entitetene.
-    */
+    /// <summary>
+    /// Konfigurerer relasjoner, indekser og samtidighetskontroll for forespørsler og tildelinger.
+    /// </summary>
+    /// <param name="builder">Modellbyggeren som konfigurerer EF Core-entitetene.</param>
     private static void ConfigureNeedAssignments(ModelBuilder builder)
     {
-        // Innstillinger for tabellen NeedAssignments.
         builder.Entity<NeedAssignment>(entity =>
         {
             /*
@@ -134,7 +113,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(assignment => assignment.Status);
 
             /*
-                NYTT:
                 Beskytter mot at en operasjon overskriver
                 en tildelingsstatus som er endret av
                 en annen databaseoperasjon.
@@ -161,18 +139,12 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         });
     }
 
-    /*
-        Konfigurerer indekser for brukerens varsler.
-
-        builder:
-        Modellbyggeren som konfigurerer EF Core-entitetene.
-    */
+    /// <summary>Konfigurerer indekser for brukerens varsler.</summary>
+    /// <param name="builder">Modellbyggeren som konfigurerer EF Core-entitetene.</param>
     private static void ConfigureNotifications(ModelBuilder builder)
     {
-        // Innstillinger for tabellen Notifications.
         builder.Entity<Notification>(entity =>
         {
-            // Støtter oppslag etter bruker og lest-status.
             entity.HasIndex(notification => new
             {
                 /*
@@ -185,12 +157,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         });
     }
 
-    /*
-        Konfigurerer indekser for revisjonsloggen.
-
-        builder:
-        Modellbyggeren som konfigurerer EF Core-entitetene.
-    */
+    /// <summary>Konfigurerer indekser for revisjonsloggen.</summary>
+    /// <param name="builder">Modellbyggeren som konfigurerer EF Core-entitetene.</param>
     private static void ConfigureAuditLog(ModelBuilder builder)
     {
         builder.Entity<AuditLogEntry>(entity =>

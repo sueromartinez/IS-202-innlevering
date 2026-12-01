@@ -8,16 +8,16 @@ using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.ViewModels;
 
-/*
-    Representerer en ressurs som vises
-    i ressursoversikten.
-*/
+/// <summary>
+/// Representerer en ressurs som vises
+/// i ressursoversikten.
+/// </summary>
 public class ResourceOverviewViewModel
 {
-    /*
-        Bare feltene kortene og kartet på «Ressurser» trenger. ResourceController fyller dem med
-        Select direkte fra databasen.
-    */
+    /// <summary>
+    /// Bare feltene kortene og kartet på «Ressurser» trenger. ResourceController fyller dem med
+    /// Select direkte fra databasen.
+    /// </summary>
     public int Id { get; init; }
 
     public ResourceType ResourceType { get; init; }
@@ -31,10 +31,10 @@ public class ResourceOverviewViewModel
 
     public string? Availability { get; init; }
 
-    /*
-        Statusen som vises. Er perioden utløpt, vises ressursen som utilgjengelig, selv om status i
-        databasen er Tilgjengelig.
-    */
+    /// <summary>
+    /// Statusen som vises. Er perioden utløpt, vises ressursen som utilgjengelig, selv om status i
+    /// databasen er Tilgjengelig.
+    /// </summary>
     public ResourceStatus EffectiveStatus => FirstWebAppInDocker.Services.ResourceAvailability
         .EffectiveStatus(Status, Availability, DateTime.UtcNow);
 
@@ -43,7 +43,7 @@ public class ResourceOverviewViewModel
     public string Description { get; init; }
         = string.Empty;
 
-    // Brukes til markøren på kartet.
+    /// <summary>Brukes til markøren på kartet.</summary>
     public Coordinate Position { get; init; }
 
     public string? ContactEmail { get; init; }

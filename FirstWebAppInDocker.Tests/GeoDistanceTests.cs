@@ -17,7 +17,7 @@ public class GeoDistanceTests
 
     private const double KristiansandLongitude = 7.9956;
 
-    // Kristiansand–Oslo er ca. 252 km i luftlinje.
+    /// <summary>Kristiansand–Oslo er ca. 252 km i luftlinje.</summary>
     [Fact]
     public void Haversine_KristiansandToOslo_IsAbout252Km()
     {
@@ -30,7 +30,7 @@ public class GeoDistanceTests
         Assert.InRange(distance, 250, 254);
     }
 
-    // Firkanten går like langt nord som sør, og like langt øst som vest.
+    /// <summary>Firkanten går like langt nord som sør, og like langt øst som vest.</summary>
     [Fact]
     public void BoundingBox_IsCenteredOnThePoint()
     {
@@ -47,10 +47,10 @@ public class GeoDistanceTests
             precision: 6);
     }
 
-    /*
-        I Norge er en lengdegrad kortere enn en breddegrad, så firkanten må være bredere i
-        grader øst–vest enn nord–sør for å dekke like mange kilometer.
-    */
+    /// <summary>
+    /// I Norge er en lengdegrad kortere enn en breddegrad, så firkanten må være bredere i grader
+    /// øst–vest enn nord–sør for å dekke like mange kilometer.
+    /// </summary>
     [Fact]
     public void BoundingBox_IsWiderInLongitudeThanLatitudeInNorway()
     {
@@ -62,7 +62,9 @@ public class GeoDistanceTests
         Assert.True(longitudeSpan > latitudeSpan);
     }
 
-    // Punkter like innenfor radius rett nord, sør, øst og vest ligger inne i firkanten.
+    /// <summary>
+    /// Punkter like innenfor radius rett nord, sør, øst og vest ligger inne i firkanten.
+    /// </summary>
     [Theory]
     [InlineData(9.5, 0)]
     [InlineData(-9.5, 0)]
@@ -87,7 +89,9 @@ public class GeoDistanceTests
         Assert.InRange(longitude, box.MinLongitude, box.MaxLongitude);
     }
 
-    // Helt nord på kloden går cos mot 0. Firkanten skal likevel gi vanlige tall, ikke uendelig.
+    /// <summary>
+    /// Helt nord på kloden går cos mot 0. Firkanten skal likevel gi vanlige tall, ikke uendelig.
+    /// </summary>
     [Fact]
     public void BoundingBox_AtNorthPole_GivesFiniteValues()
     {

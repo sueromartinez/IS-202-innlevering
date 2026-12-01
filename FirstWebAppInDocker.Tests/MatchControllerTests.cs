@@ -30,29 +30,24 @@ using Xunit;
 
 namespace FirstWebAppInDocker.Tests;
 
-/*
-    Tester eierskapskontroller og autorisasjon i MatchController,
-    samt kansellering og frigjøring av ressurser.
-
-    Testene bruker EF Core InMemory og ekte applikasjonstjenester
-    med testavhengigheter.
-
-    Controllertestene kontrollerer autorisasjonslogikken inne
-    i handlingene, men ikke ASP.NET Core sitt
-    autorisasjonsmiddleware.
-
-    Kanselleringstestene kontrollerer samspillet mellom
-    AssignmentService og ResourceMatchingService.
-*/
+/// <summary>
+/// Tester eierskapskontroller og autorisasjon i MatchController, samt kansellering og frigjøring av
+/// ressurser.
+///
+/// Testene bruker EF Core InMemory og ekte applikasjonstjenester med testavhengigheter.
+///
+/// Controllertestene kontrollerer autorisasjonslogikken inne i handlingene, men ikke ASP.NET Core
+/// sitt autorisasjonsmiddleware.
+///
+/// Kanselleringstestene kontrollerer samspillet mellom AssignmentService og
+/// ResourceMatchingService.
+/// </summary>
 public class MatchControllerTests
 {
     #region Testoppsett
 
-    /*
-        Oppretter en isolert InMemory-database.
-
-        Returnerer: En ny databasekontekst.
-    */
+    /// <summary>Oppretter en isolert InMemory-database.</summary>
+    /// <returns>En ny databasekontekst.</returns>
     private static ApplicationDbContext CreateDatabase()
     {
         var options =
@@ -63,13 +58,10 @@ public class MatchControllerTests
         return new ApplicationDbContext(options);
     }
 
-    /*
-        Oppretter et behov med en bestemt eier.
-
-        database: Testdatabasen.
-        ownerUserId: Behovets eier.
-        Returnerer: Det lagrede behovet.
-    */
+    /// <summary>Oppretter et behov med en bestemt eier.</summary>
+    /// <param name="database">Testdatabasen.</param>
+    /// <param name="ownerUserId">Behovets eier.</param>
+    /// <returns>Det lagrede behovet.</returns>
     private static Need AddNeed(ApplicationDbContext database, string ownerUserId)
     {
         var need = new Need
@@ -90,12 +82,9 @@ public class MatchControllerTests
         return need;
     }
 
-    /*
-        Oppretter en tilgjengelig testressurs.
-
-        database: Testdatabasen.
-        Returnerer: Den lagrede ressursen.
-    */
+    /// <summary>Oppretter en tilgjengelig testressurs.</summary>
+    /// <param name="database">Testdatabasen.</param>
+    /// <returns>Den lagrede ressursen.</returns>
     private static Resource AddResource(ApplicationDbContext database)
     {
         var resource = new Resource
@@ -116,14 +105,11 @@ public class MatchControllerTests
         return resource;
     }
 
-    /*
-        Oppretter en aktiv forespørsel knyttet til et behov.
-
-        database: Testdatabasen.
-        need: Behovet.
-        resource: Ressursen.
-        Returnerer: Den lagrede forespørselen.
-    */
+    /// <summary>Oppretter en aktiv forespørsel knyttet til et behov.</summary>
+    /// <param name="database">Testdatabasen.</param>
+    /// <param name="need">Behovet.</param>
+    /// <param name="resource">Ressursen.</param>
+    /// <returns>Den lagrede forespørselen.</returns>
     private static NeedAssignment AddAssignment(
         ApplicationDbContext database,
         Need need,
@@ -146,7 +132,7 @@ public class MatchControllerTests
         return assignment;
     }
 
-    // Testimplementasjon av e-posttjenesten.
+    /// <summary>Testimplementasjon av e-posttjenesten.</summary>
     private sealed class FakeEmailSender : IPortalEmailSender
     {
         public Task SendAsync(string toEmail, string subject, string body)
@@ -155,7 +141,7 @@ public class MatchControllerTests
         }
     }
 
-    // Testimplementasjon av SMS-tjenesten.
+    /// <summary>Testimplementasjon av SMS-tjenesten.</summary>
     private sealed class FakeSmsSender : ISmsSender
     {
         public Task SendAsync(string phoneNumber, string message)
@@ -164,10 +150,10 @@ public class MatchControllerTests
         }
     }
 
-    /*
-        Testimplementasjon av TempData som ikke
-        trenger session eller cookies.
-    */
+    /// <summary>
+    /// Testimplementasjon av TempData som ikke
+    /// trenger session eller cookies.
+    /// </summary>
     private sealed class FakeTempDataProvider : ITempDataProvider
     {
         public IDictionary<string, object> LoadTempData(HttpContext context)
@@ -181,19 +167,16 @@ public class MatchControllerTests
         }
     }
 
-    /*
-        Oppretter en MatchController med en simulert
-        innlogget bruker og en bestemt rolle.
-
-        ControllerContext får både HttpContext, RouteData
-        og ControllerActionDescriptor, slik at MVC-funksjoner
-        som RedirectToAction kan brukes i enhetstester.
-
-        database: Testdatabasen.
-        userId: Innlogget brukers Identity-ID.
-        role: Brukerens rolle.
-        Returnerer: En konfigurert MatchController.
-    */
+    /// <summary>
+    /// Oppretter en MatchController med en simulert innlogget bruker og en bestemt rolle.
+    ///
+    /// ControllerContext får både HttpContext, RouteData og ControllerActionDescriptor, slik at
+    /// MVC-funksjoner som RedirectToAction kan brukes i enhetstester.
+    /// </summary>
+    /// <param name="database">Testdatabasen.</param>
+    /// <param name="userId">Innlogget brukers Identity-ID.</param>
+    /// <param name="role">Brukerens rolle.</param>
+    /// <returns>En konfigurert MatchController.</returns>
     private static MatchController CreateController(
         ApplicationDbContext database,
         string userId,
@@ -263,10 +246,9 @@ public class MatchControllerTests
 
     #region Autorisasjon ved kansellering
 
-    /*
-        Kontrollerer at en offentlig aktør ikke kan
-        avbryte forespørsler som tilhører andre aktører.
-    */
+    /// <summary>
+    /// Kontrollerer at en offentlig aktør ikke kan avbryte forespørsler som tilhører andre aktører.
+    /// </summary>
     [Fact]
     public async Task Cancel_NonOwner_ReturnsForbid()
     {
@@ -289,10 +271,9 @@ public class MatchControllerTests
         Assert.Equal(NeedStatus.UnderReview, database.Needs.Single().Status);
     }
 
-    /*
-        Kontrollerer at feil behovsidentifikator
-        ikke kan brukes til å kansellere en forespørsel.
-    */
+    /// <summary>
+    /// Kontrollerer at feil behovsidentifikator ikke kan brukes til å kansellere en forespørsel.
+    /// </summary>
     [Fact]
     public async Task Cancel_WrongNeedId_ReturnsNotFound()
     {
@@ -315,13 +296,13 @@ public class MatchControllerTests
         Assert.Equal(AssignmentStatus.Requested, database.NeedAssignments.Single().Status);
     }
 
-    /*
-        Kontrollerer at behovets eier kan kansellere en
-        bekreftet forespørsel gjennom MatchController.
-
-        Etter kansellering skal ressursen være tilgjengelig
-        igjen, og behovets status skal oppdateres.
-    */
+    /// <summary>
+    /// Kontrollerer at behovets eier kan kansellere en bekreftet forespørsel gjennom
+    /// MatchController.
+    ///
+    /// Etter kansellering skal ressursen være tilgjengelig igjen, og behovets status skal
+    /// oppdateres.
+    /// </summary>
     [Fact]
     public async Task Cancel_Owner_CancelsConfirmedAssignment()
     {
@@ -384,10 +365,10 @@ public class MatchControllerTests
 
     #region Autorisasjon ved sending av forespørsel
 
-    /*
-        Kontrollerer at en offentlig aktør ikke kan sende
-        forespørsler på vegne av en annen offentlig aktør.
-    */
+    /// <summary>
+    /// Kontrollerer at en offentlig aktør ikke kan sende forespørsler på vegne av en annen
+    /// offentlig aktør.
+    /// </summary>
     [Fact]
     public async Task SendRequest_NonOwner_ReturnsForbid()
     {
@@ -411,13 +392,13 @@ public class MatchControllerTests
         Assert.Equal(NeedStatus.New, database.Needs.Single().Status);
     }
 
-    /*
-        Kontrollerer at behovets eier passerer
-        eierskapskontrollen i SendRequest.
-
-        En ikke-eksisterende ressurs brukes for å
-        isolere eierskapskontrollen fra ressursvalideringen.
-    */
+    /// <summary>
+    /// Kontrollerer at behovets eier passerer
+    /// eierskapskontrollen i SendRequest.
+    ///
+    /// En ikke-eksisterende ressurs brukes for å isolere eierskapskontrollen fra
+    /// ressursvalideringen.
+    /// </summary>
     [Fact]
     public async Task SendRequest_Owner_PassesOwnershipCheck()
     {
@@ -451,10 +432,9 @@ public class MatchControllerTests
         Assert.Equal(NeedStatus.New, database.Needs.Single().Status);
     }
 
-    /*
-        Kontrollerer at administratoren kan passere
-        eierskapskontrollen for andre aktørers behov.
-    */
+    /// <summary>
+    /// Kontrollerer at administratoren kan passere eierskapskontrollen for andre aktørers behov.
+    /// </summary>
     [Fact]
     public async Task SendRequest_Admin_PassesOwnershipCheck()
     {
@@ -489,10 +469,9 @@ public class MatchControllerTests
 
     #region Autorisasjon ved avslutning av behov
 
-    /*
-        Kontrollerer at en offentlig aktør ikke kan
-        markere en annen aktørs behov som løst.
-    */
+    /// <summary>
+    /// Kontrollerer at en offentlig aktør ikke kan markere en annen aktørs behov som løst.
+    /// </summary>
     [Fact]
     public async Task Resolve_NonOwner_ReturnsForbid()
     {
@@ -513,14 +492,13 @@ public class MatchControllerTests
 
     #region Kansellering og ny matching
 
-    /*
-        Tester at en bekreftet forespørsel kan kanselleres,
-        at ressursen frigjøres, og at den kan matches
-        og forespørres på nytt.
-
-        Testen bruker AssignmentService og ResourceMatchingService.
-        Autorisasjon gjennom MatchController testes separat.
-    */
+    /// <summary>
+    /// Tester at en bekreftet forespørsel kan kanselleres, at ressursen frigjøres, og at den kan
+    /// matches og forespørres på nytt.
+    ///
+    /// Testen bruker AssignmentService og ResourceMatchingService. Autorisasjon gjennom
+    /// MatchController testes separat.
+    /// </summary>
     [Fact]
     public async Task CancelConfirmedAssignment_ReleasesResourceAndAllowsNewRequest()
     {

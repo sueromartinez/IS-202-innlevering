@@ -20,10 +20,10 @@ using Xunit;
 
 namespace FirstWebAppInDocker.Tests;
 
-/*
-    Testene kontrollerer reglene inne i AdminController. Selve [Authorize]-sjekken gjøres av
-    ASP.NET Core, så den testes ved å se at attributtet står på klassen.
-*/
+/// <summary>
+/// Testene kontrollerer reglene inne i AdminController. Selve [Authorize]-sjekken gjøres av ASP.NET
+/// Core, så den testes ved å se at attributtet står på klassen.
+/// </summary>
 public class AdminControllerTests
 {
     #region Testoppsett
@@ -56,7 +56,7 @@ public class AdminControllerTests
         }
     }
 
-    // Lager rollene og administratoren som er logget inn.
+    /// <summary>Lager rollene og administratoren som er logget inn.</summary>
     private static async Task<TestEnvironment> CreateEnvironmentAsync()
     {
         var env = new TestEnvironment();
@@ -72,7 +72,7 @@ public class AdminControllerTests
 
     #region Tilgang
 
-    // Hele controlleren skal bare være for administratorer.
+    /// <summary>Hele controlleren skal bare være for administratorer.</summary>
     [Fact]
     public void Controller_RequiresAdminRole()
     {
@@ -83,7 +83,7 @@ public class AdminControllerTests
         Assert.Equal(IdentitySeeder.AdminRole, attribute!.Roles);
     }
 
-    // Alle handlinger som endrer noe, skal være POST med CSRF-beskyttelse.
+    /// <summary>Alle handlinger som endrer noe, skal være POST med CSRF-beskyttelse.</summary>
     [Theory]
     [InlineData(nameof(AdminController.ChangeRole))]
     [InlineData(nameof(AdminController.Deactivate))]
@@ -101,10 +101,10 @@ public class AdminControllerTests
 
     #region Brukerlisten
 
-    /*
-        Hver bruker vises med hovedrollen sin. Har noen flere roller, gjelder samme prioritet som
-        i resten av portalen. Uten rolle står det «Ingen rolle».
-    */
+    /// <summary>
+    /// Hver bruker vises med hovedrollen sin. Har noen flere roller, gjelder samme prioritet som i
+    /// resten av portalen. Uten rolle står det «Ingen rolle».
+    /// </summary>
     [Fact]
     public async Task Users_ShowsPrimaryRoleForEachUser()
     {
@@ -139,7 +139,9 @@ public class AdminControllerTests
         Assert.Equal("Ingen rolle", model.Single(user => user.Id == "norole-1").Role);
     }
 
-    // Den innloggede administratoren og deaktiverte/låste kontoer merkes riktig.
+    /// <summary>
+    /// Den innloggede administratoren og deaktiverte/låste kontoer merkes riktig.
+    /// </summary>
     [Fact]
     public async Task Users_MarksCurrentUserDeactivatedAndLockedAccounts()
     {
@@ -172,7 +174,7 @@ public class AdminControllerTests
 
     #region Bytte rolle
 
-    // En rolle som ikke står på hvitelisten, avvises før noe endres.
+    /// <summary>En rolle som ikke står på hvitelisten, avvises før noe endres.</summary>
     [Fact]
     public async Task ChangeRole_UnknownRole_ReturnsBadRequest()
     {
@@ -189,7 +191,9 @@ public class AdminControllerTests
         Assert.IsType<BadRequestResult>(result);
     }
 
-    // Admin kan ikke endre sin egen rolle, ellers kunne siste admin låst alle ute.
+    /// <summary>
+    /// Admin kan ikke endre sin egen rolle, ellers kunne siste admin låst alle ute.
+    /// </summary>
     [Fact]
     public async Task ChangeRole_OwnAccount_IsRejected()
     {
@@ -217,10 +221,10 @@ public class AdminControllerTests
         Assert.IsType<NotFoundResult>(result);
     }
 
-    /*
-        Den gamle rollen fjernes, den nye legges til, og sikkerhetsstempelet endres, slik at
-        brukeren må logge inn på nytt før den nye rollen gjelder.
-    */
+    /// <summary>
+    /// Den gamle rollen fjernes, den nye legges til, og sikkerhetsstempelet endres, slik at
+    /// brukeren må logge inn på nytt før den nye rollen gjelder.
+    /// </summary>
     [Fact]
     public async Task ChangeRole_ValidRole_ReplacesRoleAndChangesSecurityStamp()
     {
@@ -266,7 +270,7 @@ public class AdminControllerTests
         Assert.False(await env.Users.IsLockedOutAsync(admin));
     }
 
-    // Deaktivering låser kontoen «for alltid», men sletter ingenting.
+    /// <summary>Deaktivering låser kontoen «for alltid», men sletter ingenting.</summary>
     [Fact]
     public async Task Deactivate_LocksAccountPermanentlyAndKeepsUser()
     {
@@ -323,7 +327,7 @@ public class AdminControllerTests
 
     #region Aktivitetslogg
 
-    // Ugyldig periode gir standard 7 dager, og side 0 blir side 1.
+    /// <summary>Ugyldig periode gir standard 7 dager, og side 0 blir side 1.</summary>
     [Fact]
     public async Task AuditLog_InvalidDaysAndPage_FallBackToDefaults()
     {
@@ -338,7 +342,9 @@ public class AdminControllerTests
         Assert.Equal(1, model.Page);
     }
 
-    // Filteret på handling virker, og tellerne viser alle handlinger i perioden.
+    /// <summary>
+    /// Filteret på handling virker, og tellerne viser alle handlinger i perioden.
+    /// </summary>
     [Fact]
     public async Task AuditLog_FiltersByActionAndCountsEachAction()
     {

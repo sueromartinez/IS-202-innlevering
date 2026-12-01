@@ -13,10 +13,9 @@ using System.Text.Json;
 
 namespace FirstWebAppInDocker.Services.Ai;
 
-/*
-    Resultatet av et adresseoppslag, delt opp slik
-    registreringsskjemaet for ressurser vil ha det.
-*/
+/// <summary>
+/// Resultatet av et adresseoppslag, delt opp slik registreringsskjemaet for ressurser vil ha det.
+/// </summary>
 public record AddressResult(
     string StreetAddress,
     string? PostalLocation,
@@ -24,30 +23,27 @@ public record AddressResult(
     double Latitude,
     double Longitude);
 
-/*
-    Gjør en adresse eller et stedsnavn om til en plassering.
-    Eget grensesnitt, slik at testene kan bruke et falskt oppslag uten nettverk.
-
-    Begrep: interfacet gjør at SamiTools ikke trenger å vite at det er Kartverket bak. I testene
-    byttes det ut med et falskt oppslag.
-*/
+/// <summary>
+/// Gjør en adresse eller et stedsnavn om til en plassering. Eget grensesnitt, slik at testene kan
+/// bruke et falskt oppslag uten nettverk.
+/// </summary>
 public interface IAddressLookup
 {
     Task<AddressResult?> LookupAsync(string text, CancellationToken cancellationToken);
 }
 
-/*
-    Slår opp adresser hos Kartverket, samme tjeneste som adressefeltet
-    i registreringsskjemaet bruker. Finner Kartverket ingen adresse
-    (f.eks. bare et stedsnavn som «Grimstad sentrum»), brukes Nominatim.
-*/
+/// <summary>
+/// Slår opp adresser hos Kartverket, samme tjeneste som adressefeltet i registreringsskjemaet
+/// bruker. Finner Kartverket ingen adresse (f.eks. bare et stedsnavn som «Grimstad sentrum»),
+/// brukes Nominatim.
+/// </summary>
 public class KartverketAddressLookup : IAddressLookup
 {
     #region Felt og konstruktør
 
     private readonly HttpClient _httpClient;
 
-    // Reserve når Kartverket ikke finner en gateadresse.
+    /// <summary>Reserve når Kartverket ikke finner en gateadresse.</summary>
     private readonly NominatimGeocoder _geocoder;
 
     private readonly ILogger<KartverketAddressLookup> _logger;
@@ -76,7 +72,6 @@ public class KartverketAddressLookup : IAddressLookup
             return null;
         }
 
-        // Teksten brukeren skrev til Sami, for eksempel «Storgata 1, Grimstad».
         string query = text.Trim();
 
         // Prøver Kartverket først. Det gir gate, postnummer og kommune hver for seg.
@@ -150,7 +145,6 @@ public class KartverketAddressLookup : IAddressLookup
                 return null;
             }
 
-            // Leser ut delene av adressen, slik skjemaet vil ha dem.
             string? street = GetString(item, "adressetekst");
             string? postalCode = GetString(item, "postnummer");
             string? postalPlace = GetString(item, "poststed");
@@ -161,7 +155,6 @@ public class KartverketAddressLookup : IAddressLookup
                 return null;
             }
 
-            // Setter sammen postnummer og poststed, for eksempel «4876, GRIMSTAD».
             string? postalLocation =
                 string.Join(", ", new[] { postalCode, postalPlace }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
@@ -182,7 +175,6 @@ public class KartverketAddressLookup : IAddressLookup
 
     private static string? GetString(JsonElement element, string name)
     {
-        // Henter et tekstfelt fra JSON, eller null hvis det mangler.
         return element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
@@ -192,17 +184,13 @@ public class KartverketAddressLookup : IAddressLookup
     {
         number = 0;
 
-        /*
-            Henter et tall fra JSON og sjekker at det er et gyldig tall. Begrep: out betyr at
-            metoden gir tilbake en ekstra verdi gjennom parameteren.
-        */
         return element.TryGetProperty(name, out JsonElement value)
             && value.ValueKind == JsonValueKind.Number
             && value.TryGetDouble(out number)
             && double.IsFinite(number);
     }
 
-    // Kartverket skriver kommunenavn med store bokstaver ("GRIMSTAD").
+    /// <summary>Kartverket skriver kommunenavn med store bokstaver ("GRIMSTAD").</summary>
     private static string? ToTitleCase(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))

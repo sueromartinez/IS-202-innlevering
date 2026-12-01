@@ -9,13 +9,12 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FirstWebAppInDocker.ViewModels;
 
-/*
-    Data som brukes når en ny ressursleverandør
-    registrerer bruker i Beredskapsportalen.
-
-    Feltene i registreringsskjemaet på forsiden. Reglene sjekkes både i nettleseren og på serveren
-    (ModelState i AccountController.Register).
-*/
+/// <summary>
+/// Data som brukes når en ny ressursleverandør registrerer bruker i Beredskapsportalen.
+///
+/// Feltene i registreringsskjemaet på forsiden. Reglene sjekkes både i nettleseren og på serveren
+/// (ModelState i AccountController.Register).
+/// </summary>
 public class RegisterViewModel
 {
     // --- Navn ---
@@ -32,10 +31,6 @@ public class RegisterViewModel
 
     // --- Landskode ---
 
-    /*
-        Begrep: [RegularExpression] sjekker teksten mot et mønster. Her må det være +47, +46 eller
-        +45.
-    */
     [Required(ErrorMessage = "Velg landskode.")]
     [RegularExpression(@"^\+(47|46|45)$", ErrorMessage = "Velg en gyldig landskode.")]
     [Display(Name = "Landskode")]
@@ -52,7 +47,7 @@ public class RegisterViewModel
     [Display(Name = "Telefonnummer")]
     [StringLength(20, ErrorMessage = "Telefonnummeret er for langt.")]
     [RegularExpression(
-        // Mønsteret betyr: 5–20 tegn, bare sifre og mellomrom.
+        /// <summary>Mønsteret betyr: 5–20 tegn, bare sifre og mellomrom.</summary>
         @"^[0-9 ]{5,20}$",
         ErrorMessage =
             "Telefonnummeret må inneholde " +
@@ -62,10 +57,10 @@ public class RegisterViewModel
 
     // --- Passord ---
 
-    /*
-        Minst 8 tegn her. Identity krever i tillegg stor og liten bokstav, tall og spesialtegn (se
-        Program.cs).
-    */
+    /// <summary>
+    /// Minst 8 tegn her. Identity krever i tillegg stor og liten bokstav, tall og spesialtegn (se
+    /// Program.cs).
+    /// </summary>
     [Required(ErrorMessage = "Passord er påkrevd.")]
     [DataType(DataType.Password)]
     [StringLength(100, MinimumLength = 8, ErrorMessage = "Passordet må være minst 8 tegn.")]
@@ -73,7 +68,7 @@ public class RegisterViewModel
 
     // --- Bekreft passord ---
 
-    // [Compare] sjekker at dette feltet er likt Password.
+    /// <summary>[Compare] sjekker at dette feltet er likt Password.</summary>
     [Required(ErrorMessage = "Bekreft passordet.")]
     [DataType(DataType.Password)]
     [Compare(nameof(Password), ErrorMessage = "Passordene er ikke like.")]

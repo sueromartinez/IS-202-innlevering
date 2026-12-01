@@ -50,7 +50,7 @@ public class EmailVerificationControllerTests
         }
     }
 
-    // Leser verdien «confirmed» fra JSON-svaret til Status().
+    /// <summary>Leser verdien «confirmed» fra JSON-svaret til Status().</summary>
     private static bool ReadConfirmed(IActionResult result)
     {
         var json = Assert.IsType<JsonResult>(result);
@@ -78,7 +78,7 @@ public class EmailVerificationControllerTests
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
-    // Unormalt lange verdier avvises før vi spør databasen.
+    /// <summary>Unormalt lange verdier avvises før vi spør databasen.</summary>
     [Fact]
     public async Task Confirm_TooLongCode_ReturnsBadRequest()
     {
@@ -99,7 +99,9 @@ public class EmailVerificationControllerTests
         Assert.IsType<BadRequestObjectResult>(result);
     }
 
-    // En lenke som er klippet i stykker, gir feilmelding, og e-posten forblir ubekreftet.
+    /// <summary>
+    /// En lenke som er klippet i stykker, gir feilmelding, og e-posten forblir ubekreftet.
+    /// </summary>
     [Fact]
     public async Task Confirm_BrokenCode_ReturnsBadRequest_AndDoesNotConfirm()
     {
@@ -114,10 +116,10 @@ public class EmailVerificationControllerTests
         Assert.False(await env.Users.IsEmailConfirmedAsync(user));
     }
 
-    /*
-        Åpner man lenken på nytt etter at kontoen er ferdig bekreftet, vises «Registrering
-        fullført» i stedet for en feil.
-    */
+    /// <summary>
+    /// Åpner man lenken på nytt etter at kontoen er ferdig bekreftet, vises «Registrering fullført»
+    /// i stedet for en feil.
+    /// </summary>
     [Fact]
     public async Task Confirm_AlreadyConfirmed_ShowsCompletedPage()
     {
@@ -133,7 +135,9 @@ public class EmailVerificationControllerTests
         Assert.Equal(true, view.ViewData["RegistrationComplete"]);
     }
 
-    // Er det samme nettleser som registrerte seg, sendes brukeren tilbake til ventesiden.
+    /// <summary>
+    /// Er det samme nettleser som registrerte seg, sendes brukeren tilbake til ventesiden.
+    /// </summary>
     [Fact]
     public async Task Confirm_AlreadyConfirmed_SameBrowser_RedirectsToPendingPage()
     {
@@ -176,7 +180,7 @@ public class EmailVerificationControllerTests
         Assert.False(ReadConfirmed(await env.Controller.Status()));
     }
 
-    // Ferdig først når e-posten er bekreftet OG tofaktor er slått på.
+    /// <summary>Ferdig først når e-posten er bekreftet OG tofaktor er slått på.</summary>
     [Fact]
     public async Task Status_ConfirmedWithTwoFactor_ReturnsTrue()
     {

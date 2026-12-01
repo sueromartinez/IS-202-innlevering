@@ -17,16 +17,14 @@ using Xunit;
 
 namespace FirstWebAppInDocker.Tests;
 
-/*
-    Tester geografiske avstandsberegninger, matching mellom
-    behov og ressurser, samt statusflyten for forespørsler.
-
-    Testene bruker EF Core InMemory for å kontrollere
-    applikasjonslogikken uten en ekstern database.
-
-    Matchingservicen bruker det samme repository-interfacet
-    som i produksjonskoden.
-*/
+/// <summary>
+/// Tester geografiske avstandsberegninger, matching mellom behov og ressurser, samt statusflyten
+/// for forespørsler.
+///
+/// Testene bruker EF Core InMemory for å kontrollere applikasjonslogikken uten en ekstern database.
+///
+/// Matchingservicen bruker det samme repository-interfacet som i produksjonskoden.
+/// </summary>
 public class MatchingTests
 {
     #region Testkoordinater
@@ -47,11 +45,8 @@ public class MatchingTests
 
     #region Testoppsett
 
-    /*
-        Oppretter en isolert InMemory-database for hver test.
-
-        Returnerer: En ny ApplicationDbContext.
-    */
+    /// <summary>Oppretter en isolert InMemory-database for hver test.</summary>
+    /// <returns>En ny ApplicationDbContext.</returns>
     private static ApplicationDbContext CreateDatabase()
     {
         var options =
@@ -62,12 +57,9 @@ public class MatchingTests
         return new ApplicationDbContext(options);
     }
 
-    /*
-        Oppretter matchingservicen med et EF Core-repository.
-
-        database: Testens databasekontekst.
-        Returnerer: En konfigurert matchingservice.
-    */
+    /// <summary>Oppretter matchingservicen med et EF Core-repository.</summary>
+    /// <param name="database">Testens databasekontekst.</param>
+    /// <returns>En konfigurert matchingservice.</returns>
     private static ResourceMatchingService CreateMatchingService(ApplicationDbContext database)
     {
         var repository = new EfResourceMatchingRepository(database);
@@ -75,18 +67,15 @@ public class MatchingTests
         return new ResourceMatchingService(repository);
     }
 
-    /*
-        Oppretter og lagrer en testressurs.
-
-        database: Testens database.
-        type: Ressurstype.
-        latitude: Breddegrad.
-        longitude: Lengdegrad.
-        ownerUserId: Identifikator til eieren.
-        status: Ressursens tilgjengelighetsstatus.
-        name: Ressursens navn.
-        Returnerer: Den lagrede ressursen.
-    */
+    /// <summary>Oppretter og lagrer en testressurs.</summary>
+    /// <param name="database">Testens database.</param>
+    /// <param name="type">Ressurstype.</param>
+    /// <param name="latitude">Breddegrad.</param>
+    /// <param name="longitude">Lengdegrad.</param>
+    /// <param name="ownerUserId">Identifikator til eieren.</param>
+    /// <param name="status">Ressursens tilgjengelighetsstatus.</param>
+    /// <param name="name">Ressursens navn.</param>
+    /// <returns>Den lagrede ressursen.</returns>
     private static Resource AddResource(
         ApplicationDbContext database,
         ResourceType type,
@@ -114,17 +103,14 @@ public class MatchingTests
         return resource;
     }
 
-    /*
-        Oppretter og lagrer et testbehov.
-
-        database: Testens database.
-        type: Etterspurt ressurstype.
-        latitude: Breddegrad.
-        longitude: Lengdegrad.
-        status: Behovets status.
-        priority: Behovets prioritet.
-        Returnerer: Det lagrede behovet.
-    */
+    /// <summary>Oppretter og lagrer et testbehov.</summary>
+    /// <param name="database">Testens database.</param>
+    /// <param name="type">Etterspurt ressurstype.</param>
+    /// <param name="latitude">Breddegrad.</param>
+    /// <param name="longitude">Lengdegrad.</param>
+    /// <param name="status">Behovets status.</param>
+    /// <param name="priority">Behovets prioritet.</param>
+    /// <returns>Det lagrede behovet.</returns>
     private static Need AddNeed(
         ApplicationDbContext database,
         ResourceType type,
@@ -150,13 +136,12 @@ public class MatchingTests
         return need;
     }
 
-    /*
-        Testimplementasjon som registrerer e-postmottakere
-        uten å sende faktiske e-poster.
-    */
+    /// <summary>
+    /// Testimplementasjon som registrerer e-postmottakere uten å sende faktiske e-poster.
+    /// </summary>
     private sealed class FakeEmailSender : IPortalEmailSender
     {
-        // E-postadressene som har mottatt testmeldinger.
+        /// <summary>E-postadressene som har mottatt testmeldinger.</summary>
         public List<string> SentTo { get; } = new();
 
         public Task SendAsync(string toEmail, string subject, string body)
@@ -166,13 +151,12 @@ public class MatchingTests
         }
     }
 
-    /*
-        Testimplementasjon som registrerer SMS-mottakere
-        uten å sende faktiske tekstmeldinger.
-    */
+    /// <summary>
+    /// Testimplementasjon som registrerer SMS-mottakere uten å sende faktiske tekstmeldinger.
+    /// </summary>
     private sealed class FakeSmsSender : ISmsSender
     {
-        // Telefonnummer som har mottatt testmeldinger.
+        /// <summary>Telefonnummer som har mottatt testmeldinger.</summary>
         public List<string> SentTo { get; } = new();
 
         public Task SendAsync(string phoneNumber, string message)
@@ -182,14 +166,10 @@ public class MatchingTests
         }
     }
 
-    /*
-        Oppretter AssignmentService med testimplementasjoner
-        for e-post og SMS.
-
-        database: Testens database.
-        email: Valgfri testimplementasjon for e-post.
-        Returnerer: En konfigurert AssignmentService.
-    */
+    /// <summary>Oppretter AssignmentService med testimplementasjoner for e-post og SMS.</summary>
+    /// <param name="database">Testens database.</param>
+    /// <param name="email">Valgfri testimplementasjon for e-post.</param>
+    /// <returns>En konfigurert AssignmentService.</returns>
     private static AssignmentService CreateAssignmentService(
         ApplicationDbContext database,
         FakeEmailSender? email = null)
@@ -208,10 +188,10 @@ public class MatchingTests
 
     #region Koordinater og avstandsberegning
 
-    /*
-        Kontrollerer at Coordinate oppdaterer de eksisterende
-        koordinatfeltene i både Resource og Need.
-    */
+    /// <summary>
+    /// Kontrollerer at Coordinate oppdaterer de eksisterende koordinatfeltene i både Resource og
+    /// Need.
+    /// </summary>
     [Fact]
     public void Coordinate_PositionUpdatesLatitudeAndLongitude()
     {
@@ -236,7 +216,7 @@ public class MatchingTests
         Assert.Equal(new Coordinate(ArendalLat, ArendalLon), need.Position);
     }
 
-    // Kontrollerer at avstanden fra et punkt til seg selv er null.
+    /// <summary>Kontrollerer at avstanden fra et punkt til seg selv er null.</summary>
     [Fact]
     public void Haversine_SamePoint_IsZero()
     {
@@ -249,10 +229,9 @@ public class MatchingTests
         Assert.Equal(0, distance, precision: 6);
     }
 
-    /*
-        Kontrollerer en kjent omtrentlig luftlinjeavstand
-        mellom Grimstad og Arendal.
-    */
+    /// <summary>
+    /// Kontrollerer en kjent omtrentlig luftlinjeavstand mellom Grimstad og Arendal.
+    /// </summary>
     [Fact]
     public void Haversine_GrimstadToArendal_IsAbout17Km()
     {
@@ -261,7 +240,7 @@ public class MatchingTests
         Assert.InRange(distance, 15, 19);
     }
 
-    // Kontrollerer at avstanden er lik i begge retninger.
+    /// <summary>Kontrollerer at avstanden er lik i begge retninger.</summary>
     [Fact]
     public void Haversine_IsSymmetric()
     {
@@ -276,10 +255,9 @@ public class MatchingTests
 
     #region Matching av ressurser
 
-    /*
-        Kontrollerer at ressurser returneres sortert
-        fra kortest til lengst geografisk avstand.
-    */
+    /// <summary>
+    /// Kontrollerer at ressurser returneres sortert fra kortest til lengst geografisk avstand.
+    /// </summary>
     [Fact]
     public async Task FindNearbyResources_ReturnsNearestFirst()
     {
@@ -309,10 +287,10 @@ public class MatchingTests
         Assert.True(result[0].DistanceKm < result[1].DistanceKm);
     }
 
-    /*
-        Kontrollerer at feil ressurstype, utilgjengelige
-        ressurser og ressurser utenfor radius ekskluderes.
-    */
+    /// <summary>
+    /// Kontrollerer at feil ressurstype, utilgjengelige ressurser og ressurser utenfor radius
+    /// ekskluderes.
+    /// </summary>
     [Fact]
     public async Task FindNearbyResources_IgnoresOtherTypesUnavailableAndFarAway()
     {
@@ -348,10 +326,10 @@ public class MatchingTests
         Assert.Equal("Riktig", result[0].ResourceName);
     }
 
-    /*
-        Kontrollerer at alle tilgjengelige ressurstyper
-        inkluderes når det ikke er valgt et typefilter.
-    */
+    /// <summary>
+    /// Kontrollerer at alle tilgjengelige ressurstyper inkluderes når det ikke er valgt et
+    /// typefilter.
+    /// </summary>
     [Fact]
     public async Task FindNearbyResources_WithoutTypeFilter_ReturnsAllTypes()
     {
@@ -376,10 +354,10 @@ public class MatchingTests
         Assert.Contains(result, resource => resource.ResourceType == ResourceType.Drone);
     }
 
-    /*
-        Kontrollerer at maksgrensen for antall resultater
-        respekteres og at lik avstand gir stabil sortering.
-    */
+    /// <summary>
+    /// Kontrollerer at maksgrensen for antall resultater respekteres og at lik avstand gir stabil
+    /// sortering.
+    /// </summary>
     [Fact]
     public async Task FindNearbyResources_RespectsMaxResults()
     {
@@ -409,10 +387,10 @@ public class MatchingTests
         Assert.Equal(second.Id, result[1].ResourceId);
     }
 
-    /*
-        Kontrollerer at filtreringen bruker nøyaktig avstand
-        og ikke den avrundede visningsavstanden.
-    */
+    /// <summary>
+    /// Kontrollerer at filtreringen bruker nøyaktig avstand og ikke den avrundede
+    /// visningsavstanden.
+    /// </summary>
     [Fact]
     public async Task FindNearbyResources_ExcludesPointJustOutsideRadius()
     {
@@ -450,10 +428,10 @@ public class MatchingTests
         Assert.Equal("Innenfor", result[0].ResourceName);
     }
 
-    /*
-        Kontrollerer at en ressurs som allerede er forespurt
-        for et behov, ikke foreslås på nytt for samme behov.
-    */
+    /// <summary>
+    /// Kontrollerer at en ressurs som allerede er forespurt for et behov, ikke foreslås på nytt for
+    /// samme behov.
+    /// </summary>
     [Fact]
     public async Task FindNearbyResources_ExcludesResourcesAlreadyRequestedForNeed()
     {
@@ -490,14 +468,12 @@ public class MatchingTests
         Assert.Equal("Ledig", result[0].ResourceName);
     }
 
-    /*
-        Kontrollerer at aktive forespørsler blokkerer ny matching,
-        mens avslåtte og kansellerte forespørsler ikke gjør det.
-
-        status: Forespørselens status.
-        shouldBeIncluded:
-        Om ressursen skal kunne matches på nytt.
-    */
+    /// <summary>
+    /// Kontrollerer at aktive forespørsler blokkerer ny matching, mens avslåtte og kansellerte
+    /// forespørsler ikke gjør det.
+    /// </summary>
+    /// <param name="status">Forespørselens status.</param>
+    /// <param name="shouldBeIncluded">Om ressursen skal kunne matches på nytt.</param>
     [Theory]
     [InlineData(AssignmentStatus.Requested, false)]
     [InlineData(AssignmentStatus.Confirmed, false)]
@@ -542,10 +518,9 @@ public class MatchingTests
 
     #region Matching av behov for ressursleverandør
 
-    /*
-        Kontrollerer at en leverandør bare ser åpne behov
-        som samsvarer med egne ressurstyper.
-    */
+    /// <summary>
+    /// Kontrollerer at en leverandør bare ser åpne behov som samsvarer med egne ressurstyper.
+    /// </summary>
     [Fact]
     public async Task FindNeedsForProvider_OnlyReturnsNeedsMatchingOwnResourceTypes()
     {
@@ -572,10 +547,10 @@ public class MatchingTests
         Assert.Equal(ResourceType.Boat, result[0].ResourceType);
     }
 
-    /*
-        Kontrollerer at akutte behov prioriteres foran
-        planlagte behov, selv om de ligger lenger unna.
-    */
+    /// <summary>
+    /// Kontrollerer at akutte behov prioriteres foran planlagte behov, selv om de ligger lenger
+    /// unna.
+    /// </summary>
     [Fact]
     public async Task FindNeedsForProvider_PrioritizesAcuteNeeds()
     {
@@ -605,10 +580,10 @@ public class MatchingTests
         Assert.True(result[0].DistanceKm > result[1].DistanceKm);
     }
 
-    /*
-        Kontrollerer at et behov matches med leverandørens
-        nærmeste tilgjengelige ressurs av riktig type.
-    */
+    /// <summary>
+    /// Kontrollerer at et behov matches med leverandørens nærmeste tilgjengelige ressurs av riktig
+    /// type.
+    /// </summary>
     [Fact]
     public async Task FindNeedsForProvider_UsesClosestMatchingResource()
     {
@@ -639,10 +614,9 @@ public class MatchingTests
         Assert.Equal("Båt i Arendal", result[0].MatchingResourceName);
     }
 
-    /*
-        Kontrollerer at behov utenfor valgt radius
-        ikke returneres til ressursleverandøren.
-    */
+    /// <summary>
+    /// Kontrollerer at behov utenfor valgt radius ikke returneres til ressursleverandøren.
+    /// </summary>
     [Fact]
     public async Task FindNeedsForProvider_ExcludesNeedsOutsideRadius()
     {
@@ -659,10 +633,10 @@ public class MatchingTests
         Assert.Empty(result);
     }
 
-    /*
-        Kontrollerer at behov som vurderes fortsatt
-        kan vises, mens tildelte og løste behov utelates.
-    */
+    /// <summary>
+    /// Kontrollerer at behov som vurderes fortsatt kan vises, mens tildelte og løste behov
+    /// utelates.
+    /// </summary>
     [Fact]
     public async Task FindNeedsForProvider_OnlyIncludesOpenStatuses()
     {
@@ -695,10 +669,9 @@ public class MatchingTests
         Assert.Contains(result, candidate => candidate.NeedId == underReview.Id);
     }
 
-    /*
-        Kontrollerer at en manglende brukeridentifikator
-        ikke gir tilgang til registrerte behov.
-    */
+    /// <summary>
+    /// Kontrollerer at en manglende brukeridentifikator ikke gir tilgang til registrerte behov.
+    /// </summary>
     [Fact]
     public async Task FindNeedsForProvider_EmptyUserId_ReturnsNoResults()
     {
@@ -719,10 +692,9 @@ public class MatchingTests
 
     #region Statusflyt for forespørsler
 
-    /*
-        Kontrollerer at forespørselen opprettes,
-        behovet settes til vurdering og eieren varsles.
-    */
+    /// <summary>
+    /// Kontrollerer at forespørselen opprettes, behovet settes til vurdering og eieren varsles.
+    /// </summary>
     [Fact]
     public async Task Request_SetsNeedUnderReview_AndNotifiesOwner()
     {
@@ -763,10 +735,9 @@ public class MatchingTests
         Assert.Contains("owner@example.com", email.SentTo);
     }
 
-    /*
-        Kontrollerer at samme ressurs ikke kan få
-        to aktive forespørsler for det samme behovet.
-    */
+    /// <summary>
+    /// Kontrollerer at samme ressurs ikke kan få to aktive forespørsler for det samme behovet.
+    /// </summary>
     [Fact]
     public async Task Request_SameResourceTwice_IsRejected()
     {
@@ -787,10 +758,9 @@ public class MatchingTests
         Assert.Single(database.NeedAssignments);
     }
 
-    /*
-        Kontrollerer at aksept av en forespørsel tildeler
-        behovet og markerer ressursen som opptatt.
-    */
+    /// <summary>
+    /// Kontrollerer at aksept av en forespørsel tildeler behovet og markerer ressursen som opptatt.
+    /// </summary>
     [Fact]
     public async Task Respond_Accept_AssignsNeedAndMarksResourceBusy()
     {
@@ -820,10 +790,9 @@ public class MatchingTests
         Assert.Equal(ResourceStatus.Busy, database.Resources.Single().Status);
     }
 
-    /*
-        Kontrollerer at avslag setter behovet tilbake
-        til Ny og lar ressursen være tilgjengelig.
-    */
+    /// <summary>
+    /// Kontrollerer at avslag setter behovet tilbake til Ny og lar ressursen være tilgjengelig.
+    /// </summary>
     [Fact]
     public async Task Respond_Decline_SetsNeedBackToNew()
     {
@@ -851,10 +820,9 @@ public class MatchingTests
         Assert.Equal(ResourceStatus.Available, database.Resources.Single().Status);
     }
 
-    /*
-        Kontrollerer at en annen bruker ikke kan
-        godta forespørselen til ressurseieren.
-    */
+    /// <summary>
+    /// Kontrollerer at en annen bruker ikke kan godta forespørselen til ressurseieren.
+    /// </summary>
     [Fact]
     public async Task Respond_ByOtherUser_IsRejected()
     {
@@ -880,10 +848,10 @@ public class MatchingTests
         Assert.Equal(AssignmentStatus.Requested, database.NeedAssignments.Single().Status);
     }
 
-    /*
-        Kontrollerer at løsning av behovet frigjør
-        bekreftede ressurser og kansellerer åpne forespørsler.
-    */
+    /// <summary>
+    /// Kontrollerer at løsning av behovet frigjør bekreftede ressurser og kansellerer åpne
+    /// forespørsler.
+    /// </summary>
     [Fact]
     public async Task ResolveNeed_FreesConfirmedResource_AndCancelsOpenRequests()
     {

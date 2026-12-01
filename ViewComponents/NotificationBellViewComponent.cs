@@ -14,17 +14,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.ViewComponents;
 
-/*
-    Viser varselklokken i menyen med antall uleste varsler.
-    Brukes fra _TopNavigation og andre headere med
-    @await Component.InvokeAsync("NotificationBell").
-*/
+/// <summary>
+/// Viser varselklokken i menyen med antall uleste varsler. Brukes fra _TopNavigation og andre
+/// headere med @await Component.InvokeAsync("NotificationBell").
+/// </summary>
 public class NotificationBellViewComponent : ViewComponent
 {
-    /*
-        Begrep: en ViewComponent er en liten, selvstendig del av en side med sin egen kode, litt som
-        en mini-controller. Her: klokka i menyen, som vises på alle sider.
-    */
     #region Felt og konstruktør
 
     private readonly ApplicationDbContext _context;
@@ -38,10 +33,9 @@ public class NotificationBellViewComponent : ViewComponent
 
     #region Varselklokke
 
-    // Kjøres hver gang en side med menyen lastes.
+    /// <summary>Kjøres hver gang en side med menyen lastes.</summary>
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        // Bruker-ID fra innloggingscookien. Tom hvis ingen er innlogget.
         string? userId = UserClaimsPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);
 
         int unreadCount = 0;
@@ -59,10 +53,6 @@ public class NotificationBellViewComponent : ViewComponent
                         && !notification.IsRead);
         }
 
-        /*
-            Viser Views/Shared/Components/NotificationBell/Default.cshtml med tallet. På nettsiden:
-            det røde tallet på klokka.
-        */
         return View(unreadCount);
     }
 

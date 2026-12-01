@@ -25,7 +25,9 @@ namespace FirstWebAppInDocker.Tests;
 
 public class ResourceAuthorizationTests
 {
-    // Kontrollerer lagring av adressefeltene, perioden og de opprinnelige koordinatene samlet.
+    /// <summary>
+    /// Kontrollerer lagring av adressefeltene, perioden og de opprinnelige koordinatene samlet.
+    /// </summary>
     [Fact]
     public async Task RegisterResource_SavesAddressAndPeriod_WithOriginalCoordinates()
     {

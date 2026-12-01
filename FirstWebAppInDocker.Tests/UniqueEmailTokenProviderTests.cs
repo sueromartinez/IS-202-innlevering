@@ -68,7 +68,9 @@ public class UniqueEmailTokenProviderTests
         Assert.Matches(new Regex("^[0-9]{6}$"), code);
     }
 
-    // To koder på rad skal aldri være like, så brukeren ikke tror den gamle e-posten er ny.
+    /// <summary>
+    /// To koder på rad skal aldri være like, så brukeren ikke tror den gamle e-posten er ny.
+    /// </summary>
     [Fact]
     public async Task Generate_NewCodeIsAlwaysDifferentFromPrevious()
     {
@@ -87,7 +89,7 @@ public class UniqueEmailTokenProviderTests
         }
     }
 
-    // Kode kan bare sendes til en bekreftet e-postadresse.
+    /// <summary>Kode kan bare sendes til en bekreftet e-postadresse.</summary>
     [Fact]
     public async Task CanGenerate_RequiresConfirmedEmail()
     {
@@ -105,7 +107,7 @@ public class UniqueEmailTokenProviderTests
 
     #region Sjekke kode
 
-    // Riktig kode virker – men bare én gang.
+    /// <summary>Riktig kode virker – men bare én gang.</summary>
     [Fact]
     public async Task Validate_CorrectCode_WorksOnlyOnce()
     {
@@ -118,7 +120,7 @@ public class UniqueEmailTokenProviderTests
         Assert.False(await env.Provider.ValidateAsync(Purpose, code, env.Users, user));
     }
 
-    // Feil kode avvises, men den riktige koden virker fortsatt etterpå.
+    /// <summary>Feil kode avvises, men den riktige koden virker fortsatt etterpå.</summary>
     [Fact]
     public async Task Validate_WrongCode_IsRejected_AndCorrectCodeStillWorks()
     {
@@ -148,7 +150,7 @@ public class UniqueEmailTokenProviderTests
         Assert.False(await env.Provider.ValidateAsync(Purpose, token, env.Users, user));
     }
 
-    // Når en ny kode er sendt, virker ikke den gamle lenger.
+    /// <summary>Når en ny kode er sendt, virker ikke den gamle lenger.</summary>
     [Fact]
     public async Task Validate_OldCodeAfterNewCode_IsRejected()
     {
@@ -162,7 +164,7 @@ public class UniqueEmailTokenProviderTests
         Assert.True(await env.Provider.ValidateAsync(Purpose, newCode, env.Users, user));
     }
 
-    // En kode laget for én bruker virker ikke for en annen.
+    /// <summary>En kode laget for én bruker virker ikke for en annen.</summary>
     [Fact]
     public async Task Validate_CodeForOtherUser_IsRejected()
     {
@@ -175,7 +177,7 @@ public class UniqueEmailTokenProviderTests
         Assert.False(await env.Provider.ValidateAsync(Purpose, code, env.Users, ola));
     }
 
-    // En kode laget til ett formål kan ikke brukes til et annet.
+    /// <summary>En kode laget til ett formål kan ikke brukes til et annet.</summary>
     [Fact]
     public async Task Validate_CodeForOtherPurpose_IsRejected()
     {
@@ -187,7 +189,9 @@ public class UniqueEmailTokenProviderTests
         Assert.False(await env.Provider.ValidateAsync("ResetPassword", code, env.Users, user));
     }
 
-    // Bytter brukeren passord (nytt sikkerhetsstempel), slutter gamle koder å virke.
+    /// <summary>
+    /// Bytter brukeren passord (nytt sikkerhetsstempel), slutter gamle koder å virke.
+    /// </summary>
     [Fact]
     public async Task Validate_AfterSecurityStampChange_IsRejected()
     {

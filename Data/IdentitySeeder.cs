@@ -19,56 +19,46 @@ using Microsoft.Extensions.Hosting;
 
 namespace FirstWebAppInDocker.Data;
 
-/*
-    Oppretter nødvendige Identity-roller og konfigurerte oppstartskontoer.
-    Testbrukere opprettes kun i utviklingsmiljøet.
-*/
+/// <summary>
+/// Oppretter nødvendige Identity-roller og konfigurerte oppstartskontoer. Testbrukere opprettes kun
+/// i utviklingsmiljøet.
+/// </summary>
 public static class IdentitySeeder
 {
     #region Konstanter og felt
 
-    /*
-        Rollenavnene står ett sted som konstanter. Resten av koden bruker IdentitySeeder.AdminRole i
-        stedet for å skrive "Admin", så en skrivefeil gir kompileringsfeil i stedet for en feil som
-        ikke merkes.
-    */
+    /// <summary>
+    /// Rollenavnene står ett sted som konstanter. Resten av koden bruker IdentitySeeder.AdminRole i
+    /// stedet for å skrive "Admin", så en skrivefeil gir kompileringsfeil i stedet for en feil som
+    /// ikke merkes.
+    /// </summary>
     public const string AdminRole = "Admin";
 
-    // Rollen for offentlige aktører.
+    /// <summary>Rollen for offentlige aktører.</summary>
     public const string PublicActorRole = "PublicActor";
 
-    // Rollen for ressursleverandører.
+    /// <summary>Rollen for ressursleverandører.</summary>
     public const string ResourceProviderRole = "ResourceProvider";
 
-    /*
-        E-postadressen til den lokale demobrukeren.
-        Brukes også av AccountController ved demoinnlogging.
-    */
+    /// <summary>
+    /// E-postadressen til den lokale demobrukeren. Brukes også av AccountController ved
+    /// demoinnlogging.
+    /// </summary>
     public const string PublicActorEmail = "offentlig@beredskap.no";
 
     #endregion
 
     #region Oppstart
 
-    /*
-        Oppretter manglende roller, eventuell utviklingsbruker
-        og administrator når administrator er konfigurert.
-
-        services: Applikasjonens tjenesteleverandør.
-        Returnerer: En oppgave som fullføres når oppstartsdata er kontrollert.
-    */
+    /// <summary>
+    /// Oppretter manglende roller, eventuell utviklingsbruker og administrator når administrator er
+    /// konfigurert.
+    /// </summary>
+    /// <param name="services">Applikasjonens tjenesteleverandør.</param>
     public static async Task SeedAsync(IServiceProvider services)
     {
-        /*
-            Begrep: et scope er en «arbeidsøkt» for tjenestene. UserManager og databasen må hentes
-            innenfor et scope, siden dette kjører ved oppstart og ikke i en vanlig forespørsel.
-        */
         using IServiceScope scope = services.CreateScope();
 
-        /*
-            Henter tjenestene vi trenger. GetRequiredService kaster en feil hvis tjenesten ikke er
-            registrert i Program.cs.
-        */
         RoleManager<IdentityRole> roleManager = scope.ServiceProvider
             .GetRequiredService<RoleManager<IdentityRole>>();
 
@@ -124,16 +114,12 @@ public static class IdentitySeeder
 
     #region Roller og brukere
 
-    /*
-        Oppretter de tre faste rollene dersom de mangler.
-        Eksisterende roller endres ikke.
-
-        roleManager: Identity sin rolleadministrator.
-        Returnerer: En oppgave som fullføres når rollene er kontrollert.
-    */
+    /// <summary>
+    /// Oppretter de tre faste rollene dersom de mangler. Eksisterende roller endres ikke.
+    /// </summary>
+    /// <param name="roleManager">Identity sin rolleadministrator.</param>
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
     {
-        // De tre rollene. Lagres i tabellen AspNetRoles.
         string[] roles =
         {
             AdminRole,
@@ -143,7 +129,6 @@ public static class IdentitySeeder
 
         foreach (string roleName in roles)
         {
-            // Finnes rollen fra før (ved omstart), hopper vi over den.
             if (await roleManager.RoleExistsAsync(roleName))
             {
                 continue;
@@ -160,21 +145,18 @@ public static class IdentitySeeder
         }
     }
 
-    /*
-        Oppretter en offentlig demobruker for lokal utvikling.
-        Demoinnloggingen i AccountController trenger ikke passordet.
-
-        userManager: Identity sin brukeradministrator.
-        configuration: Applikasjonens konfigurasjon.
-        logger: Logger for oppstartshendelser.
-        Returnerer: En oppgave som fullføres når demobrukeren er kontrollert.
-    */
+    /// <summary>
+    /// Oppretter en offentlig demobruker for lokal utvikling. Demoinnloggingen i AccountController
+    /// trenger ikke passordet.
+    /// </summary>
+    /// <param name="userManager">Identity sin brukeradministrator.</param>
+    /// <param name="configuration">Applikasjonens konfigurasjon.</param>
+    /// <param name="logger">Logger for oppstartshendelser.</param>
     private static async Task SeedPublicActorAsync(
         UserManager<ApplicationUser> userManager,
         IConfiguration configuration,
         ILogger logger)
     {
-        // Finnes testbrukeren allerede, er det ingenting å gjøre.
         ApplicationUser? publicActor = await userManager.FindByEmailAsync(PublicActorEmail);
 
         if (publicActor is not null)
@@ -251,16 +233,14 @@ public static class IdentitySeeder
             user.Id);
     }
 
-    /*
-        Oppretter en administrator fra konfigurasjon uten standardpassord.
-        Eksisterende administratorers passord endres ikke ved oppstart.
-
-        userManager: Identity sin brukeradministrator.
-        configuration: Applikasjonens konfigurasjon.
-        environment: Gjeldende kjøremiljø.
-        logger: Logger for oppstartshendelser.
-        Returnerer: En oppgave som fullføres når administrator er kontrollert.
-    */
+    /// <summary>
+    /// Oppretter en administrator fra konfigurasjon uten standardpassord. Eksisterende
+    /// administratorers passord endres ikke ved oppstart.
+    /// </summary>
+    /// <param name="userManager">Identity sin brukeradministrator.</param>
+    /// <param name="configuration">Applikasjonens konfigurasjon.</param>
+    /// <param name="environment">Gjeldende kjøremiljø.</param>
+    /// <param name="logger">Logger for oppstartshendelser.</param>
     private static async Task SeedAdminAsync(
         UserManager<ApplicationUser> userManager,
         IConfiguration configuration,
@@ -291,7 +271,6 @@ public static class IdentitySeeder
         string adminEmail = configuredEmail.Trim();
         string adminPassword = configuredPassword;
 
-        // Samme e-postsjekk som [EmailAddress] i skjemaene.
         if (!new EmailAddressAttribute().IsValid(adminEmail))
         {
             throw new InvalidOperationException(
@@ -332,7 +311,6 @@ public static class IdentitySeeder
             return;
         }
 
-        // Lager admin-kontoen.
         ApplicationUser newAdmin = new ApplicationUser
         {
             UserName = adminEmail,
@@ -383,12 +361,9 @@ public static class IdentitySeeder
 
     #region Hjelpemetoder
 
-    /*
-        Samler Identity-feilkoder uten å inkludere passord eller tokener.
-
-        result: Resultatet fra en Identity-operasjon.
-        Returnerer: En kommaseparert liste over feilkoder.
-    */
+    /// <summary>Samler Identity-feilkoder uten å inkludere passord eller tokener.</summary>
+    /// <param name="result">Resultatet fra en Identity-operasjon.</param>
+    /// <returns>En kommaseparert liste over feilkoder.</returns>
     private static string FormatIdentityErrors(IdentityResult result)
     {
         // Bare feilkodene, aldri passord, så de kan stå trygt i loggen.
