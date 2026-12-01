@@ -23,57 +23,35 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace FirstWebAppInDocker.Services.Matching;
 
-/*
-    Svaret fra tjenesten: gikk det bra, og en melding som kan vises rett til brukeren.
-
-    Representerer resultatet fra en tjenesteoperasjon.
-
-    Success:
-    Angir om operasjonen ble gjennomført.
-
-    Message:
-    En melding som kan vises til brukeren.
-*/
+/// <summary>
+/// Svaret fra en tjenesteoperasjon: om det gikk bra, og en melding som kan vises til brukeren.
+/// </summary>
+/// <param name="Success">Angir om operasjonen ble gjennomført.</param>
+/// <param name="Message">En melding som kan vises til brukeren.</param>
 public record ServiceResult(bool Success, string Message);
 
-/*
-    Håndterer forespørsler og tildelinger mellom behov
-    og ressurser i Beredskapsportalen.
-
-    Tjenesten håndterer statusflyten:
-
-    Ny → Vurderes → Tildelt → Løst.
-
-    Ressurser blir opptatt ved bekreftet tildeling
-    og frigjøres når tildelingen avsluttes.
-
-    Ved bekreftelse brukes en atomisk databaseoppdatering
-    og transaksjon for å forhindre dobbelbooking.
-
-    Samtidighetskonflikter håndteres gjennom EF Core
-    sin optimistiske samtidighetskontroll.
-
-    Kontrollerne må fortsatt kontrollere at brukeren
-    har tilgang til å utføre handlingene.
-*/
+/// <summary>
+/// Forespørsler og tildelinger mellom behov og ressurser, med statusflyten
+/// Ny → Vurderes → Tildelt → Løst.
+///
+/// En ressurs blir opptatt når en forespørsel bekreftes, og ledig igjen når tildelingen avsluttes.
+/// Bekreftelsen bruker en atomisk oppdatering og en transaksjon, og Status er concurrency token, så
+/// samme ressurs ikke kan dobbeltbookes. Controllerne må selv sjekke at brukeren har tilgang.
+/// </summary>
 public class AssignmentService
 {
     #region Felt og konstruktør
 
     private readonly ApplicationDbContext _context;
 
-    // Sender varsler (varselklokka, e-post og simulert SMS) når noe skjer med en forespørsel.
+    /// <summary>
+    /// Sender varsler (varselklokka, e-post og simulert SMS) når noe skjer med en forespørsel.
+    /// </summary>
     private readonly NotificationService _notifications;
 
-    /*
-        Oppretter tjenesten med database- og varslingstjenester.
-
-        context:
-        Applikasjonens databasekontekst.
-
-        notifications:
-        Tjenesten som sender varsler til brukerne.
-    */
+    /// <summary>Oppretter tjenesten med database- og varslingstjenester.</summary>
+    /// <param name="context">Applikasjonens databasekontekst.</param>
+    /// <param name="notifications">Tjenesten som sender varsler til brukerne.</param>
     public AssignmentService(ApplicationDbContext context, NotificationService notifications)
     {
         _context = context;
@@ -84,28 +62,18 @@ public class AssignmentService
 
     #region Send forespørsel
 
-    /*
-        Send forespørsel. Alt sjekkes på serveren: behovet finnes og er ikke løst, ressursen
-        finnes, typen passer, den er ledig, den er ikke spurt fra før, og den er ikke booket et
-        annet sted.
-
-        Sender en forespørsel om en tilgjengelig ressurs
-        til et registrert behov.
-
-        needId: Behovets identifikator.
-        resourceId: Ressursens identifikator.
-        requestedByUserId:
-        Identity-ID til brukeren som sender forespørselen.
-
-        message:
-        Valgfri melding til ressursleverandøren.
-
-        suggestedByAssistant:
-        Angir om ressursen ble foreslått av Sami.
-
-        Returnerer:
-        Resultat med informasjon om forespørselen ble opprettet.
-    */
+    /// <summary>
+    /// Send forespørsel. Alt sjekkes på serveren: behovet finnes og er ikke løst, ressursen finnes,
+    /// typen passer, den er ledig, den er ikke spurt fra før, og den er ikke booket et annet sted.
+    ///
+    /// Sender en forespørsel om en tilgjengelig ressurs til et registrert behov.
+    /// </summary>
+    /// <param name="needId">Behovets identifikator.</param>
+    /// <param name="resourceId">Ressursens identifikator.</param>
+    /// <param name="requestedByUserId">Identity-ID til brukeren som sender forespørselen.</param>
+    /// <param name="message">Valgfri melding til ressursleverandøren.</param>
+    /// <param name="suggestedByAssistant">Angir om ressursen ble foreslått av Sami.</param>
+    /// <returns>Resultat med informasjon om forespørselen ble opprettet.</returns>
     public async Task<ServiceResult> RequestAsync(
         int needId,
         int resourceId,
@@ -113,10 +81,7 @@ public class AssignmentService
         string? message,
         bool suggestedByAssistant)
     {
-        /*
-            Hver sjekk under gir en melding som vises rett til brukeren. Begrep: ServiceResult er
-            svaret, med Success (true/false) og Message.
-        */
+        // Hver sjekk under gir en melding som vises rett til brukeren.
         if (string.IsNullOrWhiteSpace(requestedByUserId))
         {
             return new ServiceResult(false, "Du må være logget inn for å sende en forespørsel.");
@@ -139,7 +104,6 @@ public class AssignmentService
             return new ServiceResult(false, "Behovet er allerede løst.");
         }
 
-        // Ressursen det spørres om.
         Resource? resource = await _context.Resources
             .FirstOrDefaultAsync(r => r.Id == resourceId);
 
@@ -148,7 +112,6 @@ public class AssignmentService
             return new ServiceResult(false, "Fant ikke ressursen.");
         }
 
-        // Typen må passe, for eksempel aggregat til aggregat.
         if (resource.ResourceType != need.ResourceType)
         {
             return new ServiceResult(false, "Ressurstypen passer ikke til behovet.");
@@ -159,7 +122,6 @@ public class AssignmentService
             return new ServiceResult(false, "Ressursen er ikke tilgjengelig akkurat nå.");
         }
 
-        // Finnes det allerede en aktiv forespørsel mellom denne ressursen og dette behovet?
         bool alreadyRequested =
             await _context.NeedAssignments.AnyAsync(assignment =>
                 assignment.NeedId == needId
@@ -179,10 +141,6 @@ public class AssignmentService
             return new ServiceResult(false, "Ressursen er allerede tildelt et annet behov.");
         }
 
-        /*
-            Lager forespørselen. Begrep: NeedAssignment er koblingen mellom ett behov og én ressurs,
-            med egen status (Sendt, Bekreftet, Avslått, Avbrutt).
-        */
         _context.NeedAssignments.Add(new NeedAssignment
         {
             NeedId = needId,
@@ -192,7 +150,6 @@ public class AssignmentService
                 ? null
                 : message.Trim(),
             SuggestedByAssistant = suggestedByAssistant,
-            // Starter som Sendt. Den frivillige må svare.
             Status = AssignmentStatus.Requested,
             CreatedAt = DateTime.UtcNow
         });
@@ -203,7 +160,6 @@ public class AssignmentService
             need.Status = NeedStatus.UnderReview;
         }
 
-        // Lagrer forespørselen og den nye statusen på behovet samtidig.
         await _context.SaveChangesAsync();
 
         // Gamle ressurser uten eier-konto kan ikke få varsel i portalen.
@@ -216,7 +172,6 @@ public class AssignmentService
                 "via kontaktinformasjonen.");
         }
 
-        // Telefonnummer til simulert SMS, hvis eieren har oppgitt et.
         string? phone =
             string.IsNullOrWhiteSpace(resource.ContactPhoneNumber)
                 ? null
@@ -232,7 +187,6 @@ public class AssignmentService
             $"Et behov i nærheten trenger «{resource.ResourceName}». " +
             $"Behov: {need.Description}. Gå til Forespørsler " +
             "for å bekrefte om du kan stille.",
-            // Lenken i varselet går til siden «Forespørsler», der den frivillige kan svare.
             "/Request",
             phone);
 
@@ -243,39 +197,27 @@ public class AssignmentService
 
     #region Svar på forespørsel
 
-    /*
-        Den frivillige svarer. Ved «ja» må to ting skje sammen: ressursen blir Opptatt og
-        forespørselen blir Bekreftet. Derfor brukes en transaksjon: enten skjer begge, eller
-        ingen.
-
-        Lar ressursleverandøren bekrefte eller avslå
-        en forespørsel om en ressurs.
-
-        Ved bekreftelse opprettes en databasetransaksjon
-        dersom databasen er relasjonell.
-
-        Ressursen reserveres atomisk ved å endre
-        status fra Available til Busy.
-
-        EF Core kontrollerer samtidig at tildelingsstatusen
-        ikke er endret av en annen operasjon.
-
-        Ved samtidighetskonflikt rulles transaksjonen
-        tilbake, og brukeren får en forståelig melding.
-
-        Varsler sendes først etter fullført lagring.
-
-        assignmentId:
-        Identifikatoren til forespørselen.
-
-        userId:
-        Identity-ID til ressursleverandøren.
-
-        accept:
-        True for bekreftelse, false for avslag.
-
-        Returnerer: Resultatet av svarhandlingen.
-    */
+    /// <summary>
+    /// Den frivillige svarer. Ved «ja» må to ting skje sammen: ressursen blir Opptatt og
+    /// forespørselen blir Bekreftet. Derfor brukes en transaksjon: enten skjer begge, eller ingen.
+    ///
+    /// Lar ressursleverandøren bekrefte eller avslå en forespørsel om en ressurs.
+    ///
+    /// Ved bekreftelse opprettes en databasetransaksjon dersom databasen er relasjonell.
+    ///
+    /// Ressursen reserveres atomisk ved å endre status fra Available til Busy.
+    ///
+    /// EF Core kontrollerer samtidig at tildelingsstatusen ikke er endret av en annen operasjon.
+    ///
+    /// Ved samtidighetskonflikt rulles transaksjonen tilbake, og brukeren får en forståelig
+    /// melding.
+    ///
+    /// Varsler sendes først etter fullført lagring.
+    /// </summary>
+    /// <param name="assignmentId">Identifikatoren til forespørselen.</param>
+    /// <param name="userId">Identity-ID til ressursleverandøren.</param>
+    /// <param name="accept">True for bekreftelse, false for avslag.</param>
+    /// <returns>Resultatet av svarhandlingen.</returns>
     public async Task<ServiceResult> RespondAsync(int assignmentId, string userId, bool accept)
     {
         if (string.IsNullOrWhiteSpace(userId))
@@ -297,7 +239,6 @@ public class AssignmentService
                 ? await _context.Database.BeginTransactionAsync()
                 : null;
 
-        // Henter forespørselen med behov og ressurs i samme spørring (Include).
         NeedAssignment? assignment =
             await _context.NeedAssignments
                 .Include(a => a.Need)
@@ -316,7 +257,6 @@ public class AssignmentService
             return new ServiceResult(false, "Fant ikke forespørselen.");
         }
 
-        // Man kan bare svare én gang.
         if (assignment.Status != AssignmentStatus.Requested)
         {
             return new ServiceResult(false, "Denne forespørselen er allerede besvart.");
@@ -332,7 +272,6 @@ public class AssignmentService
 
         if (accept)
         {
-            // Ressursen må fortsatt være ledig for å kunne si ja.
             if (assignment.Resource.Status != ResourceStatus.Available)
             {
                 return new ServiceResult(false, "Ressursen er ikke lenger tilgjengelig.");
@@ -377,7 +316,6 @@ public class AssignmentService
             assignment.Status = AssignmentStatus.Declined;
         }
 
-        // Tidspunktet for svaret, vist i «Tildelinger».
         assignment.RespondedAt = DateTime.UtcNow;
 
         // Behovets status regnes ut på nytt ut fra forespørslene.
@@ -401,7 +339,6 @@ public class AssignmentService
 
             if (transaction is not null)
             {
-                // Commit: ressurs og forespørsel lagres for godt, samtidig.
                 await transaction.CommitAsync();
             }
         }
@@ -412,7 +349,6 @@ public class AssignmentService
         catch (DbUpdateConcurrencyException)
         {
             /*
-                NYTT:
                 En annen operasjon har endret forespørselen
                 etter at vi leste den.
 
@@ -428,9 +364,6 @@ public class AssignmentService
             /*
                 Fjern utdaterte entiteter fra change tracker.
                 Neste operasjon kan dermed laste ferske data.
-
-                Begrep: change tracker er EF Core sin liste over objekter den følger med på. Clear
-                tømmer den, så neste operasjon leser ferske data fra databasen.
             */
             _context.ChangeTracker.Clear();
 
@@ -471,32 +404,24 @@ public class AssignmentService
 
     #region Avbryt forespørsel
 
-    /*
-        Avbryt. Var forespørselen bekreftet, blir ressursen ledig igjen.
-
-        Avbryter en aktiv forespørsel og frigjør ressursen
-        dersom den ikke er bekreftet for et annet aktivt behov.
-
-        Forespørselen markeres som Cancelled for å beholde
-        historikken.
-
-        En kansellert forespørsel regnes ikke som aktiv
-        og skal ikke blokkere ny matching.
-
-        EF Core kontrollerer at tildelingsstatusen
-        ikke er endret siden forespørselen ble lest.
-
-        Kallende controller må kontrollere at brukeren
-        har rett til å avbryte forespørselen.
-
-        assignmentId:
-        Identifikatoren til forespørselen.
-
-        Returnerer: Resultatet av kanselleringen.
-    */
+    /// <summary>
+    /// Avbryt. Var forespørselen bekreftet, blir ressursen ledig igjen.
+    ///
+    /// Avbryter en aktiv forespørsel og frigjør ressursen dersom den ikke er bekreftet for et annet
+    /// aktivt behov.
+    ///
+    /// Forespørselen markeres som Cancelled for å beholde historikken.
+    ///
+    /// En kansellert forespørsel regnes ikke som aktiv og skal ikke blokkere ny matching.
+    ///
+    /// EF Core kontrollerer at tildelingsstatusen ikke er endret siden forespørselen ble lest.
+    ///
+    /// Kallende controller må kontrollere at brukeren har rett til å avbryte forespørselen.
+    /// </summary>
+    /// <param name="assignmentId">Identifikatoren til forespørselen.</param>
+    /// <returns>Resultatet av kanselleringen.</returns>
     public async Task<ServiceResult> CancelAsync(int assignmentId)
     {
-        // Forespørselen som skal avbrytes, med behov og ressurs.
         NeedAssignment? assignment =
             await _context.NeedAssignments
                 .Include(a => a.Need)
@@ -508,7 +433,6 @@ public class AssignmentService
             return new ServiceResult(false, "Fant ikke forespørselen.");
         }
 
-        // Allerede avslått eller avbrutt: ingenting å avbryte.
         if (assignment.Status is AssignmentStatus.Declined or AssignmentStatus.Cancelled)
         {
             return new ServiceResult(false, "Forespørselen er allerede avsluttet.");
@@ -519,7 +443,6 @@ public class AssignmentService
             return new ServiceResult(false, "Behovet er allerede løst.");
         }
 
-        // Husker om den var bekreftet, før statusen endres.
         bool wasConfirmed = assignment.Status == AssignmentStatus.Confirmed;
 
         assignment.Status = AssignmentStatus.Cancelled;
@@ -541,7 +464,6 @@ public class AssignmentService
             }
         }
 
-        // Behovet kan gå tilbake til «Ny» eller «Vurderes» når forespørselen er borte.
         await UpdateNeedStatusAsync(assignment.Need);
 
         #region Lagre med samtidighetskontroll
@@ -549,7 +471,6 @@ public class AssignmentService
         try
         {
             /*
-                NYTT:
                 Dersom RespondAsync har endret statusen
                 etter at CancelAsync leste den,
                 vil concurrency token føre til
@@ -579,7 +500,6 @@ public class AssignmentService
 
         if (!string.IsNullOrWhiteSpace(assignment.Resource.OwnerUserId))
         {
-            // Eieren av ressursen får beskjed om at den ikke trengs likevel.
             await _notifications.NotifyAsync(
                 assignment.Resource.OwnerUserId,
                 $"Forespørsel avbrutt: {assignment.Resource.ResourceName}",
@@ -596,18 +516,15 @@ public class AssignmentService
 
     #region Løs behov
 
-    /*
-        Behovet er løst: ubesvarte forespørsler avbrytes, bekreftede ressurser blir ledige (hvis
-        de ikke er booket et annet sted), og eierne får et takkevarsel.
-
-        Markerer et behov som løst, kansellerer ubesvarte
-        forespørsler og frigjør bekreftede ressurser.
-
-        needId:
-        Identifikatoren til behovet.
-
-        Returnerer: Resultatet av handlingen.
-    */
+    /// <summary>
+    /// Behovet er løst: ubesvarte forespørsler avbrytes, bekreftede ressurser blir ledige (hvis de
+    /// ikke er booket et annet sted), og eierne får et takkevarsel.
+    ///
+    /// Markerer et behov som løst, kansellerer ubesvarte forespørsler og frigjør bekreftede
+    /// ressurser.
+    /// </summary>
+    /// <param name="needId">Identifikatoren til behovet.</param>
+    /// <returns>Resultatet av handlingen.</returns>
     public async Task<ServiceResult> ResolveNeedAsync(int needId)
     {
         Need? need = await _context.Needs
@@ -623,7 +540,6 @@ public class AssignmentService
             return new ServiceResult(false, "Behovet er allerede løst.");
         }
 
-        // Alle forespørsler på behovet som er sendt eller bekreftet.
         List<NeedAssignment> activeAssignments =
             await _context.NeedAssignments
                 .Include(a => a.Resource)
@@ -634,7 +550,6 @@ public class AssignmentService
                         || a.Status == AssignmentStatus.Confirmed))
                 .ToListAsync();
 
-        // ID-ene til ressursene som var bekreftet til dette behovet.
         int[] confirmedResourceIds = activeAssignments
             .Where(a => a.Status == AssignmentStatus.Confirmed)
             .Select(a => a.ResourceId)
@@ -677,7 +592,6 @@ public class AssignmentService
                 if (assignment.Resource.Status == ResourceStatus.Busy
                     && !bookedElsewhere.Contains(assignment.ResourceId))
                 {
-                    // Ressursen blir ledig igjen og dukker opp i søk.
                     assignment.Resource.Status = ResourceStatus.Available;
                 }
 
@@ -690,7 +604,6 @@ public class AssignmentService
             }
             else
             {
-                // Ubesvarte forespørsler avbrytes, siden behovet er dekket.
                 assignment.Status = AssignmentStatus.Cancelled;
             }
         }
@@ -721,7 +634,6 @@ public class AssignmentService
 
         #endregion
 
-        // Sender takkevarsel til hver eier.
         foreach ((string userId, string resourceName) in ownersToThank)
         {
             await _notifications.NotifyAsync(
@@ -739,32 +651,27 @@ public class AssignmentService
 
     #region Hjelpemetoder
 
-    /*
-        Kjører oppdateringen rett i databasen. Svaret forteller om vi kom først (1 rad endret)
-        eller om noen andre kom før oss (0 rader).
-
-        Forsøker å reservere en ressurs ved atomisk
-        å endre status fra Available til Busy.
-
-        For relasjonelle databaser brukes ExecuteUpdateAsync.
-
-        SQL-operasjonen krever at ressursen fortsatt
-        har status Available.
-
-        Dersom en annen operasjon har reservert ressursen,
-        blir ingen rader oppdatert, og metoden returnerer false.
-
-        For EF Core InMemory brukes en vanlig statusendring.
-
-        Kalleren er ansvarlig for databasetransaksjonen.
-
-        resource:
-        Ressursen som skal reserveres.
-
-        Returnerer:
-        True dersom ressursen ble reservert.
-        False dersom den ikke lenger var tilgjengelig.
-    */
+    /// <summary>
+    /// Kjører oppdateringen rett i databasen. Svaret forteller om vi kom først (1 rad endret) eller
+    /// om noen andre kom før oss (0 rader).
+    ///
+    /// Forsøker å reservere en ressurs ved atomisk å endre status fra Available til Busy.
+    ///
+    /// For relasjonelle databaser brukes ExecuteUpdateAsync.
+    ///
+    /// SQL-operasjonen krever at ressursen fortsatt har status Available.
+    ///
+    /// Dersom en annen operasjon har reservert ressursen, blir ingen rader oppdatert, og metoden
+    /// returnerer false.
+    ///
+    /// For EF Core InMemory brukes en vanlig statusendring.
+    ///
+    /// Kalleren er ansvarlig for databasetransaksjonen.
+    /// </summary>
+    /// <param name="resource">Ressursen som skal reserveres.</param>
+    /// <returns>
+    /// True dersom ressursen ble reservert. False dersom den ikke lenger var tilgjengelig.
+    /// </returns>
     private async Task<bool> TryMarkResourceBusyAsync(Resource resource)
     {
         if (resource.Status != ResourceStatus.Available)
@@ -815,24 +722,18 @@ public class AssignmentService
         return true;
     }
 
-    /*
-        Kontrollerer om en ressurs allerede har en bekreftet
-        tildeling knyttet til et uløst behov.
-
-        resourceId:
-        Ressursens identifikator.
-
-        excludedAssignmentId:
-        En eventuell forespørsel som ikke skal telles med.
-
-        Returnerer:
-        True dersom ressursen har en annen aktiv bekreftelse.
-    */
+    /// <summary>
+    /// Kontrollerer om en ressurs allerede har en bekreftet tildeling knyttet til et uløst behov.
+    /// </summary>
+    /// <param name="resourceId">Ressursens identifikator.</param>
+    /// <param name="excludedAssignmentId">
+    /// En eventuell forespørsel som ikke skal telles med.
+    /// </param>
+    /// <returns>True dersom ressursen har en annen aktiv bekreftelse.</returns>
     private async Task<bool> HasOtherActiveConfirmationAsync(
         int resourceId,
         int? excludedAssignmentId = null)
     {
-        // Bekreftede forespørsler for ressursen, der behovet ikke er løst.
         IQueryable<NeedAssignment> query =
             _context.NeedAssignments
                 .AsNoTracking()
@@ -841,7 +742,6 @@ public class AssignmentService
                     && a.Status == AssignmentStatus.Confirmed
                     && a.Need!.Status != NeedStatus.Resolved);
 
-        // Forespørselen vi holder på med, skal ikke telle med.
         if (excludedAssignmentId.HasValue)
         {
             int excludedId = excludedAssignmentId.Value;
@@ -852,16 +752,10 @@ public class AssignmentService
         return await query.AnyAsync();
     }
 
-    /*
-        Oppdaterer behovets status ut fra aktive forespørsler.
-        Metoden lagrer ikke endringene.
-
-        need:
-        Behovet som skal få oppdatert status.
-
-        Returnerer:
-        En oppgave som fullføres når statusen er beregnet.
-    */
+    /// <summary>
+    /// Oppdaterer behovets status ut fra aktive forespørsler. Metoden lagrer ikke endringene.
+    /// </summary>
+    /// <param name="need">Behovet som skal få oppdatert status.</param>
     private async Task UpdateNeedStatusAsync(Need need)
     {
         if (need.Status == NeedStatus.Resolved)

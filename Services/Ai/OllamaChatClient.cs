@@ -13,17 +13,16 @@ using Microsoft.Extensions.Options;
 
 namespace FirstWebAppInDocker.Services.Ai;
 
-/*
-    Snakker med en lokal språkmodell via Ollama (https://ollama.com).
-    Gratis, ingen API-nøkkel, og ingen data forlater maskinen.
-
-    Bruker Ollamas /api/chat med verktøy (tool calling).
-*/
+/// <summary>
+/// Snakker med en lokal språkmodell via Ollama (https://ollama.com). Gratis, ingen API-nøkkel, og
+/// ingen data forlater maskinen.
+///
+/// Bruker Ollamas /api/chat med verktøy (tool calling).
+/// </summary>
 public class OllamaChatClient : IChatModelClient
 {
     #region Felt og konstruktør
 
-    // Begrep: HttpClient sender forespørsler til andre nettjenester, her til Ollama-containeren.
     private readonly HttpClient _httpClient;
 
     private readonly SamiOptions.OllamaSettings _settings;
@@ -34,7 +33,6 @@ public class OllamaChatClient : IChatModelClient
 
         _httpClient = httpClient;
 
-        // Alle kall går til denne adressen, for eksempel http://ollama:11434/.
         _httpClient.BaseAddress = new Uri(_settings.BaseUrl.TrimEnd('/') + "/");
         _httpClient.Timeout = TimeSpan.FromSeconds(_settings.TimeoutSeconds);
     }
@@ -49,7 +47,6 @@ public class OllamaChatClient : IChatModelClient
         IReadOnlyList<ChatToolDefinition> tools,
         CancellationToken cancellationToken)
     {
-        // Bygger JSON-en Ollama forventer: modell, meldinger og innstillinger.
         JsonObject body = new JsonObject
         {
             ["model"] = _settings.Model,
@@ -70,7 +67,6 @@ public class OllamaChatClient : IChatModelClient
 
         try
         {
-            // Sender forespørselen til Ollama og venter på svaret.
             response = await _httpClient.PostAsJsonAsync("api/chat", body, cancellationToken);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
@@ -92,16 +88,13 @@ public class OllamaChatClient : IChatModelClient
                 $"Ollama svarte med {(int)response.StatusCode}: {error}");
         }
 
-        // Leser JSON-svaret fra Ollama.
         using JsonDocument document =
             await JsonDocument.ParseAsync(
                 await response.Content.ReadAsStreamAsync(cancellationToken),
                 cancellationToken: cancellationToken);
 
-        // Svaret ligger i feltet message.
         JsonElement message = document.RootElement.GetProperty("message");
 
-        // Teksten til brukeren, hvis det finnes noen.
         string? text =
             message.TryGetProperty("content", out JsonElement content)
                 ? content.GetString()
@@ -121,7 +114,6 @@ public class OllamaChatClient : IChatModelClient
                 {
                     // Ollama gir ikke alltid en ID, så vi lager en selv.
                     Id = "call_" + Guid.NewGuid().ToString("N")[..12],
-                    // Navnet på verktøyet modellen vil bruke.
                     Name = function.GetProperty("name").GetString() ?? string.Empty,
                     Arguments = ReadArguments(function)
                 });
@@ -153,7 +145,6 @@ public class OllamaChatClient : IChatModelClient
 
         foreach (ChatMessage message in messages)
         {
-            // Oversetter hver melding til Ollama sitt format, ut fra hvem som skrev den.
             switch (message.Role)
             {
                 case ChatRole.User:
@@ -193,9 +184,7 @@ public class OllamaChatClient : IChatModelClient
                     result.Add(assistant);
                     break;
 
-                // Svaret fra et verktøy vi kjørte i C#.
                 case ChatRole.Tool:
-                    // Hvert verktøy beskrives med navn, beskrivelse og hvilke argumenter det tar.
                     result.Add(new JsonObject
                     {
                         ["role"] = "tool",
@@ -231,19 +220,17 @@ public class OllamaChatClient : IChatModelClient
         return result;
     }
 
-    /*
-        Ollama sender vanligvis argumentene som et objekt,
-        men enkelte modeller sender dem som en JSON-tekst.
-    */
+    /// <summary>
+    /// Ollama sender vanligvis argumentene som et objekt, men enkelte modeller sender dem som en
+    /// JSON-tekst.
+    /// </summary>
     private static JsonElement ReadArguments(JsonElement function)
     {
-        // Ingen argumenter: bruk et tomt JSON-objekt.
         if (!function.TryGetProperty("arguments", out JsonElement arguments))
         {
             return JsonDocument.Parse("{}").RootElement.Clone();
         }
 
-        // Argumentene kom som tekst. Vi prøver å lese teksten som JSON.
         if (arguments.ValueKind == JsonValueKind.String)
         {
             try

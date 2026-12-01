@@ -6,15 +6,13 @@
 
 namespace FirstWebAppInDocker.Models;
 
-// Modell for visning av feilinformasjon.
+/// <summary>Modell for visning av feilinformasjon.</summary>
 public class ErrorViewModel
 {
-    // ID-en til forespørselen som feilet. Vises på feilsiden, så feilen kan finnes i loggen.
+    /// <summary>
+    /// ID-en til forespørselen som feilet. Vises på feilsiden, så feilen kan finnes i loggen.
+    /// </summary>
     public string? RequestId { get; set; }
 
-    /*
-        Begrep: => her betyr en property som regnes ut hver gang den leses. true bare hvis det
-        finnes en ID å vise.
-    */
     public bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
 }

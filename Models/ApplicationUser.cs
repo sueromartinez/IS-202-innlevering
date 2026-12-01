@@ -13,33 +13,25 @@ using Microsoft.AspNetCore.Identity;
 
 namespace FirstWebAppInDocker.Models;
 
-/*
-    Representerer en bruker i Beredskapsportalen.
-
-    ASP.NET Core Identity håndterer blant annet:
-    - unik bruker-ID
-    - e-post
-    - brukernavn
-    - passordhash
-    - tofaktorautentisering
-    - lockout
-    - sikkerhetstokens
-
-    Begrep: arv (: IdentityUser). ApplicationUser får alle feltene Identity har fra før (Id, Email,
-    PasswordHash, PhoneNumber osv.), og vi legger bare til våre egne under. Lagres i tabellen
-    AspNetUsers.
-*/
+/// <summary>
+/// Representerer en bruker i Beredskapsportalen.
+///
+/// ASP.NET Core Identity håndterer blant annet:
+/// - unik bruker-ID
+/// - e-post
+/// - brukernavn
+/// - passordhash
+/// - tofaktorautentisering
+/// - lockout
+/// - sikkerhetstokens
+/// </summary>
 public class ApplicationUser : IdentityUser
 {
-    /*
-        Begrep: { get; set; } er en property, et felt som kan leses og settes. = string.Empty gir
-        tom tekst som startverdi. Navnet vises i menyen og på dashbordet.
-    */
     public string Name { get; set; } = string.Empty;
 
-    /*
-        Tidspunkt brukeren ble opprettet.
-        Lagres i UTC.
-    */
+    /// <summary>
+    /// Tidspunkt brukeren ble opprettet.
+    /// Lagres i UTC.
+    /// </summary>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

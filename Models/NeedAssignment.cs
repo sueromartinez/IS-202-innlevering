@@ -15,66 +15,71 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FirstWebAppInDocker.Models;
 
-/*
-    En kobling mellom et behov og en ressurs.
-
-    Flyten er:
-    1. En offentlig aktør (eventuelt etter forslag fra Sami)
-       sender en forespørsel → Status = Requested.
-    2. Eieren av ressursen får varsel og bekrefter eller avslår.
-    3. Ved bekreftelse blir behovet "Tildelt" og ressursen "Opptatt".
-
-    Sami kan aldri opprette en tildeling selv. Den kan bare
-    foreslå, og et menneske må trykke "Send forespørsel".
-*/
+/// <summary>
+/// En kobling mellom et behov og en ressurs.
+///
+/// Flyten er:
+/// 1. En offentlig aktør (eventuelt etter forslag fra Sami)
+///    sender en forespørsel → Status = Requested.
+/// 2. Eieren av ressursen får varsel og bekrefter eller avslår.
+/// 3. Ved bekreftelse blir behovet "Tildelt" og ressursen "Opptatt".
+///
+/// Sami kan aldri opprette en tildeling selv. Den kan bare foreslå, og et menneske må trykke "Send
+/// forespørsel".
+/// </summary>
 public class NeedAssignment
 {
     public int Id { get; set; }
 
-    // Fremmednøkkel til behovet. EF Core kobler NeedId og Need automatisk fordi navnene passer.
+    /// <summary>
+    /// Fremmednøkkel til behovet. EF Core kobler NeedId og Need automatisk fordi navnene passer.
+    /// </summary>
     public int NeedId { get; set; }
 
-    // Begrep: en navigasjonsproperty. Med Include(a => a.Need) fyller EF Core inn hele behovet.
     public Need? Need { get; set; }
 
-    // Fremmednøkkel til ressursen.
+    /// <summary>Fremmednøkkel til ressursen.</summary>
     public int ResourceId { get; set; }
 
     public Resource? Resource { get; set; }
 
-    /*
-        Sendt → Bekreftet, Avslått eller Avbrutt. Status er også en samtidighetsnøkkel (se
-        ApplicationDbContext), så to personer ikke kan endre den samtidig.
-    */
+    /// <summary>
+    /// Sendt → Bekreftet, Avslått eller Avbrutt. Status er også en samtidighetsnøkkel (se
+    /// ApplicationDbContext), så to personer ikke kan endre den samtidig.
+    /// </summary>
     public AssignmentStatus Status { get; set; }
         = AssignmentStatus.Requested;
 
-    // Hvorfor ressursen passer, vises for den frivillige.
+    /// <summary>Hvorfor ressursen passer, vises for den frivillige.</summary>
     [StringLength(500)]
     public string? Message { get; set; }
 
-    // Identity-ID til den offentlige aktøren som sendte forespørselen.
+    /// <summary>Identity-ID til den offentlige aktøren som sendte forespørselen.</summary>
     [StringLength(255)]
     public string RequestedByUserId { get; set; }
         = string.Empty;
 
-    /*
-        Viser om forespørselen kom fra et forslag fra Sami.
-    */
+    /// <summary>Viser om forespørselen kom fra et forslag fra Sami.</summary>
     public bool SuggestedByAssistant { get; set; }
 
     public DateTime CreatedAt { get; set; }
         = DateTime.UtcNow;
 
-    // Når den frivillige svarte. null til det er svart.
+    /// <summary>Når den frivillige svarte. null til det er svart.</summary>
     public DateTime? RespondedAt { get; set; }
 }
 
-// Statusene en forespørsel kan ha, med norske navn til nettsiden.
+/// <summary>
+/// Statusene en forespørsel kan ha, med norske navn til nettsiden.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum AssignmentStatus
 {
+    /// <summary>Forespørselen er sendt og venter på svar. Standardverdien.</summary>
     [Display(Name = "Venter på svar")]
-    Requested,
+    Requested = 0,
 
     [Display(Name = "Bekreftet")]
     Confirmed,

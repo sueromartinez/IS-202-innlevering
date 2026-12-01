@@ -20,32 +20,22 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FirstWebAppInDocker.Controllers;
 
-/*
-    Bare Admin. Skriver en vanlig bruker /Admin/Users i adressefeltet, sendes hen til «Ingen
-    tilgang».
-
-    Brukeradministrasjon. Kun for Admin.
-
-    Administrator kan:
-    - Se alle brukere.
-    - Opprette offentlige aktører.
-    - Endre roller.
-    - Deaktivere og reaktivere kontoer.
-    - Se ressursene til en valgt bruker.
-    - Slette ressurser uten tildelingshistorikk.
-
-    Brukerkontoer slettes ikke.
-    Historikk over tildelinger skal beholdes.
-*/
+/// <summary>
+/// Brukeradministrasjon for admin: se alle brukere, opprette offentlige aktører, endre roller,
+/// deaktivere og reaktivere kontoer, og se og slette ressursene til en bruker.
+///
+/// Admin sletter aldri kontoer, og ressurser med forespørsler slettes ikke, fordi historikken
+/// skal beholdes. Andre roller som åpner /Admin, sendes til «Ingen tilgang».
+/// </summary>
 [Authorize(Roles = IdentitySeeder.AdminRole)]
 public class AdminController : Controller
 {
     #region Felt og konstruktør
 
-    // Antall rader per side i aktivitetsloggen.
+    /// <summary>Antall rader per side i aktivitetsloggen.</summary>
     private const int AuditPageSize = 50;
 
-    // De eneste rollene admin kan velge. Alt annet avvises.
+    /// <summary>De eneste rollene admin kan velge. Alt annet avvises.</summary>
     private static readonly string[] AllowedRoles =
     {
         IdentitySeeder.ResourceProviderRole,
@@ -73,10 +63,10 @@ public class AdminController : Controller
 
     #region Brukere
 
-    /*
-        GET /Admin/Users – brukerlisten. Deaktiverte brukere er låst ute "for alltid" med
-        Identity sin innebygde låsefunksjon.
-    */
+    /// <summary>
+    /// GET /Admin/Users – brukerlisten. Deaktiverte brukere er låst ute "for alltid" med Identity
+    /// sin innebygde låsefunksjon.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Users()
     {
@@ -84,7 +74,6 @@ public class AdminController : Controller
         string? currentUserId = _userManager.GetUserId(User);
 
         List<ApplicationUser> users =
-            // Alle brukerne, sortert på navn. _userManager.Users er tabellen AspNetUsers.
             await _userManager.Users
                 .AsNoTracking()
                 .OrderBy(user => user.Name)
@@ -93,13 +82,11 @@ public class AdminController : Controller
         // Rollene til alle brukerne hentes i én spørring i stedet for én per bruker (N+1).
         Dictionary<string, List<string>> rolesByUser = await LoadRolesByUserAsync(users);
 
-        // Én rad per bruker i tabellen på siden «Brukere».
         List<AdminUserViewModel> model = new List<AdminUserViewModel>();
 
         foreach (ApplicationUser user in users)
         {
             List<string> roles =
-                // Slår opp rollene til brukeren i tabellen fra LoadRolesByUserAsync.
                 rolesByUser.TryGetValue(user.Id, out List<string>? userRoles)
                     ? userRoles
                     : new List<string>();
@@ -136,7 +123,6 @@ public class AdminController : Controller
                 Role =
                     roles.Count == 0
                         ? "Ingen rolle"
-                        // Viser den viktigste rollen, etter samme regel som resten av portalen.
                         : UserRoles.PrimaryRole(roles),
 
                 IsDeactivated = isDeactivated,
@@ -149,14 +135,13 @@ public class AdminController : Controller
             });
         }
 
-        // Viser Views/Admin/Users.cshtml med tabellen og knappene.
         return View(model);
     }
 
-    /*
-        POST /Admin/ChangeRole
-        Endre rolle. Admin kan ikke endre sin egen rolle, så ingen låser seg selv ute.
-    */
+    /// <summary>
+    /// POST /Admin/ChangeRole
+    /// Endre rolle. Admin kan ikke endre sin egen rolle, så ingen låser seg selv ute.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangeRole(string userId, string role)
@@ -192,29 +177,22 @@ public class AdminController : Controller
 
         await _userManager.AddToRoleAsync(user, role);
 
-        /*
-            Gjør brukerens gamle innlogging ugyldig, så den nye rollen gjelder med en gang.
-
-            Begrep: sikkerhetsstempelet er en verdi som ligger i innloggingscookien. Når det endres,
-            blir gamle cookies ugyldige, og brukeren må logge inn på nytt.
-        */
+        // Gjør brukerens gamle innlogging ugyldig, så den nye rollen gjelder med en gang.
         await _userManager.UpdateSecurityStampAsync(user);
 
         await this.AuditAsync(
             AuditActions.RoleChanged,
             $"{user.Name} ({user.Email}): {string.Join(", ", currentRoles)} → {role}");
 
-        // Grønn melding øverst på «Brukere».
         TempData["AdminSuccess"] = $"Rollen til {user.Name} ble endret.";
 
         return RedirectToAction(nameof(Users));
     }
 
-    /*
-        POST /Admin/Deactivate
-        Deaktiver bruker. Brukeren kastes ut og kommer ikke inn igjen, men dataene
-        beholdes.
-    */
+    /// <summary>
+    /// POST /Admin/Deactivate
+    /// Deaktiver bruker. Brukeren kastes ut og kommer ikke inn igjen, men dataene beholdes.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Deactivate(string userId)
@@ -234,16 +212,10 @@ public class AdminController : Controller
             return NotFound();
         }
 
-        // Slår på låsing for brukeren...
         await _userManager.SetLockoutEnabledAsync(user, true);
 
         // ...og låser til år 9999. Identity nekter innlogging så lenge låsingen varer.
         await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.MaxValue);
-
-        /*
-            Ugyldiggjør eksisterende innlogging
-            ved neste sikkerhetsstempelkontroll.
-        */
 
         // Kaster brukeren ut av innlogginger som allerede er aktive.
         await _userManager.UpdateSecurityStampAsync(user);
@@ -257,7 +229,7 @@ public class AdminController : Controller
         return RedirectToAction(nameof(Users));
     }
 
-    // POST /Admin/Reactivate
+    /// <summary>POST /Admin/Reactivate</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reactivate(string userId)
@@ -272,7 +244,6 @@ public class AdminController : Controller
         // null betyr ingen låsing. Brukeren kan logge inn igjen.
         await _userManager.SetLockoutEndDateAsync(user, null);
 
-        // Nullstiller telleren for feil passord.
         await _userManager.ResetAccessFailedCountAsync(user);
 
         await this.AuditAsync(
@@ -288,10 +259,10 @@ public class AdminController : Controller
 
     #region Ressursene til en bruker
 
-    /*
-        GET /Admin/UserResources
-        Ressursene til én bruker.
-    */
+    /// <summary>
+    /// GET /Admin/UserResources
+    /// Ressursene til én bruker.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> UserResources(string userId)
     {
@@ -307,16 +278,12 @@ public class AdminController : Controller
             return NotFound("Brukeren finnes ikke.");
         }
 
-        // Rollen vises øverst på siden, sammen med navn og kontaktinfo.
         IList<string> roles = await _userManager.GetRolesAsync(user);
 
         string role =
             roles.FirstOrDefault()
             ?? "Ingen rolle";
 
-        // --- Brukerinformasjon til view ---
-
-        // Opplysningene om brukeren sendes til viewet med ViewBag.
         ViewBag.ManagedUserId = user.Id;
 
         ViewBag.ManagedUserName =
@@ -334,11 +301,8 @@ public class AdminController : Controller
 
         if (_context is null)
         {
-            // Begrep: throw kaster en feil. Den fanges av ASP.NET, som viser feilsiden.
             throw new InvalidOperationException("Databasetilkoblingen er ikke tilgjengelig.");
         }
-
-        // --- Hent ressursene ---
 
         string? ownerEmail = user.Email;
 
@@ -352,7 +316,6 @@ public class AdminController : Controller
             bruker-ID skal aldri tas med.
         */
 
-        // Alle ressursene brukeren eier, nyeste først.
         List<Resource> resources =
             await _context.Resources
                 .AsNoTracking()
@@ -375,40 +338,34 @@ public class AdminController : Controller
         return View(resources);
     }
 
-    /*
-        POST /Admin/DeleteUserResource
-        Admin sletter en ressurs, med samme sperrer som for eieren (ikke opptatt, ikke
-        historikk).
-
-        Sletter en ressurs som tilhører den
-        angitte brukeren.
-
-        Sikkerhetskontroller:
-
-        1. Kun Admin har tilgang.
-        2. POST med antiforgery-token.
-        3. Brukeren må eksistere.
-        4. Ressursen må tilhøre brukeren.
-        5. Opptatte ressurser kan ikke slettes.
-        6. Ressurser med tildelingshistorikk
-           kan ikke slettes.
-
-        Dette hindrer at vi mister historikk
-        gjennom cascade delete.
-    */
+    /// <summary>
+    /// POST /Admin/DeleteUserResource
+    /// Admin sletter en ressurs, med samme sperrer som for eieren (ikke opptatt, ikke historikk).
+    ///
+    /// Sletter en ressurs som tilhører den
+    /// angitte brukeren.
+    ///
+    /// Sikkerhetskontroller:
+    ///
+    /// 1. Kun Admin har tilgang.
+    /// 2. POST med antiforgery-token.
+    /// 3. Brukeren må eksistere.
+    /// 4. Ressursen må tilhøre brukeren.
+    /// 5. Opptatte ressurser kan ikke slettes.
+    /// 6. Ressurser med tildelingshistorikk
+    ///    kan ikke slettes.
+    ///
+    /// Dette hindrer at vi mister historikk
+    /// gjennom cascade delete.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteUserResource(string userId, int resourceId)
     {
-        // --- Kontroller inndata ---
-
-        // Ugyldige verdier fra skjemaet gir 400.
         if (string.IsNullOrWhiteSpace(userId) || resourceId <= 0)
         {
             return BadRequest("Ugyldig bruker eller ressurs.");
         }
-
-        // --- Kontroller bruker ---
 
         ApplicationUser? user = await _userManager.FindByIdAsync(userId);
 
@@ -421,8 +378,6 @@ public class AdminController : Controller
         {
             throw new InvalidOperationException("Databasetilkoblingen er ikke tilgjengelig.");
         }
-
-        // --- Finn ressursen og kontroller eierskap ---
 
         // Ressursen må finnes OG tilhøre brukeren admin ser på.
         Resource? resource =
@@ -448,16 +403,8 @@ public class AdminController : Controller
 
         if (resource is null)
         {
-            /*
-                Ikke slett en ressurs som ikke
-                eksisterer eller ikke tilhører
-                den valgte brukeren.
-            */
-
             return NotFound("Ressursen finnes ikke hos denne brukeren.");
         }
-
-        // --- Beskytt opptatte ressurser ---
 
         // Opptatte ressurser kan ikke slettes, heller ikke av admin.
         if (resource.Status == ResourceStatus.Busy)
@@ -467,16 +414,10 @@ public class AdminController : Controller
                 "kan ikke slettes fordi den er opptatt " +
                 "med et behov.";
 
-            /*
-                Tilbake til ressurslisten for samme bruker. new { userId } legger ?userId=... i
-                adressen.
-            */
             return RedirectToAction(
                 nameof(UserResources),
                 new { userId });
         }
-
-        // --- Kontroller tildelingshistorikk ---
 
         /*
             Databaseoppsettet har cascade delete
@@ -515,9 +456,6 @@ public class AdminController : Controller
                 new { userId });
         }
 
-        // --- Slett ressursen ---
-
-        // ID og navn lagres før slettingen, til loggen og meldingen.
         int deletedResourceId = resource.Id;
 
         string deletedResourceName = resource.ResourceName;
@@ -529,10 +467,6 @@ public class AdminController : Controller
             await _context.SaveChangesAsync();
         }
 
-        /*
-            Begrep: DbUpdateException kommer når databasen avviser en endring, for eksempel på grunn
-            av en kobling til en annen tabell.
-        */
         catch (DbUpdateException exception)
         {
             /*
@@ -562,9 +496,6 @@ public class AdminController : Controller
                 new { userId });
         }
 
-        // --- Loggfør handlingen ---
-
-        // Hvilken admin som slettet, til loggen.
         string? adminId = _userManager.GetUserId(User);
 
         _logger?.LogInformation(
@@ -573,8 +504,6 @@ public class AdminController : Controller
             adminId,
             deletedResourceId,
             userId);
-
-        // --- Vis bekreftelse ---
 
         await this.AuditAsync(
             AuditActions.ResourceDeleted,
@@ -593,19 +522,18 @@ public class AdminController : Controller
 
     #region Opprett offentlig aktør
 
-    /*
-        GET /Admin/CreatePublicActor
-        Skjemaet for ny offentlig aktør. Offentlige aktører kan ikke registrere seg selv,
-        så vi vet at de som ser alle ressursene er godkjent av admin.
-    */
+    /// <summary>
+    /// GET /Admin/CreatePublicActor
+    /// Skjemaet for ny offentlig aktør. Offentlige aktører kan ikke registrere seg selv, så vi vet
+    /// at de som ser alle ressursene er godkjent av admin.
+    /// </summary>
     [HttpGet]
     public IActionResult CreatePublicActor()
     {
-        // Tomt skjema med navn, e-post og passord.
         return View(new CreatePublicActorViewModel());
     }
 
-    // POST /Admin/CreatePublicActor
+    /// <summary>POST /Admin/CreatePublicActor</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreatePublicActor(CreatePublicActorViewModel model)
@@ -638,7 +566,6 @@ public class AdminController : Controller
             CreatedAt = DateTime.UtcNow
         };
 
-        // Lagrer brukeren. Passordet lagres som hash.
         IdentityResult result = await _userManager.CreateAsync(user, model.Password);
 
         if (!result.Succeeded)
@@ -651,7 +578,6 @@ public class AdminController : Controller
             return View(model);
         }
 
-        // Gir rollen offentlig aktør.
         await _userManager.AddToRoleAsync(user, IdentitySeeder.PublicActorRole);
 
         await this.AuditAsync(
@@ -667,13 +593,13 @@ public class AdminController : Controller
 
     #region Aktivitetslogg
 
-    /*
-        GET /Admin/AuditLog – aktivitetsloggen med filter og 50 rader per side. Bare den siden
-        som vises, hentes fra databasen.
-    */
+    /// <summary>
+    /// GET /Admin/AuditLog – aktivitetsloggen med filter og 50 rader per side. Bare den siden som
+    /// vises, hentes fra databasen.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> AuditLog(
-        // Ikke «action»: det navnet er reservert for ruten i MVC.
+        /// <summary>Ikke «action»: det navnet er reservert for ruten i MVC.</summary>
         string? handling,
         string? q,
         int days = 7,
@@ -692,19 +618,15 @@ public class AdminController : Controller
         */
         days = days is 1 or 7 or 30 or 365 ? days : 7;
 
-        // Sidenummeret kan ikke være lavere enn 1.
         page = Math.Max(1, page);
 
-        // Starttidspunktet for perioden, for eksempel 7 dager tilbake.
         DateTime since = DateTime.UtcNow.AddDays(-days);
 
-        // Starter spørringen. Filtrene under legges til før den sendes til databasen.
         IQueryable<AuditLogEntry> query =
             _context.AuditLog
                 .AsNoTracking()
                 .Where(entry => entry.Timestamp >= since);
 
-        // Filter på type handling, valgt i nedtrekkslisten (for eksempel «Innlogging»).
         if (!string.IsNullOrWhiteSpace(handling))
         {
             query = query.Where(entry => entry.Action == handling);
@@ -720,14 +642,12 @@ public class AdminController : Controller
                 || entry.Details.Contains(search));
         }
 
-        // Totalt antall treff, til sidenummereringen.
         int total = await query.CountAsync();
 
         List<AuditLogEntry> entries =
             await query
                 .OrderByDescending(entry => entry.Timestamp)
                 .ThenByDescending(entry => entry.Id)
-                // Hopper over radene på sidene før. Side 2 hopper over de første 50.
                 .Skip((page - 1) * AuditPageSize)
                 .Take(AuditPageSize)
                 .ToListAsync();
@@ -745,7 +665,6 @@ public class AdminController : Controller
                 .Select(group => new { group.Key, Count = group.Count() })
                 .ToDictionaryAsync(item => item.Key, item => item.Count);
 
-        // Sender radene, filtrene og tallene til Views/Admin/AuditLog.cshtml.
         return View(new AuditLogViewModel
         {
             Entries = entries,
@@ -763,11 +682,11 @@ public class AdminController : Controller
 
     #region Hjelpemetoder
 
-    /*
-        Henter rollene til brukerne som en oppslagstabell: bruker-ID → rollenavn. Med databasen
-        tilgjengelig skjer det i én spørring (JOIN mellom AspNetUserRoles og AspNetRoles). Uten
-        database (i noen tester) spør vi UserManager for hver bruker.
-    */
+    /// <summary>
+    /// Henter rollene til brukerne som en oppslagstabell: bruker-ID → rollenavn. Med databasen
+    /// tilgjengelig skjer det i én spørring (JOIN mellom AspNetUserRoles og AspNetRoles). Uten
+    /// database (i noen tester) spør vi UserManager for hver bruker.
+    /// </summary>
     private async Task<Dictionary<string, List<string>>> LoadRolesByUserAsync(
         List<ApplicationUser> users)
     {
@@ -786,10 +705,7 @@ public class AdminController : Controller
             return result;
         }
 
-        /*
-            Kobler AspNetUserRoles (bruker-ID, rolle-ID) med AspNetRoles (rolle-ID, rollenavn).
-            Begrep: Join slår sammen to tabeller der verdiene er like, som JOIN i SQL.
-        */
+        // Kobler AspNetUserRoles (bruker-ID, rolle-ID) med AspNetRoles (rolle-ID, rollenavn).
         var userRoles =
             await _context.UserRoles
                 .AsNoTracking()
@@ -800,7 +716,6 @@ public class AdminController : Controller
                     (userRole, role) => new { userRole.UserId, RoleName = role.Name })
                 .ToListAsync();
 
-        // Grupperer per bruker og lager oppslagstabellen bruker-ID → liste med rollenavn.
         return userRoles
             .Where(item => item.RoleName != null)
             .GroupBy(item => item.UserId)

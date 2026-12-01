@@ -15,7 +15,7 @@ namespace FirstWebAppInDocker.Tests;
 
 public class ResourceValidationTests
 {
-    // Tester servervalideringen uten nettleser eller ekte database.
+    /// <summary>Tester servervalideringen uten nettleser eller ekte database.</summary>
     [Theory]
     [InlineData(null, false)]
     [InlineData(5, false)]

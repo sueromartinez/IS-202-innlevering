@@ -8,11 +8,11 @@ using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.ViewModels;
 
-/*
-    Én ressurs i utskrift og eksport.
-    Feltene er flate og ferdig oversatt, slik at CSV og JSON
-    blir lette å lese for andre systemer og i Excel.
-*/
+/// <summary>
+/// Én ressurs i utskrift og eksport.
+/// Feltene er flate og ferdig oversatt, slik at CSV og JSON blir lette å lese for andre systemer og
+/// i Excel.
+/// </summary>
 public class ResourceReportRow
 {
     public int Id { get; init; }
@@ -21,10 +21,10 @@ public class ResourceReportRow
 
     public ResourceType Type { get; init; }
 
-    /*
-        Typen og statusen står både som verdi og som norsk tekst, så eksporten kan leses av både
-        mennesker og andre systemer.
-    */
+    /// <summary>
+    /// Typen og statusen står både som verdi og som norsk tekst, så eksporten kan leses av både
+    /// mennesker og andre systemer.
+    /// </summary>
     public string TypeName { get; init; } = string.Empty;
 
     public int Quantity { get; init; }
@@ -41,7 +41,6 @@ public class ResourceReportRow
 
     public string StatusName { get; init; } = string.Empty;
 
-    // Begrep: DateOnly er bare en dato, uten klokkeslett. null betyr ingen sluttdato.
     public DateOnly? AvailableUntil { get; init; }
 
     public string? OwnerName { get; init; }
@@ -57,7 +56,7 @@ public class ResourceReportRow
     public DateTime RegisteredAt { get; init; }
 }
 
-// Utskriftsvennlig ressursliste per kommune.
+/// <summary>Utskriftsvennlig ressursliste per kommune.</summary>
 public class ResourceReportViewModel
 {
     public string? Municipality { get; init; }
@@ -70,7 +69,7 @@ public class ResourceReportViewModel
 
     public List<ResourceReportGroup> Groups { get; init; } = new();
 
-    // Summen av ressursene i alle kommunene. Vises øverst på utskriften.
+    /// <summary>Summen av ressursene i alle kommunene. Vises øverst på utskriften.</summary>
     public int TotalCount => Groups.Sum(group => group.Resources.Count);
 
     public DateTime GeneratedAt { get; init; }
@@ -83,10 +82,10 @@ public class ResourceReportGroup
     public List<ResourceReportRow> Resources { get; init; } = new();
 }
 
-/*
-    Dekning per ressurstype: hvor mange åpne behov,
-    og hvor mange tilgjengelige ressurser som finnes.
-*/
+/// <summary>
+/// Dekning per ressurstype: hvor mange åpne behov, og hvor mange tilgjengelige ressurser som
+/// finnes.
+/// </summary>
 public class TypeCoverageRow
 {
     public ResourceType Type { get; init; }
@@ -97,17 +96,17 @@ public class TypeCoverageRow
 
     public int AvailableResources { get; init; }
 
-    /*
-        Mangel: det finnes åpne behov, men ingen ledige ressurser av typen. Vises med rødt i
-        rapporten.
-    */
+    /// <summary>
+    /// Mangel: det finnes åpne behov, men ingen ledige ressurser av typen. Vises med rødt i
+    /// rapporten.
+    /// </summary>
     public bool IsGap => OpenNeeds > 0 && AvailableResources == 0;
 
-    // Knapp dekning: noen ledige ressurser, men færre enn behovene.
+    /// <summary>Knapp dekning: noen ledige ressurser, men færre enn behovene.</summary>
     public bool IsTight => OpenNeeds > 0 && AvailableResources > 0 && AvailableResources < OpenNeeds;
 }
 
-// Et åpent behov i situasjonsrapporten.
+/// <summary>Et åpent behov i situasjonsrapporten.</summary>
 public class OpenNeedRow
 {
     public int Id { get; init; }
@@ -124,7 +123,7 @@ public class OpenNeedRow
 
     public bool IsAssigned { get; init; }
 
-    // Fristen er passert. Vises med rød tekst.
+    /// <summary>Fristen er passert. Vises med rød tekst.</summary>
     public bool IsOverdue { get; init; }
 
     public int Quantity { get; init; }
@@ -133,7 +132,7 @@ public class OpenNeedRow
 
     public DateTime CreatedAt { get; init; }
 
-    // Tilgjengelige ressurser av riktig type innen 50 km.
+    /// <summary>Tilgjengelige ressurser av riktig type innen 50 km.</summary>
     public int NearbyResources { get; init; }
 }
 
@@ -146,10 +145,10 @@ public class MunicipalityRow
     public int Total { get; init; }
 }
 
-/*
-    Situasjonsrapporten. Tallene regnes ut direkte fra databasen,
-    så rapporten virker også når språkmodellen er nede.
-*/
+/// <summary>
+/// Situasjonsrapporten. Tallene regnes ut direkte fra databasen, så rapporten virker også når
+/// språkmodellen er nede.
+/// </summary>
 public class SituationReportViewModel
 {
     public DateTime GeneratedAt { get; init; }
@@ -164,7 +163,7 @@ public class SituationReportViewModel
 
     public int ResolvedNeeds { get; init; }
 
-    // Åpne, ikke tildelte behov uten passende ressurs innen 50 km.
+    /// <summary>Åpne, ikke tildelte behov uten passende ressurs innen 50 km.</summary>
     public int UncoveredNeeds { get; init; }
 
     public int AvailableResources { get; init; }
@@ -173,21 +172,21 @@ public class SituationReportViewModel
 
     public int TotalResources { get; init; }
 
-    // Forespørsler som venter på svar fra frivillige.
+    /// <summary>Forespørsler som venter på svar fra frivillige.</summary>
     public int PendingRequests { get; init; }
 
     public int ConfirmedLast24h { get; init; }
 
-    // Tabellen «Dekning per type».
+    /// <summary>Tabellen «Dekning per type».</summary>
     public List<TypeCoverageRow> Coverage { get; init; } = new();
 
-    // Åpne behov sortert: ikke tildelte først, så akutte, så frist, så eldste.
+    /// <summary>Åpne behov sortert: ikke tildelte først, så akutte, så frist, så eldste.</summary>
     public List<OpenNeedRow> PriorityNeeds { get; init; } = new();
 
     public List<OpenNeedRow> Uncovered { get; init; } = new();
 
     public List<MunicipalityRow> Municipalities { get; init; } = new();
 
-    // Kort oppsummering laget uten AI (regelbasert).
+    /// <summary>Kort oppsummering laget uten AI (regelbasert).</summary>
     public List<string> AutomaticSummary { get; set; } = new();
 }

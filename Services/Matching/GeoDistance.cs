@@ -11,32 +11,28 @@
 
 namespace FirstWebAppInDocker.Services.Matching;
 
-/*
-    Avstandsberegning mellom to punkter på jorden.
-
-    Dette gjøres deterministisk i C#, ikke av språkmodellen.
-    Sami får ferdig beregnede avstander og skal bare forklare
-    og rangere dem.
-*/
+/// <summary>
+/// Avstandsberegning mellom to punkter på jorden.
+///
+/// Dette gjøres deterministisk i C#, ikke av språkmodellen. Sami får ferdig beregnede avstander og
+/// skal bare forklare og rangere dem.
+/// </summary>
 public static class GeoDistance
 {
-    /*
-        Jordens radius i kilometer. Formelen under regner ut en vinkel, og radius gjør den om til
-        kilometer.
-    */
+    /// <summary>
+    /// Jordens radius i kilometer. Formelen under regner ut en vinkel, og radius gjør den om til
+    /// kilometer.
+    /// </summary>
     private const double EarthRadiusKm = 6371.0;
 
-    // Haversine-formelen: avstand i luftlinje (km) mellom to koordinater.
+    /// <summary>Haversine-formelen: avstand i luftlinje (km) mellom to koordinater.</summary>
     public static double HaversineKm(
         double latitude1,
         double longitude1,
         double latitude2,
         double longitude2)
     {
-        /*
-            Forskjellen i breddegrad og lengdegrad, gjort om til radianer. Begrep: radianer er en
-            annen måte å måle vinkler på, som Math.Sin og Math.Cos krever.
-        */
+        // Forskjellen i breddegrad og lengdegrad, gjort om til radianer.
         double deltaLatitude = ToRadians(latitude2 - latitude1);
         double deltaLongitude = ToRadians(longitude2 - longitude1);
 
@@ -57,11 +53,10 @@ public static class GeoDistance
         return EarthRadiusKm * c;
     }
 
-    /*
-        Et grovt rektangel rundt et punkt. Brukes til å filtrere i
-        databasen før den nøyaktige Haversine-beregningen, slik at
-        vi slipper å hente alle ressurser i landet.
-    */
+    /// <summary>
+    /// Et grovt rektangel rundt et punkt. Brukes til å filtrere i databasen før den nøyaktige
+    /// Haversine-beregningen, slik at vi slipper å hente alle ressurser i landet.
+    /// </summary>
     public static (double MinLatitude, double MaxLatitude, double MinLongitude, double MaxLongitude)
         BoundingBox(double latitude, double longitude, double radiusKm)
     {
@@ -76,7 +71,6 @@ public static class GeoDistance
         double cosLatitude = Math.Max(Math.Cos(ToRadians(latitude)), 0.01);
         double longitudeDelta = radiusKm / (111.0 * cosLatitude);
 
-        // Returnerer fire tall samtidig (en tuple): minste og største breddegrad og lengdegrad.
         return (
             latitude - latitudeDelta,
             latitude + latitudeDelta,

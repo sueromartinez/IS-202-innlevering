@@ -65,7 +65,7 @@ public class RequestControllerTests
         }
     }
 
-    // Lager den offentlige aktøren som eier behovene, så hen kan få varsler.
+    /// <summary>Lager den offentlige aktøren som eier behovene, så hen kan få varsler.</summary>
     private static async Task<TestEnvironment> CreateEnvironmentAsync()
     {
         var env = new TestEnvironment();
@@ -143,7 +143,9 @@ public class RequestControllerTests
         return assignment;
     }
 
-    // Felles sjekk: «Tilby hjelp» ble stoppet med en rød melding, og ingen fikk varsel.
+    /// <summary>
+    /// Felles sjekk: «Tilby hjelp» ble stoppet med en rød melding, og ingen fikk varsel.
+    /// </summary>
     private static void AssertOfferRejected(TestEnvironment env, IActionResult result, string text)
     {
         var redirect = Assert.IsType<RedirectToActionResult>(result);
@@ -182,10 +184,10 @@ public class RequestControllerTests
 
     #region Mine forespørsler
 
-    /*
-        Den frivillige ser bare forespørsler til sine egne ressurser, ikke avbrutte, og
-        ubesvarte står øverst. Kontaktinfo vises bare for bekreftede forespørsler (personvern).
-    */
+    /// <summary>
+    /// Den frivillige ser bare forespørsler til sine egne ressurser, ikke avbrutte, og ubesvarte
+    /// står øverst. Kontaktinfo vises bare for bekreftede forespørsler (personvern).
+    /// </summary>
     [Fact]
     public async Task Index_ShowsOwnRequests_AndContactOnlyWhenConfirmed()
     {
@@ -243,7 +245,9 @@ public class RequestControllerTests
         Assert.Equal(NeedStatus.Assigned, env.Database.Needs.Single().Status);
     }
 
-    // En frivillig kan ikke svare på en forespørsel til en annen frivillig sin ressurs.
+    /// <summary>
+    /// En frivillig kan ikke svare på en forespørsel til en annen frivillig sin ressurs.
+    /// </summary>
     [Fact]
     public async Task Respond_OtherProvidersRequest_IsRejected()
     {
@@ -278,7 +282,7 @@ public class RequestControllerTests
         AssertOfferRejected(env, result, "Kunne ikke melde interesse");
     }
 
-    // Man kan bare tilby sine egne ressurser.
+    /// <summary>Man kan bare tilby sine egne ressurser.</summary>
     [Fact]
     public async Task OfferHelp_OtherProvidersResource_IsRejected()
     {
@@ -347,7 +351,7 @@ public class RequestControllerTests
         AssertOfferRejected(env, result, "allerede en aktiv forespørsel");
     }
 
-    // Ressursen er bekreftet til et annet behov som ikke er løst.
+    /// <summary>Ressursen er bekreftet til et annet behov som ikke er løst.</summary>
     [Fact]
     public async Task OfferHelp_ResourceBookedElsewhere_IsRejected()
     {
@@ -376,11 +380,10 @@ public class RequestControllerTests
         AssertOfferRejected(env, result, "Kunne ikke varsle");
     }
 
-    /*
-        Alt er i orden: den offentlige aktøren får varsel i portalen og på e-post, og den
-        frivillige får grønn melding. Det lages ingen forespørsel – den sender den offentlige
-        aktøren selv.
-    */
+    /// <summary>
+    /// Alt er i orden: den offentlige aktøren får varsel i portalen og på e-post, og den frivillige
+    /// får grønn melding. Det lages ingen forespørsel – den sender den offentlige aktøren selv.
+    /// </summary>
     [Fact]
     public async Task OfferHelp_Valid_NotifiesNeedOwner()
     {

@@ -19,29 +19,19 @@ using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.Services.Matching;
 
-/*
-    Et søkeresultat: ressursen og avstanden i km.
-
-    Representerer en ressurs som passer et registrert behov,
-    med ferdig beregnet avstand i kilometer.
-
-    Resultatet utelater telefonnummer og e-postadresse.
-    Address beholdes for eksisterende funksjonalitet,
-    men må vurderes før data sendes til en ekstern AI-tjeneste.
-
-    ResourceId: Ressursens identifikator.
-    ResourceType: Ressursens kategori.
-    ResourceName: Navnet på ressursen.
-    Description: Beskrivelse av ressursen.
-    Quantity: Antall tilgjengelige enheter.
-    Capacity: Oppgitt kapasitet.
-    Availability: Oppgitt tilgjengelighet.
-    Address: Ressursens registrerte adresse.
-    DistanceKm: Avstand i kilometer, avrundet til én desimal.
-
-    Begrep: en record er en enkel klasse for data. Alle verdiene settes når den lages og kan ikke
-    endres etterpå.
-*/
+/// <summary>
+/// Et søkeresultat: en ressurs som passer behovet, med avstand i km. Inneholder ikke telefon eller
+/// e-post, så resultatet kan sendes til Sami.
+/// </summary>
+/// <param name="ResourceId">Ressursens identifikator.</param>
+/// <param name="ResourceType">Ressursens kategori.</param>
+/// <param name="ResourceName">Navnet på ressursen.</param>
+/// <param name="Description">Beskrivelse av ressursen.</param>
+/// <param name="Quantity">Antall tilgjengelige enheter.</param>
+/// <param name="Capacity">Oppgitt kapasitet.</param>
+/// <param name="Availability">Oppgitt tilgjengelighet.</param>
+/// <param name="Address">Ressursens registrerte adresse.</param>
+/// <param name="DistanceKm">Avstand i kilometer, avrundet til én desimal.</param>
 public record ResourceCandidate(
     int ResourceId,
     ResourceType ResourceType,
@@ -53,30 +43,23 @@ public record ResourceCandidate(
     string? Address,
     double DistanceKm);
 
-/*
-    Representerer et åpent behov som en ressursleverandør
-    kan bidra til å dekke.
-
-    Kandidaten inneholder beregnet avstand, men ikke
-    behovets eksakte koordinater eller registrerte eier.
-    Beskrivelsen kan likevel inneholde brukerregistrerte
-    opplysninger og skal håndteres deretter.
-
-    NeedId: Behovets identifikator.
-    ResourceType: Ressurstypen som etterspørres.
-    Priority: Behovets prioritet.
-    Status: Behovets gjeldende status.
-    Quantity: Etterspurt antall.
-    Description: Beskrivelsen av behovet.
-    DistanceKm: Avstand til nærmeste passende ressurs.
-    MatchingResourceId:
-    Identifikatoren til ressursleverandørens nærmeste passende ressurs.
-
-    MatchingResourceName:
-    Navnet på ressursleverandørens nærmeste passende ressurs.
-
-    Samme type record, men for et behov sett fra en frivillig.
-*/
+/// <summary>
+/// Et åpent behov sett fra en frivillig, med avstand til den frivilliges nærmeste passende
+/// ressurs. Inneholder ikke behovets eksakte posisjon eller eier.
+/// </summary>
+/// <param name="NeedId">Behovets identifikator.</param>
+/// <param name="ResourceType">Ressurstypen som etterspørres.</param>
+/// <param name="Priority">Behovets prioritet.</param>
+/// <param name="Status">Behovets gjeldende status.</param>
+/// <param name="Quantity">Etterspurt antall.</param>
+/// <param name="Description">Beskrivelsen av behovet.</param>
+/// <param name="DistanceKm">Avstand til nærmeste passende ressurs.</param>
+/// <param name="MatchingResourceId">
+/// Identifikatoren til ressursleverandørens nærmeste passende ressurs.
+/// </param>
+/// <param name="MatchingResourceName">
+/// Navnet på ressursleverandørens nærmeste passende ressurs.
+/// </param>
 public record NeedCandidate(
     int NeedId,
     ResourceType ResourceType,
@@ -88,24 +71,18 @@ public record NeedCandidate(
     int MatchingResourceId,
     string MatchingResourceName);
 
-/*
-    Utfører deterministisk matching mellom registrerte
-    behov og tilgjengelige ressurser.
-
-    Databaseoperasjoner utføres gjennom
-    IResourceMatchingRepository.
-
-    Geografiske avstander beregnes med GeoDistance
-    og Coordinate, uavhengig av AI-assistenten Sami.
-*/
+/// <summary>
+/// Matching mellom behov og ressurser. Databasen gjør et grovt utvalg via
+/// IResourceMatchingRepository, og klassen regner nøyaktig avstand med GeoDistance og sorterer.
+/// Brukes av «Finn ressurser», «Behov jeg kan hjelpe med» og Sami, så alle gir samme svar.
+/// </summary>
 public class ResourceMatchingService
 {
     #region Felt og konstruktør
 
-    /*
-        Standard søkeradius er 50 km. Radiusen holdes mellom 1 og 500 km, og vi viser maks 25
-        treff.
-    */
+    /// <summary>
+    /// Standard søkeradius er 50 km. Radiusen holdes mellom 1 og 500 km, og vi viser maks 25 treff.
+    /// </summary>
     public const double DefaultRadiusKm = 50;
 
     private const double MinRadiusKm = 1;
@@ -114,19 +91,18 @@ public class ResourceMatchingService
 
     private const int MaxResultsLimit = 25;
 
-    // Databasedelen. Den henter grovt utvalgte ressurser, og denne klassen gjør resten.
+    /// <summary>
+    /// Databasedelen. Den henter grovt utvalgte ressurser, og denne klassen gjør resten.
+    /// </summary>
     private readonly IResourceMatchingRepository _repository;
 
-    /*
-        Tjenesten kjenner bare interfacet, ikke EF Core. I testene (MatchingTests.cs) kjøres den
-        mot en database i minnet, uten MariaDB.
-
-        Oppretter matchingservicen med datatilgang gjennom
-        et repository-interface.
-
-        repository:
-        Repositoryet som henter behov og ressurser.
-    */
+    /// <summary>
+    /// Tjenesten kjenner bare interfacet, ikke EF Core. I testene (MatchingTests.cs) kjøres den mot
+    /// en database i minnet, uten MariaDB.
+    ///
+    /// Oppretter matchingservicen med datatilgang gjennom et repository-interface.
+    /// </summary>
+    /// <param name="repository">Repositoryet som henter behov og ressurser.</param>
     public ResourceMatchingService(IResourceMatchingRepository repository)
     {
         _repository = repository;
@@ -136,27 +112,22 @@ public class ResourceMatchingService
 
     #region Ressurser til et behov
 
-    /*
-        Ressurser til ett behov: gitt en plassering og en type, finn nærmeste ledige ressurser.
-
-        Finner tilgjengelige ressurser i nærheten av en
-        geografisk posisjon, sortert etter avstand.
-
-        latitude: Søkepunktets breddegrad.
-        longitude: Søkepunktets lengdegrad.
-        radiusKm: Maksimal søkeavstand i kilometer.
-        types:
-        Ressurskategorier som skal inkluderes.
-        Null eller tom samling betyr alle kategorier.
-
-        maxResults: Maksimalt antall resultater.
-        excludeRequestedForNeedId:
-        Ekskluderer ressurser som allerede er forespurt
-        eller bekreftet for det oppgitte behovet.
-
-        Returnerer:
-        Tilgjengelige ressurskandidater innenfor radius.
-    */
+    /// <summary>
+    /// Ressurser til ett behov: gitt en plassering og en type, finn nærmeste ledige ressurser.
+    ///
+    /// Finner tilgjengelige ressurser i nærheten av en geografisk posisjon, sortert etter avstand.
+    /// </summary>
+    /// <param name="latitude">Søkepunktets breddegrad.</param>
+    /// <param name="longitude">Søkepunktets lengdegrad.</param>
+    /// <param name="radiusKm">Maksimal søkeavstand i kilometer.</param>
+    /// <param name="types">
+    /// Ressurskategorier som skal inkluderes. Null eller tom samling betyr alle kategorier.
+    /// </param>
+    /// <param name="maxResults">Maksimalt antall resultater.</param>
+    /// <param name="excludeRequestedForNeedId">
+    /// Ekskluderer ressurser som allerede er forespurt eller bekreftet for det oppgitte behovet.
+    /// </param>
+    /// <returns>Tilgjengelige ressurskandidater innenfor radius.</returns>
     public async Task<List<ResourceCandidate>> FindNearbyResourcesAsync(
         double latitude,
         double longitude,
@@ -165,13 +136,10 @@ public class ResourceMatchingService
         int maxResults = 10,
         int? excludeRequestedForNeedId = null)
     {
-        // Holder radius mellom 1 og 500 km.
         radiusKm = NormalizeRadius(radiusKm);
 
-        // Mellom 1 og 25 treff.
         maxResults = Math.Clamp(maxResults, 1, MaxResultsLimit);
 
-        // Punktet vi søker fra (behovets plassering).
         Coordinate searchPosition = new(latitude, longitude);
 
         IReadOnlyList<Resource> resources =
@@ -191,7 +159,6 @@ public class ResourceMatchingService
             fordi visningsavstanden rundes ned.
         */
         List<ResourceCandidate> candidates = resources
-            // Regner ut den nøyaktige avstanden til hver ressurs.
             .Select(resource => new
             {
                 Resource = resource,
@@ -209,7 +176,6 @@ public class ResourceMatchingService
             */
             .OrderBy(item => item.DistanceKm)
             .ThenBy(item => item.Resource.Id)
-            // Bare de nærmeste.
             .Take(maxResults)
             // Lager resultatet. Avstanden rundes av til én desimal først nå, for visning.
             .Select(item => new ResourceCandidate(
@@ -224,7 +190,6 @@ public class ResourceMatchingService
                 Math.Round(item.DistanceKm, 1)))
             .ToList();
 
-        // Listen brukes både av «Finn ressurser» (MatchController) og av Sami (SamiTools).
         return candidates;
     }
 
@@ -232,39 +197,29 @@ public class ResourceMatchingService
 
     #region Behov til en frivillig
 
-    /*
-        Motsatt vei, for frivillige: ta mine ledige ressurser, finn åpne behov av samme type, og
-        regn avstanden fra hvert behov til min nærmeste passende ressurs.
-
-        Finner åpne behov som samsvarer med en
-        ressursleverandørs tilgjengelige ressurser.
-
-        Behovet matches mot den nærmeste tilgjengelige
-        ressursen av samme kategori.
-
-        Akutte behov prioriteres foran planlagte behov.
-        Innenfor samme prioritet sorteres etter avstand.
-
-        Returtypen utelater behovets geografiske koordinater.
-
-        userId:
-        Identity-ID til ressursleverandøren.
-
-        radiusKm:
-        Maksimal avstand mellom behov og ressurs.
-
-        maxResults:
-        Maksimalt antall behov som returneres.
-
-        Returnerer:
-        Åpne behov som kan dekkes av leverandørens ressurser.
-    */
+    /// <summary>
+    /// Motsatt vei, for frivillige: ta mine ledige ressurser, finn åpne behov av samme type, og
+    /// regn avstanden fra hvert behov til min nærmeste passende ressurs.
+    ///
+    /// Finner åpne behov som samsvarer med en
+    /// ressursleverandørs tilgjengelige ressurser.
+    ///
+    /// Behovet matches mot den nærmeste tilgjengelige ressursen av samme kategori.
+    ///
+    /// Akutte behov prioriteres foran planlagte behov. Innenfor samme prioritet sorteres etter
+    /// avstand.
+    ///
+    /// Returtypen utelater behovets geografiske koordinater.
+    /// </summary>
+    /// <param name="userId">Identity-ID til ressursleverandøren.</param>
+    /// <param name="radiusKm">Maksimal avstand mellom behov og ressurs.</param>
+    /// <param name="maxResults">Maksimalt antall behov som returneres.</param>
+    /// <returns>Åpne behov som kan dekkes av leverandørens ressurser.</returns>
     public async Task<List<NeedCandidate>> FindNeedsForProviderAsync(
         string userId,
         double radiusKm = DefaultRadiusKm,
         int maxResults = 10)
     {
-        // Uten bruker-ID er det ingenting å søke på.
         if (string.IsNullOrWhiteSpace(userId))
         {
             return new List<NeedCandidate>();
@@ -274,30 +229,22 @@ public class ResourceMatchingService
         maxResults = Math.Clamp(maxResults, 1, MaxResultsLimit);
 
         IReadOnlyList<Resource> ownResources =
-            // Henter alle ledige ressurser den frivillige eier.
             await _repository.GetAvailableResourcesForProviderAsync(userId);
 
-        // Ingen ledige ressurser: ingen behov å vise.
         if (ownResources.Count == 0)
         {
             return new List<NeedCandidate>();
         }
 
-        /*
-            Hvilke typer den frivillige har, for eksempel aggregat og båt. Distinct fjerner
-            duplikater.
-        */
         List<ResourceType> ownTypes = ownResources
             .Select(resource => resource.ResourceType)
             .Distinct()
             .ToList();
 
-        // Åpne behov av de samme typene.
         IReadOnlyList<Need> openNeeds = await _repository.GetOpenNeedsForTypesAsync(ownTypes);
 
         List<NeedCandidate> result = new List<NeedCandidate>();
 
-        // For hvert behov: finn den frivilliges nærmeste ressurs som passer.
         foreach (Need need in openNeeds)
         {
             Coordinate needPosition = need.Position;
@@ -324,7 +271,6 @@ public class ResourceMatchingService
                 continue;
             }
 
-            // Legger behovet til, med avstand og hvilken ressurs som passer best.
             result.Add(new NeedCandidate(
                 need.Id,
                 need.ResourceType,
@@ -350,33 +296,18 @@ public class ResourceMatchingService
 
     #region Hjelpemetoder
 
-    /*
-        Beregner luftlinjeavstanden mellom to posisjoner.
-
-        from: Startposisjon.
-        to: Sluttposisjon.
-        Returnerer: Avstanden i kilometer.
-    */
+    /// <summary>Beregner luftlinjeavstanden mellom to posisjoner.</summary>
+    /// <param name="from">Startposisjon.</param>
+    /// <param name="to">Sluttposisjon.</param>
+    /// <returns>Avstanden i kilometer.</returns>
     private static double CalculateDistanceKm(Coordinate from, Coordinate to)
     {
-        /*
-            GeoDistance beholder sin eksisterende signatur.
-            Coordinate gjør at koordinatpar håndteres samlet
-            i matchinglogikken.
-
-            Selve formelen ligger i GeoDistance.cs.
-        */
         return GeoDistance.HaversineKm(from.Latitude, from.Longitude, to.Latitude, to.Longitude);
     }
 
-    /*
-        Begrens søkeradius til portalens tillatte intervall.
-
-        radiusKm:
-        Ønsket søkeradius i kilometer.
-
-        Returnerer: En gyldig søkeradius.
-    */
+    /// <summary>Begrens søkeradius til portalens tillatte intervall.</summary>
+    /// <param name="radiusKm">Ønsket søkeradius i kilometer.</param>
+    /// <returns>En gyldig søkeradius.</returns>
     private static double NormalizeRadius(double radiusKm)
     {
         if (!double.IsFinite(radiusKm))

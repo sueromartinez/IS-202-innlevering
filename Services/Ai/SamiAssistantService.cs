@@ -17,36 +17,39 @@ using Microsoft.Extensions.Options;
 
 namespace FirstWebAppInDocker.Services.Ai;
 
-// Svaret Sami gir tilbake til chatten.
+/// <summary>Svaret Sami gir tilbake til chatten.</summary>
 public class SamiReply
 {
     public string Text { get; init; } = string.Empty;
 
-    // Forslag til match som Sami fant underveis. Vises som kort i chatten.
+    /// <summary>Forslag til match som Sami fant underveis. Vises som kort i chatten.</summary>
     public List<SamiSuggestion> Suggestions { get; init; } = new();
 
-    // Utkast til ressurser. Vises med knappen «Registrer ressursen».
+    /// <summary>Utkast til ressurser. Vises med knappen «Registrer ressursen».</summary>
     public List<SamiResourceDraft> ResourceDrafts { get; init; } = new();
 }
 
-/*
-    Kjører samtalen med språkmodellen ("tool-loopen"):
-
-      1. Send samtalen + verktøyene til modellen.
-      2. Vil modellen bruke et verktøy? Kjør det i C# og send svaret tilbake.
-      3. Gjenta til modellen gir et ferdig svar (maks MaxToolRounds runder).
-
-    Hvert verktøykall logges, slik at man i etterkant kan se
-    hva Sami har slått opp og foreslått.
-*/
+/// <summary>
+/// Kjører samtalen med språkmodellen ("tool-loopen"):
+///
+///   1. Send samtalen + verktøyene til modellen.
+///   2. Vil modellen bruke et verktøy? Kjør det i C# og send svaret tilbake.
+///   3. Gjenta til modellen gir et ferdig svar (maks MaxToolRounds runder).
+///
+/// Hvert verktøykall logges, slik at man i etterkant kan se hva Sami har slått opp og foreslått.
+/// </summary>
 public class SamiAssistantService
 {
     #region Felt og konstruktør
 
-    // Språkmodellen (Ollama eller Claude). Vi vet ikke hvilken, bare at den har CompleteAsync.
+    /// <summary>
+    /// Språkmodellen (Ollama eller Claude). Vi vet ikke hvilken, bare at den har CompleteAsync.
+    /// </summary>
     private readonly IChatModelClient _chatModel;
 
-    // Verktøyene Sami kan bruke. Hvert verktøy er vanlig C#-kode som spør databasen.
+    /// <summary>
+    /// Verktøyene Sami kan bruke. Hvert verktøy er vanlig C#-kode som spør databasen.
+    /// </summary>
     private readonly SamiTools _tools;
 
     private readonly SamiOptions _options;
@@ -80,7 +83,6 @@ public class SamiAssistantService
         // Bare verktøyene rollen har lov til. En frivillig får aldri admin-verktøy.
         IReadOnlyList<ChatToolDefinition> tools = _tools.GetDefinitions(context.Role);
 
-        // En kopi av samtalen. Verktøysvarene legges til her underveis.
         List<ChatMessage> messages = new List<ChatMessage>(history);
 
         // Samler forslag og utkast som verktøyene lager i løpet av denne runden.
@@ -92,7 +94,6 @@ public class SamiAssistantService
         */
         for (int round = 0; round < _options.MaxToolRounds; round++)
         {
-            // Sender hele samtalen og verktøylisten til modellen, og venter på svar.
             ChatModelResponse response =
                 await _chatModel.CompleteAsync(systemPrompt, messages, tools, cancellationToken);
 
@@ -156,10 +157,6 @@ public class SamiAssistantService
 
                 messages.Add(new ChatMessage
                 {
-                    /*
-                        Verktøysvaret legges inn som en egen melding med rollen Tool, koblet til
-                        kallet med ToolCallId.
-                    */
                     Role = ChatRole.Tool,
                     ToolCallId = call.Id,
                     ToolName = call.Name,

@@ -14,25 +14,26 @@ using Microsoft.Extensions.Options;
 
 namespace FirstWebAppInDocker.Services.Ai;
 
-/*
-    Snakker med Claude via Anthropics Messages API.
-    Aktiveres med "Sami:Provider": "Claude" og en API-nøkkel i
-    miljøvariabelen ANTHROPIC_API_KEY (eller Sami:Claude:ApiKey).
-
-    API-nøkkelen ligger bare på serveren og sendes aldri til nettleseren.
-*/
+/// <summary>
+/// Snakker med Claude via Anthropics Messages API. Aktiveres med "Sami:Provider": "Claude" og en
+/// API-nøkkel i miljøvariabelen ANTHROPIC_API_KEY (eller Sami:Claude:ApiKey).
+///
+/// API-nøkkelen ligger bare på serveren og sendes aldri til nettleseren.
+/// </summary>
 public class ClaudeChatClient : IChatModelClient
 {
     #region Felt og konstruktør
 
-    // Versjonen av Anthropics API vi bruker. Den sendes med i hver forespørsel.
+    /// <summary>
+    /// Versjonen av Anthropics API vi bruker. Den sendes med i hver forespørsel.
+    /// </summary>
     private const string ApiVersion = "2023-06-01";
 
     private readonly HttpClient _httpClient;
 
     private readonly SamiOptions.ClaudeSettings _settings;
 
-    // API-nøkkelen. Den leses fra miljøvariabelen og står aldri i koden.
+    /// <summary>API-nøkkelen. Den leses fra miljøvariabelen og står aldri i koden.</summary>
     private readonly string? _apiKey;
 
     public ClaudeChatClient(
@@ -50,7 +51,6 @@ public class ClaudeChatClient : IChatModelClient
 
         _httpClient = httpClient;
 
-        // Alle kall går til Anthropics servere.
         _httpClient.BaseAddress = new Uri("https://api.anthropic.com/");
         _httpClient.Timeout = TimeSpan.FromSeconds(_settings.TimeoutSeconds);
     }
@@ -96,7 +96,6 @@ public class ClaudeChatClient : IChatModelClient
             Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json")
         };
 
-        // API-nøkkelen sendes i en header.
         request.Headers.Add("x-api-key", _apiKey);
         request.Headers.Add("anthropic-version", ApiVersion);
 
@@ -104,7 +103,6 @@ public class ClaudeChatClient : IChatModelClient
 
         try
         {
-            // Sender til Claude og venter på svar.
             response = await _httpClient.SendAsync(request, cancellationToken);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
@@ -134,7 +132,6 @@ public class ClaudeChatClient : IChatModelClient
         {
             string? type = block.GetProperty("type").GetString();
 
-            // Tekstblokker settes sammen til ett svar.
             if (type == "text")
             {
                 text.Append(block.GetProperty("text").GetString());
@@ -153,7 +150,6 @@ public class ClaudeChatClient : IChatModelClient
 
         return new ChatModelResponse
         {
-            // Oversetter til vår felles svartype.
             Text = text.Length > 0 ? text.ToString() : null,
             ToolCalls = toolCalls
         };
@@ -163,10 +159,10 @@ public class ClaudeChatClient : IChatModelClient
 
     #region Hjelpemetoder
 
-    /*
-        Claude krever at verktøysvar sendes som "tool_result"-blokker
-        i en brukermelding, rett etter meldingen med "tool_use".
-    */
+    /// <summary>
+    /// Claude krever at verktøysvar sendes som "tool_result"-blokker i en brukermelding, rett etter
+    /// meldingen med "tool_use".
+    /// </summary>
     private static JsonArray BuildMessages(IReadOnlyList<ChatMessage> messages)
     {
         JsonArray result = new JsonArray();
@@ -178,7 +174,6 @@ public class ClaudeChatClient : IChatModelClient
         {
             if (message.Role == ChatRole.Tool)
             {
-                // ??= betyr: lag listen hvis den ikke finnes ennå.
                 pendingToolResults ??= new JsonArray();
 
                 pendingToolResults.Add(new JsonObject
@@ -198,7 +193,6 @@ public class ClaudeChatClient : IChatModelClient
                 pendingToolResults = null;
             }
 
-            // Vanlig melding fra brukeren.
             if (message.Role == ChatRole.User)
             {
                 result.Add(new JsonObject
@@ -209,7 +203,6 @@ public class ClaudeChatClient : IChatModelClient
             }
             else
             {
-                // Melding fra modellen: tekst og eventuelle verktøykall, som blokker.
                 JsonArray content = new JsonArray();
 
                 if (!string.IsNullOrWhiteSpace(message.Text))

@@ -27,10 +27,10 @@ using Xunit;
 
 namespace FirstWebAppInDocker.Tests;
 
-/*
-    Tester for dekning, visningshjelpere, rapporter/eksport,
-    audit-logg og at frivillige kan endre og slette egne ressurser.
-*/
+/// <summary>
+/// Tester for dekning, visningshjelpere, rapporter/eksport, audit-logg og at frivillige kan endre
+/// og slette egne ressurser.
+/// </summary>
 public class ReportAndCoverageTests
 {
     private static readonly DateTime Now = new(2026, 11, 14, 12, 0, 0, DateTimeKind.Utc);

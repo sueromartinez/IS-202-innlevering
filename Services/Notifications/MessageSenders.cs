@@ -11,18 +11,18 @@ using System.Net.Mail;
 
 namespace FirstWebAppInDocker.Services.Notifications;
 
-/*
-    Innstillinger for e-post. Leses fra seksjonen "Smtp"
-    i appsettings.json eller miljøvariabler (Smtp__Host osv.).
-
-    I docker-compose peker dette på Mailpit, en lokal test-e-postserver
-    som fanger alle e-poster og viser dem på http://localhost:8025.
-*/
+/// <summary>
+/// Innstillinger for e-post. Leses fra seksjonen "Smtp" i appsettings.json eller miljøvariabler
+/// (Smtp__Host osv.).
+///
+/// I docker-compose peker dette på Mailpit, en lokal test-e-postserver som fanger alle e-poster og
+/// viser dem på http://localhost:8025.
+/// </summary>
 public class SmtpOptions
 {
     public string? Host { get; set; }
 
-    // 1025 er porten Mailpit tar imot e-post på.
+    /// <summary>1025 er porten Mailpit tar imot e-post på.</summary>
     public int Port { get; set; } = 1025;
 
     public bool EnableSsl { get; set; }
@@ -30,25 +30,25 @@ public class SmtpOptions
     public string From { get; set; } = "beredskapsportal@localhost";
 }
 
-/*
-    Kontrakt for å sende e-post. NotificationService bruker bare dette interfacet, så testene kan
-    bytte inn en falsk versjon.
-*/
+/// <summary>
+/// Kontrakt for å sende e-post. NotificationService bruker bare dette interfacet, så testene kan
+/// bytte inn en falsk versjon.
+/// </summary>
 public interface IPortalEmailSender
 {
     Task SendAsync(string toEmail, string subject, string body);
 }
 
-// Kontrakt for SMS. I dag finnes bare en simulert versjon.
+/// <summary>Kontrakt for SMS. I dag finnes bare en simulert versjon.</summary>
 public interface ISmsSender
 {
     Task SendAsync(string phoneNumber, string message);
 }
 
-/*
-    Sender e-post via SMTP. Hvis ingen SMTP-server er satt opp,
-    logges e-posten i stedet, slik at appen fortsatt fungerer.
-*/
+/// <summary>
+/// Sender e-post via SMTP. Hvis ingen SMTP-server er satt opp, logges e-posten i stedet, slik at
+/// appen fortsatt fungerer.
+/// </summary>
 public class SmtpEmailSender : IPortalEmailSender
 {
     #region Felt og konstruktør
@@ -61,10 +61,6 @@ public class SmtpEmailSender : IPortalEmailSender
         Microsoft.Extensions.Options.IOptions<SmtpOptions> options,
         ILogger<SmtpEmailSender> logger)
     {
-        /*
-            Begrep: Options-mønsteret. ASP.NET leser seksjonen Smtp fra innstillingene og fyller ut
-            et SmtpOptions-objekt automatisk (registrert i Program.cs).
-        */
         _options = options.Value;
         _logger = logger;
     }
@@ -86,7 +82,6 @@ public class SmtpEmailSender : IPortalEmailSender
             return;
         }
 
-        // Avsender, mottaker, emne og tekst.
         using MailMessage message = new MailMessage(_options.From, toEmail, subject, body);
 
         using SmtpClient client = new SmtpClient(_options.Host, _options.Port)
@@ -94,18 +89,16 @@ public class SmtpEmailSender : IPortalEmailSender
             EnableSsl = _options.EnableSsl
         };
 
-        // Sender e-posten til Mailpit (lokalt) eller en ekte e-postserver.
         await client.SendMailAsync(message);
     }
 
     #endregion
 }
 
-/*
-    Simulert SMS. Ekte SMS krever en betalt leverandør
-    (f.eks. Twilio eller Sveve). Bytt ut denne klassen med en
-    som kaller leverandørens API når det blir aktuelt.
-*/
+/// <summary>
+/// Simulert SMS. Ekte SMS krever en betalt leverandør (f.eks. Twilio eller Sveve). Bytt ut denne
+/// klassen med en som kaller leverandørens API når det blir aktuelt.
+/// </summary>
 public class SimulatedSmsSender : ISmsSender
 {
     #region Felt og konstruktør
@@ -126,10 +119,6 @@ public class SimulatedSmsSender : ISmsSender
         // SMS-en skrives bare i loggen. Se den med docker compose logs -f app.
         _logger.LogInformation("[Simulert SMS] til {Phone}: {Message}", phoneNumber, message);
 
-        /*
-            Task.CompletedTask betyr «ferdig med en gang». Metoden må returnere en Task fordi
-            interfacet krever det.
-        */
         return Task.CompletedTask;
     }
 

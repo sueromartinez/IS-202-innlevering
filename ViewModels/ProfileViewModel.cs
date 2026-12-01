@@ -9,19 +9,14 @@ using System.Text.RegularExpressions;
 
 namespace FirstWebAppInDocker.ViewModels;
 
-/*
-    Representerer informasjonen som
-    vises og redigeres på profilsiden.
-
-    Validerer navn, e-post og telefonnummer.
-*/
+/// <summary>
+/// Representerer informasjonen som
+/// vises og redigeres på profilsiden.
+///
+/// Validerer navn, e-post og telefonnummer.
+/// </summary>
 public class ProfileViewModel : IValidatableObject
 {
-    /*
-        Begrep: IValidatableObject lar oss skrive egne regler i metoden Validate nederst. ASP.NET
-        kjører den automatisk sammen med attributtene.
-    */
-    // --- Navn ---
 
     [Required(ErrorMessage = "Navn er påkrevd")]
     [StringLength(100, ErrorMessage = "Navnet kan maks være 100 tegn")]
@@ -49,7 +44,7 @@ public class ProfileViewModel : IValidatableObject
 
     // --- Visningsdata ---
 
-    // Disse feltene vises bare på siden. De sendes ikke inn med skjemaet.
+    /// <summary>Disse feltene vises bare på siden. De sendes ikke inn med skjemaet.</summary>
     public DateTime CreatedAt { get; set; }
 
     public bool TwoFactorEnabled { get; set; }
@@ -58,24 +53,17 @@ public class ProfileViewModel : IValidatableObject
 
     // --- Validering av telefonnummer ---
 
-    // Egne regler for telefonnummeret, som er for kompliserte for attributter.
+    /// <summary>Egne regler for telefonnummeret, som er for kompliserte for attributter.</summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (PhoneCountryCode != "+47" && PhoneCountryCode != "+45" && PhoneCountryCode != "+46")
         {
-            /*
-                Begrep: yield return gir én feil om gangen tilbake. Feilen vises ved feltet som står
-                i listen (nameof(PhoneCountryCode)).
-            */
             yield return new ValidationResult(
                 "Velg en gyldig landskode.",
                 new[] { nameof(PhoneCountryCode) });
 
-            // yield break avslutter metoden. Ingen flere sjekker trengs.
             yield break;
         }
-
-        // Telefonnummer er valgfritt.
 
         if (string.IsNullOrWhiteSpace(PhoneNumber))
         {
@@ -92,11 +80,6 @@ public class ProfileViewModel : IValidatableObject
 
             yield break;
         }
-
-        /*
-            Fjern mellomrom og bindestreker
-            før vi kontrollerer lengden.
-        */
 
         string normalizedPhoneNumber = Regex.Replace(PhoneNumber, @"[\s-]", "");
 

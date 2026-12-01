@@ -13,29 +13,29 @@ using FirstWebAppInDocker.Models;
 
 namespace FirstWebAppInDocker.ViewModels;
 
-/*
-    ViewModel for registrering av en ressurs.
-
-    Inneholder kun data som brukeren selv
-    skal kunne sende inn fra registreringsskjemaet.
-
-    Eierskap som OwnerUserId og OwnerEmail
-    settes på serversiden i ResourceController.
-*/
+/// <summary>
+/// ViewModel for registrering av en ressurs.
+///
+/// Inneholder kun data som brukeren selv
+/// skal kunne sende inn fra registreringsskjemaet.
+///
+/// Eierskap som OwnerUserId og OwnerEmail
+/// settes på serversiden i ResourceController.
+/// </summary>
 public class RegisterResourceViewModel
     : IValidatableObject
 {
     // --- Ressursinformasjon ---
 
-    /*
-        ? gjør at «Velg type» gir feilmeldingen fra [Required] i stedet for å bli første verdi i
-        listen.
-    */
+    /// <summary>
+    /// ? gjør at «Velg type» gir feilmeldingen fra [Required] i stedet for å bli første verdi i
+    /// listen.
+    /// </summary>
     [Required(ErrorMessage = "Velg type ressurs.")]
     [Display(Name = "Ressurstype")]
     public ResourceType? ResourceType { get; set; }
 
-    // Navnet må ha 3–100 tegn, så det blir forståelig i lister og på kartet.
+    /// <summary>Navnet må ha 3–100 tegn, så det blir forståelig i lister og på kartet.</summary>
     [Required(ErrorMessage = "Navn på ressursen er påkrevd.")]
     [StringLength(100, MinimumLength = 3,
         ErrorMessage = "Ressursnavnet må være mellom 3 og 100 tegn.")]
@@ -43,7 +43,9 @@ public class RegisterResourceViewModel
     public string ResourceName { get; set; }
         = string.Empty;
 
-    // Beskrivelsen må ha 10–500 tegn, så den offentlige aktøren forstår hva ressursen er.
+    /// <summary>
+    /// Beskrivelsen må ha 10–500 tegn, så den offentlige aktøren forstår hva ressursen er.
+    /// </summary>
     [Required(ErrorMessage = "Beskrivelse er påkrevd.")]
     [StringLength(500, MinimumLength = 10,
         ErrorMessage = "Beskrivelsen må være mellom 10 og 500 tegn.")]
@@ -51,7 +53,7 @@ public class RegisterResourceViewModel
     public string Description { get; set; }
         = string.Empty;
 
-    // [Range] holder antallet mellom 1 og 100 000.
+    /// <summary>[Range] holder antallet mellom 1 og 100 000.</summary>
     [Range(1, 100000, ErrorMessage = "Antall må være minst 1.")]
     [Display(Name = "Antall")]
     public int Quantity { get; set; }
@@ -65,7 +67,9 @@ public class RegisterResourceViewModel
     [Display(Name = "Tilgjengelighet")]
     public string? Availability { get; set; }
 
-    // Perioden må være ett av de eksisterende valgene og valideres også på serveren.
+    /// <summary>
+    /// Perioden må være ett av de eksisterende valgene og valideres også på serveren.
+    /// </summary>
     [Required(ErrorMessage = "Velg hvor lenge ressursen skal være tilgjengelig.")]
     [Display(Name = "Hvor lenge skal ressursen være tilgjengelig?")]
     public int? AvailabilityMonths { get; set; }
@@ -76,7 +80,7 @@ public class RegisterResourceViewModel
     [Display(Name = "Adresse / område")]
     public string? Address { get; set; }
 
-    // Tre skjemafelt samles i det eksisterende adressefeltet ved lagring.
+    /// <summary>Tre skjemafelt samles i det eksisterende adressefeltet ved lagring.</summary>
     [StringLength(200)]
     [Display(Name = "Adresse")]
     public string? StreetAddress { get; set; }
@@ -89,16 +93,15 @@ public class RegisterResourceViewModel
     [Display(Name = "Kommune")]
     public string? Municipality { get; set; }
 
-    /*
-        Setter sammen gate, postnummer og kommune til én tekst, for eksempel «Storgata 1, 4876
-        Grimstad – Grimstad kommune». ResourceController lagrer den i Address.
-    */
+    /// <summary>
+    /// Setter sammen gate, postnummer og kommune til én tekst, for eksempel «Storgata 1, 4876
+    /// Grimstad – Grimstad kommune». ResourceController lagrer den i Address.
+    /// </summary>
     public string? CombinedAddress()
     {
         // Ingen av de tre feltene er brukt: bruk det gamle adressefeltet.
         if (StreetAddress is null && PostalLocation is null && Municipality is null) return Address?.Trim();
 
-        // Gate og postnummer med komma mellom. Tomme deler hoppes over.
         var streetAndPost = string.Join(", ", new[] { StreetAddress?.Trim(), PostalLocation?.Trim() }
             .Where(value => !string.IsNullOrWhiteSpace(value)));
         return string.Join(" – ", new[] { streetAndPost,
@@ -106,15 +109,15 @@ public class RegisterResourceViewModel
             .Where(value => !string.IsNullOrWhiteSpace(value)));
     }
 
-    /*
-        Breddegrad valgt i Leaflet-kartet.
-
-        Skjult felt som JavaScript fyller når brukeren klikker i kartet eller velger en adresse.
-    */
+    /// <summary>
+    /// Breddegrad valgt i Leaflet-kartet.
+    ///
+    /// Skjult felt som JavaScript fyller når brukeren klikker i kartet eller velger en adresse.
+    /// </summary>
     [Range(-90, 90, ErrorMessage = "Breddegrad må være mellom -90 og 90.")]
     public double Latitude { get; set; }
 
-    // Lengdegrad valgt i Leaflet-kartet.
+    /// <summary>Lengdegrad valgt i Leaflet-kartet.</summary>
     [Range(-180, 180, ErrorMessage = "Lengdegrad må være mellom -180 og 180.")]
     public double Longitude { get; set; }
 
@@ -137,10 +140,9 @@ public class RegisterResourceViewModel
 
     // --- Custom validation ---
 
-    /*
-        Utfører validering som avhenger av flere felt,
-        blant annet kartplassering og telefonnummer.
-    */
+    /// <summary>
+    /// Utfører validering som avhenger av flere felt, blant annet kartplassering og telefonnummer.
+    /// </summary>
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         /*
@@ -173,10 +175,8 @@ public class RegisterResourceViewModel
         {
             yield return new ValidationResult("Samlet adresse kan maksimalt være 200 tegn.", new[] { nameof(StreetAddress) });
         }
-        // --- Kartposisjon ---
 
         if (
-            // IsFinite er false for «ikke et tall» og uendelig. || betyr «eller»: én feil er nok.
             !double.IsFinite(Latitude)
             ||
             !double.IsFinite(Longitude)
@@ -216,8 +216,6 @@ public class RegisterResourceViewModel
                     nameof(Longitude)
                 });
         }
-
-        // --- Telefonnummer ---
 
         if (string.IsNullOrWhiteSpace(ContactPhoneNumber))
         {
@@ -271,7 +269,6 @@ public class RegisterResourceViewModel
 
                 break;
 
-            // Alle andre landkoder er ugyldige.
             default:
 
                 yield return new ValidationResult(

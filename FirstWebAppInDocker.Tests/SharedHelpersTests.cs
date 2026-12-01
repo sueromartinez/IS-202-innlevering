@@ -19,7 +19,9 @@ public class SharedHelpersTests
 {
     #region Hovedrolle
 
-    // Fast prioritet: administrator, så offentlig aktør, ellers ressursleverandør.
+    /// <summary>
+    /// Fast prioritet: administrator, så offentlig aktør, ellers ressursleverandør.
+    /// </summary>
     [Theory]
     [InlineData(new[] { IdentitySeeder.AdminRole }, IdentitySeeder.AdminRole)]
     [InlineData(
@@ -35,7 +37,7 @@ public class SharedHelpersTests
         Assert.Equal(expected, UserRoles.PrimaryRole(roles));
     }
 
-    // Samme regel når rollene leses fra innloggings-cookien (ClaimsPrincipal).
+    /// <summary>Samme regel når rollene leses fra innloggings-cookien (ClaimsPrincipal).</summary>
     [Theory]
     [InlineData(IdentitySeeder.AdminRole, IdentitySeeder.AdminRole)]
     [InlineData(IdentitySeeder.PublicActorRole, IdentitySeeder.PublicActorRole)]
@@ -94,7 +96,9 @@ public class SharedHelpersTests
         Assert.Equal(expectedNumber, number);
     }
 
-    // Etter innlogging står navn, rolle, e-post og telefon i Session, og gamle verdier er borte.
+    /// <summary>
+    /// Etter innlogging står navn, rolle, e-post og telefon i Session, og gamle verdier er borte.
+    /// </summary>
     [Fact]
     public void Fill_StoresUserValues_AndClearsTemporaryValues()
     {
@@ -119,7 +123,7 @@ public class SharedHelpersTests
         Assert.Null(session.GetString(SessionKeys.PendingTwoFactorRememberMe));
     }
 
-    // Uten navn brukes e-posten, og uten telefon lagres ikke noe nummer.
+    /// <summary>Uten navn brukes e-posten, og uten telefon lagres ikke noe nummer.</summary>
     [Fact]
     public void Fill_WithoutNameAndPhone_UsesEmailAndNoPhone()
     {
@@ -141,7 +145,9 @@ public class SharedHelpersTests
 
     #region Engangskoder i lenker
 
-    // Koden tåler å gå gjennom en lenke og kommer helt lik tilbake, også med + / og =.
+    /// <summary>
+    /// Koden tåler å gå gjennom en lenke og kommer helt lik tilbake, også med + / og =.
+    /// </summary>
     [Theory]
     [InlineData("CfDJ8+abc/def==")]
     [InlineData("vanlig-tekst")]
@@ -155,7 +161,7 @@ public class SharedHelpersTests
         Assert.Equal(token, EmailTokenEncoding.Decode(encoded));
     }
 
-    // En ødelagt eller tom lenke gir null i stedet for en exception.
+    /// <summary>En ødelagt eller tom lenke gir null i stedet for en exception.</summary>
     [Theory]
     [InlineData("!!!ødelagt!!!")]
     [InlineData("")]

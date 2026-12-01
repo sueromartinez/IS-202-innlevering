@@ -12,59 +12,53 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FirstWebAppInDocker.Models;
 
-/*
-    Definerer ressurskategoriene som kan registreres
-    og brukes til matching mellom behov og ressurser.
-
-    Tallverdiene er eksplisitte fordi ResourceType lagres
-    som heltall i eksisterende databaseoppføringer.
-
-    Verdiene må ikke endres uten en kontrollert
-    databasemigrering som oppdaterer eksisterende data.
-
-    Begrep: en enum er en fast liste med valg. [Display(Name = ...)] gir det norske navnet som vises
-    på nettsiden, og EnumDisplay.Name() leser det. På nettsiden: valgene i nedtrekkslisten
-    «Ressurstype».
-*/
+/// <summary>
+/// Ressurskategoriene som kan registreres og brukes til matching mellom behov og ressurser.
+/// [Display(Name = ...)] gir det norske navnet i nedtrekkslisten «Ressurstype», og
+/// EnumDisplay.Name() leser det.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum ResourceType
 {
-    // Transportressurser.
+    /// <summary>Transportressurser.</summary>
     [Display(Name = "Transport")]
     Transport = 0,
 
-    // Droner og droneoperatører.
+    /// <summary>Droner og droneoperatører.</summary>
     [Display(Name = "Drone / droneoperatør")]
-    Drone = 1,
+    Drone,
 
-    // Strømforsyning og aggregater.
+    /// <summary>Strømforsyning og aggregater.</summary>
     [Display(Name = "Strøm / aggregat")]
-    Generator = 2,
+    Generator,
 
-    // Maskiner og maskinelt utstyr.
+    /// <summary>Maskiner og maskinelt utstyr.</summary>
     [Display(Name = "Maskiner")]
-    Machinery = 3,
+    Machinery,
 
-    // Sambands- og kommunikasjonsutstyr.
+    /// <summary>Sambands- og kommunikasjonsutstyr.</summary>
     [Display(Name = "Sambandsutstyr")]
-    CommunicationEquipment = 4,
+    CommunicationEquipment,
 
-    // Mannskap og frivillige.
+    /// <summary>Mannskap og frivillige.</summary>
     [Display(Name = "Mannskap / frivillige")]
-    Personnel = 5,
+    Personnel,
 
-    // Lokaler og bygninger.
+    /// <summary>Lokaler og bygninger.</summary>
     [Display(Name = "Lokaler")]
-    Premises = 6,
+    Premises,
 
-    // Sand, grus og tilsvarende masser.
+    /// <summary>Sand, grus og tilsvarende masser.</summary>
     [Display(Name = "Sand / grus")]
-    SandAndGravel = 7,
+    SandAndGravel,
 
-    // Båter og maritime ressurser.
+    /// <summary>Båter og maritime ressurser.</summary>
     [Display(Name = "Båt")]
-    Boat = 8,
+    Boat,
 
-    // Ressurser som ikke passer i de øvrige kategoriene.
+    /// <summary>Ressurser som ikke passer i de øvrige kategoriene.</summary>
     [Display(Name = "Annet")]
-    Other = 9
+    Other
 }

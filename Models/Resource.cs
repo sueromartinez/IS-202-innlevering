@@ -14,62 +14,61 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FirstWebAppInDocker.Models;
 
-/*
-    Representerer en ressurs registrert av en ressursleverandør
-    i Beredskapsportalen.
-
-    Ressursen inneholder informasjon om type, kapasitet,
-    tilgjengelighet, geografisk plassering og eierskap.
-
-    Hver property blir en kolonne i tabellen Resources. Attributtene ([Required], [StringLength])
-    blir regler i databasen.
-*/
+/// <summary>
+/// Representerer en ressurs registrert av en ressursleverandør i Beredskapsportalen.
+///
+/// Ressursen inneholder informasjon om type, kapasitet, tilgjengelighet, geografisk plassering og
+/// eierskap.
+///
+/// Hver property blir en kolonne i tabellen Resources. Attributtene ([Required], [StringLength])
+/// blir regler i databasen.
+/// </summary>
 public class Resource
 {
     #region Identifikasjon
 
-    // Unik identifikator for ressursen.
+    /// <summary>Unik identifikator for ressursen.</summary>
     public int Id { get; set; }
 
     #endregion
 
     #region Ressursinformasjon
 
-    /*
-        Kategorien (Transport, Drone, Aggregat ...) er en fast liste (enum). Da kan matchingen
-        sammenligne type mot type i stedet for fritekst.
-        På nettsiden: nedtrekkslisten «Type» i skjemaet og ikonet ved hver ressurs.
-    */
+    /// <summary>
+    /// Kategorien (Transport, Drone, Aggregat ...) er en fast liste (enum). Da kan matchingen
+    /// sammenligne type mot type i stedet for fritekst.
+    /// På nettsiden: nedtrekkslisten «Type» i skjemaet og ikonet ved hver ressurs.
+    /// </summary>
     [Required]
     public ResourceType ResourceType { get; set; }
         = ResourceType.Other;
 
-    // Navnet på ressursen.
+    /// <summary>Navnet på ressursen.</summary>
     [Required]
     [StringLength(100)]
     public string ResourceName { get; set; } = string.Empty;
 
-    // Beskrivelse av ressursens egenskaper og bruksområder.
+    /// <summary>Beskrivelse av ressursens egenskaper og bruksområder.</summary>
     [Required]
     [StringLength(500)]
     public string Description { get; set; } = string.Empty;
 
-    /*
-        Antall enheter som er registrert.
-
-        [Range] krever at tallet er minst 1.
-    */
+    /// <summary>
+    /// Antall enheter som er registrert.
+    ///
+    /// [Range] krever at tallet er minst 1.
+    /// </summary>
     [Range(1, int.MaxValue)]
     public int Quantity { get; set; } = 1;
 
-    // Ressursens kapasitet, beskrevet ut fra ressurstype.
+    /// <summary>Ressursens kapasitet, beskrevet ut fra ressurstype.</summary>
     [StringLength(200)]
     public string? Capacity { get; set; }
 
-    /*
-        Teksten for perioden, for eksempel «6 måneder; til 2027-05-30» (se
-        Services/ResourceAvailability.cs).
-    */
+    /// <summary>
+    /// Teksten for perioden, for eksempel «6 måneder; til 2027-05-30» (se
+    /// Services/ResourceAvailability.cs).
+    /// </summary>
     [StringLength(200)]
     public string? Availability { get; set; }
 
@@ -77,40 +76,38 @@ public class Resource
 
     #region Geografisk plassering
 
-    // Ressursens registrerte adresse.
+    /// <summary>Ressursens registrerte adresse.</summary>
     [StringLength(200)]
     public string? Address { get; set; }
 
-    /*
-        Plasseringen fra kartet i skjemaet (breddegrad/lengdegrad).
-        På nettsiden: brukes til markøren på kartene og til å regne ut avstand til behov.
-    */
+    /// <summary>
+    /// Plasseringen fra kartet i skjemaet (breddegrad/lengdegrad).
+    /// På nettsiden: brukes til markøren på kartene og til å regne ut avstand til behov.
+    /// </summary>
     public double Latitude { get; set; }
 
-    /*
-        Geografisk lengdegrad for ressursen.
-
-        Eksisterende databasefelt beholdes for kompatibilitet
-        med EF Core, kartvisninger og matching.
-    */
+    /// <summary>
+    /// Geografisk lengdegrad for ressursen.
+    ///
+    /// Eksisterende databasefelt beholdes for kompatibilitet med EF Core, kartvisninger og
+    /// matching.
+    /// </summary>
     public double Longitude { get; set; }
 
-    /*
-        [NotMapped] betyr at dette ikke er en kolonne i databasen, bare en hjelpeegenskap i
-        koden.
-
-        Ressursens geografiske posisjon som Coordinate.
-
-        Egenskapen bruker de eksisterende koordinatfeltene
-        og oppretter ingen ekstra databasekolonner.
-
-        Bruk de kartlagte koordinatfeltene i EF Core-spørringer
-        inntil datamodellen støtter geografiske databasetyper.
-    */
+    /// <summary>
+    /// [NotMapped] betyr at dette ikke er en kolonne i databasen, bare en hjelpeegenskap i koden.
+    ///
+    /// Ressursens geografiske posisjon som Coordinate.
+    ///
+    /// Egenskapen bruker de eksisterende koordinatfeltene og oppretter ingen ekstra
+    /// databasekolonner.
+    ///
+    /// Bruk de kartlagte koordinatfeltene i EF Core-spørringer inntil datamodellen støtter
+    /// geografiske databasetyper.
+    /// </summary>
     [NotMapped]
     public Coordinate Position
     {
-        // Leser de to kolonnene som én Coordinate.
         get => new Coordinate(Latitude, Longitude);
 
         set
@@ -124,20 +121,20 @@ public class Resource
 
     #region Kontaktinformasjon
 
-    /*
-        E-postadressen til ressursens kontaktperson.
-
-        [EmailAddress] sjekker at teksten ser ut som en e-postadresse.
-    */
+    /// <summary>
+    /// E-postadressen til ressursens kontaktperson.
+    ///
+    /// [EmailAddress] sjekker at teksten ser ut som en e-postadresse.
+    /// </summary>
     [EmailAddress]
     [StringLength(150)]
     public string? ContactEmail { get; set; }
 
-    // Landskoden til kontaktpersonens telefonnummer.
+    /// <summary>Landskoden til kontaktpersonens telefonnummer.</summary>
     [StringLength(5)]
     public string? ContactPhoneCountryCode { get; set; }
 
-    // Kontaktpersonens telefonnummer uten landskode.
+    /// <summary>Kontaktpersonens telefonnummer uten landskode.</summary>
     [StringLength(20)]
     public string? ContactPhoneNumber { get; set; }
 
@@ -145,27 +142,27 @@ public class Resource
 
     #region Eierskap
 
-    /*
-        Hvem som eier ressursen. Brukes til at en frivillig bare ser og kan endre sine egne
-        ressurser.
-    */
+    /// <summary>
+    /// Hvem som eier ressursen. Brukes til at en frivillig bare ser og kan endre sine egne
+    /// ressurser.
+    /// </summary>
     [StringLength(255)]
     public string? OwnerUserId { get; set; }
 
-    /*
-        Navigasjon til Identity-brukeren som eier ressursen.
-
-        Fremmednøkkel til eieren i AspNetUsers. Owner fylles inn med Include(r => r.Owner).
-    */
+    /// <summary>
+    /// Navigasjon til Identity-brukeren som eier ressursen.
+    ///
+    /// Fremmednøkkel til eieren i AspNetUsers. Owner fylles inn med Include(r =&gt; r.Owner).
+    /// </summary>
     [ForeignKey(nameof(OwnerUserId))]
     public ApplicationUser? Owner { get; set; }
 
-    /*
-        E-postadressen som ble registrert som ressurseier.
-
-        Beholdes av hensyn til eldre data og historikk.
-        Permanent eierskap skal kontrolleres gjennom OwnerUserId.
-    */
+    /// <summary>
+    /// E-postadressen som ble registrert som ressurseier.
+    ///
+    /// Beholdes av hensyn til eldre data og historikk. Permanent eierskap skal kontrolleres gjennom
+    /// OwnerUserId.
+    /// </summary>
     [Required]
     [StringLength(150)]
     public string OwnerEmail { get; set; } = string.Empty;
@@ -174,40 +171,37 @@ public class Resource
 
     #region Metadata og status
 
-    // Tidspunktet ressursen ble registrert, angitt i UTC.
+    /// <summary>Tidspunktet ressursen ble registrert, angitt i UTC.</summary>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    /*
-        Tilgjengelig, Opptatt eller Utilgjengelig.
-        På nettsiden: den fargede statusmerkelappen. Bare tilgjengelige ressurser foreslås i
-        matchingen.
-    */
+    /// <summary>
+    /// Tilgjengelig, Opptatt eller Utilgjengelig.
+    /// På nettsiden: den fargede statusmerkelappen. Bare tilgjengelige ressurser foreslås i
+    /// matchingen.
+    /// </summary>
     public ResourceStatus Status { get; set; }
         = ResourceStatus.Available;
 
     #endregion
 }
 
-/*
-    Angir om en ressurs er tilgjengelig for forespørsler.
-
-    Tallverdiene beholdes av hensyn til eksisterende data.
-*/
+/// <summary>
+/// Om en ressurs kan forespørres.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum ResourceStatus
 {
-    /*
-        Ressursen er tilgjengelig.
-
-        Tallene lagres i databasen. Endres de, blir gamle data feil, så de står fast.
-    */
+    /// <summary>Ressursen er tilgjengelig. Standardverdien.</summary>
     [Display(Name = "Tilgjengelig")]
     Available = 0,
 
-    // Ressursen er opptatt av en tildeling.
+    /// <summary>Ressursen er opptatt av en tildeling.</summary>
     [Display(Name = "Opptatt")]
-    Busy = 1,
+    Busy,
 
-    // Ressursen er ikke tilgjengelig.
+    /// <summary>Ressursen er ikke tilgjengelig.</summary>
     [Display(Name = "Utilgjengelig")]
-    Unavailable = 2
+    Unavailable
 }

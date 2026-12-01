@@ -14,43 +14,41 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace FirstWebAppInDocker.Models;
 
-/*
-    Representerer et behov registrert av en offentlig aktør.
-    Behovet kan matches med tilgjengelige ressurser basert
-    på ressurstype, plassering og andre kriterier.
-
-    Eierskap håndteres gjennom ASP.NET Core Identity.
-    Eldre behov kan fremdeles være knyttet til e-postadresse.
-
-    Hver property under blir en kolonne i tabellen Needs i MariaDB. EF Core lager tabellen ut fra
-    klassen (se Migrations/).
-*/
+/// <summary>
+/// Representerer et behov registrert av en offentlig aktør. Behovet kan matches med tilgjengelige
+/// ressurser basert på ressurstype, plassering og andre kriterier.
+///
+/// Eierskap håndteres gjennom ASP.NET Core Identity. Eldre behov kan fremdeles være knyttet til
+/// e-postadresse.
+///
+/// Hver property under blir en kolonne i tabellen Needs i MariaDB. EF Core lager tabellen ut fra
+/// klassen (se Migrations/).
+/// </summary>
 public class Need
 {
     #region Identifikasjon
 
-    /*
-        Unik ID for behovet. init betyr at den bare kan settes når objektet lages. Databasen velger
-        tallet.
-    */
+    /// <summary>Unik ID for behovet. Databasen velger tallet.</summary>
     public int Id { get; init; }
 
     #endregion
 
     #region Behovsinformasjon
 
-    // Ressurstypen som kreves for å dekke behovet.
+    /// <summary>Ressurstypen som kreves for å dekke behovet.</summary>
     public ResourceType ResourceType { get; set; }
         = ResourceType.Other;
 
-    // Akutt eller Planlagt. På nettsiden vises akutte behov først og med rød merkelapp.
+    /// <summary>
+    /// Akutt eller Planlagt. På nettsiden vises akutte behov først og med rød merkelapp.
+    /// </summary>
     public NeedPriority Priority { get; set; }
         = NeedPriority.Acute;
 
-    // Antall ressurser som etterspørres, for eksempel 3 aggregater.
+    /// <summary>Antall ressurser som etterspørres, for eksempel 3 aggregater.</summary>
     public int Quantity { get; set; } = 1;
 
-    // Beskrivelse av behovet og hva ressursen skal brukes til.
+    /// <summary>Beskrivelse av behovet og hva ressursen skal brukes til.</summary>
     [StringLength(500)]
     public string Description { get; set; } = string.Empty;
 
@@ -58,41 +56,38 @@ public class Need
 
     #region Geografisk plassering
 
-    /*
-        Geografisk breddegrad for behovet.
-
-        Beholdes som databasefelt for kompatibilitet med
-        eksisterende migrasjoner og EF Core-spørringer.
-    */
+    /// <summary>
+    /// Geografisk breddegrad for behovet.
+    ///
+    /// Beholdes som databasefelt for kompatibilitet med eksisterende migrasjoner og EF
+    /// Core-spørringer.
+    /// </summary>
     public double Latitude { get; set; }
 
-    /*
-        Geografisk lengdegrad for behovet.
-
-        Beholdes som databasefelt for kompatibilitet med
-        eksisterende migrasjoner og EF Core-spørringer.
-    */
+    /// <summary>
+    /// Geografisk lengdegrad for behovet.
+    ///
+    /// Beholdes som databasefelt for kompatibilitet med eksisterende migrasjoner og EF
+    /// Core-spørringer.
+    /// </summary>
     public double Longitude { get; set; }
 
-    /*
-        Samlet geografisk posisjon representert som Coordinate.
-
-        Egenskapen er ikke kartlagt til en egen databasekolonne.
-        Den leser og oppdaterer de eksisterende koordinatfeltene.
-
-        Bruk Latitude og Longitude i databaseoversatte
-        LINQ-spørringer inntil geografisk databasemapping
-        er implementert.
-
-        [NotMapped]: ikke en kolonne i databasen, bare en hjelpeproperty i koden.
-    */
+    /// <summary>
+    /// Samlet geografisk posisjon representert som Coordinate.
+    ///
+    /// Egenskapen er ikke kartlagt til en egen databasekolonne. Den leser og oppdaterer de
+    /// eksisterende koordinatfeltene.
+    ///
+    /// Bruk Latitude og Longitude i databaseoversatte LINQ-spørringer inntil geografisk
+    /// databasemapping er implementert.
+    ///
+    /// [NotMapped]: ikke en kolonne i databasen, bare en hjelpeproperty i koden.
+    /// </summary>
     [NotMapped]
     public Coordinate Position
     {
-        // Når noen leser Position, lages en Coordinate av de to kolonnene.
         get => new Coordinate(Latitude, Longitude);
 
-        // Når noen setter Position, fordeles verdien på de to kolonnene.
         set
         {
             Latitude = value.Latitude;
@@ -104,19 +99,17 @@ public class Need
 
     #region Frist og kontaktinformasjon
 
-    /*
-        Datoen behovet senest bør være dekket.
-        Null betyr at ingen frist er registrert.
-
-        DateTime? med spørsmålstegn betyr at verdien kan være null (ingen frist).
-    */
+    /// <summary>
+    /// Datoen behovet senest bør være dekket.
+    /// Null betyr at ingen frist er registrert.
+    /// </summary>
     public DateTime? Deadline { get; set; }
 
-    // Navnet på kontaktpersonen for behovet.
+    /// <summary>Navnet på kontaktpersonen for behovet.</summary>
     [StringLength(100)]
     public string? ContactName { get; set; }
 
-    // Telefonnummeret til kontaktpersonen.
+    /// <summary>Telefonnummeret til kontaktpersonen.</summary>
     [StringLength(30)]
     public string? ContactPhone { get; set; }
 
@@ -124,27 +117,22 @@ public class Need
 
     #region Eierskap
 
-    /*
-        Hvilken offentlig aktør som eier behovet. Bare eieren (eller admin) kan endre eller
-        slette det.
-    */
+    /// <summary>
+    /// Hvilken offentlig aktør som eier behovet. Bare eieren (eller admin) kan endre eller slette
+    /// det.
+    /// </summary>
     public string? OwnerUserId { get; set; }
 
-    /*
-        Navigasjon til Identity-brukeren som eier behovet.
-
-        Begrep: en fremmednøkkel (foreign key) kobler en rad til en rad i en annen tabell, her til
-        brukeren i AspNetUsers.
-    */
+    /// <summary>Navigasjon til Identity-brukeren som eier behovet.</summary>
     [ForeignKey(nameof(OwnerUserId))]
     public ApplicationUser? OwnerUser { get; set; }
 
-    /*
-        E-postadressen som ble registrert som behovets eier.
-
-        Beholdes for bakoverkompatibilitet med eldre behov.
-        Nye eierskapskontroller skal bruke OwnerUserId.
-    */
+    /// <summary>
+    /// E-postadressen som ble registrert som behovets eier.
+    ///
+    /// Beholdes for bakoverkompatibilitet med eldre behov. Nye eierskapskontroller skal bruke
+    /// OwnerUserId.
+    /// </summary>
     [StringLength(150)]
     public string OwnerEmail { get; init; } = string.Empty;
 
@@ -152,54 +140,57 @@ public class Need
 
     #region Metadata og status
 
-    // Tidspunktet behovet ble registrert, angitt i UTC.
+    /// <summary>Tidspunktet behovet ble registrert, angitt i UTC.</summary>
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 
-    // Gangen i et behov: Ny → Vurderes → Tildelt → Løst. Vises som kolonnene på Koordinering-siden.
+    /// <summary>
+    /// Gangen i et behov: Ny → Vurderes → Tildelt → Løst. Vises som kolonnene på
+    /// Koordinering-siden.
+    /// </summary>
     public NeedStatus Status { get; set; } = NeedStatus.New;
 
     #endregion
 }
 
-/*
-    [Display(Name = ...)] gir norske navn på nettsiden, mens koden bruker engelske navn.
-*/
+/// <summary>
+/// Hvor raskt et behov må dekkes. [Display(Name = ...)] gir norske navn på nettsiden, mens
+/// koden bruker engelske navn.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum NeedPriority
 {
-    /*
-        Behov som krever rask oppfølging.
-
-        Tallene (0, 1) er det som lagres i databasen. Navnet brukes i koden.
-    */
+    /// <summary>Behov som krever rask oppfølging. Standardverdien.</summary>
     [Display(Name = "Akutt")]
     Acute = 0,
 
-    // Behov som kan planlegges på forhånd.
+    /// <summary>Behov som kan planlegges på forhånd.</summary>
     [Display(Name = "Planlagt")]
-    Planned = 1
+    Planned
 }
 
-/*
-    Representerer statusflyten for et registrert behov.
-
-    Eksisterende tallverdier beholdes fordi statusene
-    allerede kan være lagret som heltall i databasen.
-*/
+/// <summary>
+/// Statusflyten for et registrert behov: Ny → Vurderes → Tildelt → Løst.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum NeedStatus
 {
-    // Behovet er opprettet.
+    /// <summary>Behovet er opprettet. Standardverdien.</summary>
     [Display(Name = "Ny")]
     New = 0,
 
-    // Minst én ressurs er forespurt, og behovet vurderes.
+    /// <summary>Minst én ressurs er forespurt, og behovet vurderes.</summary>
     [Display(Name = "Vurderes")]
-    UnderReview = 1,
+    UnderReview,
 
-    // En ressurs har bekreftet en tildeling.
+    /// <summary>En ressurs har bekreftet en tildeling.</summary>
     [Display(Name = "Tildelt")]
-    Assigned = 2,
+    Assigned,
 
-    // Behovet er ferdig behandlet og løst.
+    /// <summary>Behovet er ferdig behandlet og løst.</summary>
     [Display(Name = "Løst")]
-    Resolved = 3
+    Resolved
 }

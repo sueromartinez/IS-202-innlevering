@@ -48,13 +48,24 @@ Tips: **Ctrl+K Ctrl+0** i VS Code lukker alle regioner, så du ser oversikten.
 Øverst i hver fil står samme forklaring: *Hva filen gjør* og *På nettsiden*. Hvilke krav filen
 oppfyller, står i [kravoversikt.md](kravoversikt.md).
 
+Klasser, metoder og egenskaper dokumenteres med `///` (XML-dokumentasjon). Den forklarer
+hensikten og ansvaret, ikke hver linje. Teksten vises når man holder musepekeren over navnet i
+Rider, Visual Studio og VS Code, og den kan brukes til å lage dokumentasjon senere. Skriver du
+`///` over en metode, fyller editoren ut skallet med `<summary>` og `<param>`.
+
 Over hver action står adressen og hva den gjør:
 
 ```csharp
-/*
-    POST /Resource/RegisterResource
-    På nettsiden: kjøres når den frivillige trykker «Registrer ressurs».
-*/
+/// <summary>
+/// POST /Resource/RegisterResource
+/// På nettsiden: kjøres når den frivillige trykker «Registrer ressurs».
+/// </summary>
 ```
 
-Lengre kommentarer skrives med `/* ... */`, korte med `// tekst`.
+Inne i metodene brukes `// tekst` bare der koden ikke forklarer seg selv: *hvorfor* noe gjøres,
+sikkerhetshensyn eller ting som er lette å overse. Vi kommenterer ikke det koden allerede sier.
+
+I `///` må `<` og `>` skrives som `&lt;` og `&gt;`, for eksempel `List&lt;Need&gt;`.
+
+Enumer får bare `= 0` på første verdi, for å vise at den er standardverdien med vilje. Verdiene
+lagres som tall i databasen, så nye verdier legges alltid til nederst.

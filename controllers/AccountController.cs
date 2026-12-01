@@ -24,51 +24,41 @@ using Microsoft.Extensions.Hosting;
 
 namespace FirstWebAppInDocker.Controllers;
 
-/*
-    Håndterer registrering, innlogging, passord, profil og kontosletting.
-    Autentisering og brukeradministrasjon utføres via ASP.NET Core Identity.
-*/
+/// <summary>
+/// Håndterer registrering, innlogging, passord, profil og kontosletting. Autentisering og
+/// brukeradministrasjon utføres via ASP.NET Core Identity.
+/// </summary>
 public class AccountController : Controller
 {
     #region Felt og konstruktør
 
-    /*
-        Begrep: UserManager (fra ASP.NET Core Identity) lager, finner, endrer og sletter brukere i
-        tabellen AspNetUsers.
-    */
     private readonly UserManager<ApplicationUser> _userManager;
 
-    /*
-        Begrep: SignInManager logger brukeren inn og ut, sjekker passordet og lager
-        innloggingscookien.
-    */
     private readonly SignInManager<ApplicationUser> _signInManager;
 
-    /*
-        Forteller om appen kjører i Development (lokalt) eller Production. Brukes for å slå av
-        demo-innlogging utenfor utviklingsmiljøet.
-    */
+    /// <summary>
+    /// Forteller om appen kjører i Development (lokalt) eller Production. Brukes for å slå av
+    /// demo-innlogging utenfor utviklingsmiljøet.
+    /// </summary>
     private readonly IWebHostEnvironment? _environment;
 
-    // Sender e-post (bekreftelseslenker og passordlenker). Lokalt havner de i Mailpit.
+    /// <summary>
+    /// Sender e-post (bekreftelseslenker og passordlenker). Lokalt havner de i Mailpit.
+    /// </summary>
     private readonly IEmailCodeSender? _emailSender;
 
-    /*
-        Begrep: en logger skriver meldinger til loggen (docker compose logs -f app). Vises ikke for
-        brukeren.
-    */
     private readonly ILogger<AccountController>? _logger;
 
     private readonly ApplicationDbContext? _context;
 
-    // Oppretter kontrolleren med Identity og portalens tjenester.
+    /// <summary>Oppretter kontrolleren med Identity og portalens tjenester.</summary>
     public AccountController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
-        /*
-            Noen avhengigheter er valgfrie, slik at testene kan lage controlleren uten e-post og
-            logging.
-        */
+        /// <summary>
+        /// Noen avhengigheter er valgfrie, slik at testene kan lage controlleren uten e-post og
+        /// logging.
+        /// </summary>
         IWebHostEnvironment? environment = null,
         IEmailCodeSender? emailSender = null,
         ILogger<AccountController>? logger = null,
@@ -86,33 +76,21 @@ public class AccountController : Controller
 
     #region Innlogging
 
-    /*
-        POST /Account/Login – innloggingsskjemaet på forsiden.
-    */
+    /// <summary>POST /Account/Login – innloggingsskjemaet på forsiden.</summary>
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
-        /*
-            Begrep: ModelState er resultatet av valideringen av skjemaet (reglene i LoginViewModel).
-            IsValid er false hvis for eksempel e-posten mangler.
-        */
         if (!ModelState.IsValid)
         {
-            /*
-                Begrep: TempData lagrer en melding til neste side. Forsiden viser den som rød tekst
-                over innloggingsskjemaet.
-            */
             TempData["LoginError"] = "Fyll inn gyldig e-post og passord.";
 
             return RedirectToAction("Index", "Home");
         }
 
-        // Trim fjerner mellomrom før og etter, i tilfelle brukeren kom borti mellomromstasten.
         string email = model.Email.Trim();
 
-        // Slår opp brukeren i databasen. Er e-posten ukjent, blir user null.
         ApplicationUser? user = await _userManager.FindByEmailAsync(email);
 
         /*
@@ -122,10 +100,6 @@ public class AccountController : Controller
         */
         if (user is null)
         {
-            /*
-                Skriver hendelsen i aktivitetsloggen (Admin → Aktivitetslogg), så admin kan se
-                mislykkede innlogginger.
-            */
             await this.AuditAsync(
                 AuditActions.LoginFailed,
                 "Ukjent e-postadresse",
@@ -136,7 +110,6 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Brukeren har ikke klikket på bekreftelseslenken i e-posten ennå.
         if (!user.EmailConfirmed)
         {
             // Samme feilmelding som ved ukjent e-post eller feil passord.
@@ -159,20 +132,10 @@ public class AccountController : Controller
                 isPersistent: model.RememberMe,
                 lockoutOnFailure: true);
 
-        // Riktig passord og ingen tofaktor: brukeren er logget inn.
         if (result.Succeeded)
         {
-            /*
-                Finner hovedrollen (admin, offentlig aktør eller frivillig). Den bestemmer hva
-                menyen og dashbordet viser.
-            */
             string role = await GetPrimaryRoleAsync(user);
 
-            /*
-                Lagrer navn, rolle og kontaktinfo i Session, så sidene slipper å slå dem opp i
-                databasen hver gang. Begrep: Session er et lite lager på serveren som hører til én
-                nettleser.
-            */
             CreateSession(user, role);
 
             await this.AuditAsync(
@@ -181,7 +144,6 @@ public class AccountController : Controller
                 user.Id,
                 user.Email);
 
-            // På nettsiden: brukeren havner på dashbordet.
             return RedirectToAction("Dashboard", "Home");
         }
 
@@ -231,26 +193,24 @@ public class AccountController : Controller
 
     #region Glemt passord
 
-    /*
-        GET /Account/ForgotPassword
-        Viser skjema for å be om passordtilbakestilling.
-
-        Returnerer: Et MVC-resultat.
-    */
+    /// <summary>
+    /// GET /Account/ForgotPassword
+    /// Viser skjema for å be om passordtilbakestilling.
+    /// </summary>
+    /// <returns>Et MVC-resultat.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult ForgotPassword()
     {
-        // På nettsiden: lenken «Glemt passord?» under innloggingsskjemaet åpner denne siden.
         return View(new ForgotPasswordViewModel());
     }
 
-    /*
-        POST /Account/ForgotPassword
-        «Glemt passord». Lager en engangslenke og sender den på e-post. Man får samme
-        melding uansett om e-posten finnes eller ikke.
-    */
+    /// <summary>
+    /// POST /Account/ForgotPassword
+    /// «Glemt passord». Lager en engangslenke og sender den på e-post. Man får samme melding
+    /// uansett om e-posten finnes eller ikke.
+    /// </summary>
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -262,7 +222,6 @@ public class AccountController : Controller
             return View(model);
         }
 
-        // Samme opprydding av e-posten som ved innlogging.
         string email = model.Email.Trim();
 
         ApplicationUser? user = await _userManager.FindByEmailAsync(email);
@@ -290,19 +249,10 @@ public class AccountController : Controller
             return RedirectToAction(nameof(ForgotPasswordConfirmation));
         }
 
-        /*
-            Begrep: et token er en hemmelig engangskode. Identity lager den, og den slutter å virke
-            når passordet er byttet.
-        */
         string token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
-        // Gjør koden om til tegn som kan stå trygt i en lenke.
         string encodedToken = EmailTokenEncoding.Encode(token);
 
-        /*
-            Bygger hele lenken som står i e-posten, for eksempel
-            http://localhost:8080/Account/ResetPassword?userId=...&code=...
-        */
         string? resetUrl = Url.Action(
             action: nameof(ResetPassword),
             controller: "Account",
@@ -320,10 +270,6 @@ public class AccountController : Controller
             return RedirectToAction(nameof(ForgotPasswordConfirmation));
         }
 
-        /*
-            Begrep: try/catch fanger feil. Går sendingen galt, krasjer ikke siden, feilen havner i
-            loggen.
-        */
         try
         {
             await _emailSender.SendPasswordResetAsync(email, resetUrl);
@@ -340,29 +286,26 @@ public class AccountController : Controller
         return RedirectToAction(nameof(ForgotPasswordConfirmation));
     }
 
-    /*
-        GET /Account/ForgotPasswordConfirmation
-        Viser en generell bekreftelse etter forespørsel om passordtilbakestilling.
-
-        Returnerer: Et MVC-resultat.
-    */
+    /// <summary>
+    /// GET /Account/ForgotPasswordConfirmation
+    /// Viser en generell bekreftelse etter forespørsel om passordtilbakestilling.
+    /// </summary>
+    /// <returns>Et MVC-resultat.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult ForgotPasswordConfirmation()
     {
-        // På nettsiden: «Hvis e-posten finnes, har vi sendt en lenke».
         return View();
     }
 
-    /*
-        GET /Account/ResetPassword
-        Viser skjema for tilbakestilling dersom lenkens parametere finnes.
-
-        userId: Brukeridentifikator fra lenken.
-        code: Kodet tilbakestillingstoken.
-        Returnerer: Et MVC-resultat.
-    */
+    /// <summary>
+    /// GET /Account/ResetPassword
+    /// Viser skjema for tilbakestilling dersom lenkens parametere finnes.
+    /// </summary>
+    /// <param name="userId">Brukeridentifikator fra lenken.</param>
+    /// <param name="code">Kodet tilbakestillingstoken.</param>
+    /// <returns>Et MVC-resultat.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
@@ -387,10 +330,10 @@ public class AccountController : Controller
         return View(model);
     }
 
-    /*
-        POST /Account/ResetPassword
-        Siden man kommer til fra lenken i e-posten. Koden må være gyldig og ikke utløpt.
-    */
+    /// <summary>
+    /// POST /Account/ResetPassword
+    /// Siden man kommer til fra lenken i e-posten. Koden må være gyldig og ikke utløpt.
+    /// </summary>
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -402,7 +345,6 @@ public class AccountController : Controller
             return View(model);
         }
 
-        // Finner brukeren ut fra ID-en som sto i lenken.
         ApplicationUser? user = await _userManager.FindByIdAsync(model.UserId);
 
         if (user is null)
@@ -434,10 +376,8 @@ public class AccountController : Controller
 
         if (!result.Succeeded)
         {
-            // Går gjennom hver feil og viser den ved riktig felt i skjemaet.
             foreach (IdentityError error in result.Errors)
             {
-                // Utløpt eller allerede brukt lenke.
                 if (error.Code == "InvalidToken")
                 {
                     ModelState.AddModelError(
@@ -447,10 +387,6 @@ public class AccountController : Controller
                 }
                 else
                 {
-                    /*
-                        Andre feil gjelder passordet, for eksempel at det mangler tall eller
-                        spesialtegn.
-                    */
                     ModelState.AddModelError(nameof(model.NewPassword), error.Description);
                 }
             }
@@ -458,19 +394,14 @@ public class AccountController : Controller
             return View(model);
         }
 
-        /*
-            Begrep: Post-Redirect-Get. Etter et vellykket skjema sendes brukeren til en ny side, så
-            skjemaet ikke sendes på nytt hvis man trykker F5.
-        */
         return RedirectToAction(nameof(ResetPasswordConfirmation));
     }
 
-    /*
-        GET /Account/ResetPasswordConfirmation
-        Viser bekreftelse etter vellykket passordtilbakestilling.
-
-        Returnerer: Et MVC-resultat.
-    */
+    /// <summary>
+    /// GET /Account/ResetPasswordConfirmation
+    /// Viser bekreftelse etter vellykket passordtilbakestilling.
+    /// </summary>
+    /// <returns>Et MVC-resultat.</returns>
     [AllowAnonymous]
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
@@ -483,22 +414,19 @@ public class AccountController : Controller
 
     #region Registrering
 
-    /*
-        POST /Account/Register – registreringsskjemaet på forsiden.
-        Nye brukere får alltid rollen frivillig (ResourceProvider). Offentlige aktører lages
-        bare av admin.
-    */
+    /// <summary>
+    /// POST /Account/Register – registreringsskjemaet på forsiden. Nye brukere får alltid rollen
+    /// frivillig (ResourceProvider). Offentlige aktører lages bare av admin.
+    /// </summary>
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
-        // Husker det brukeren skrev, så skjemaet er fylt ut igjen hvis noe var feil.
         SaveRegistrationValues(model);
 
         if (!ModelState.IsValid)
         {
-            // Feilmeldingen vises over registreringsskjemaet på forsiden.
             TempData["RegisterError"] =
                 "Kontroller at alle feltene er " +
                 "fylt ut riktig, og at " +
@@ -533,10 +461,8 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Setter sammen landkode og nummer, for eksempel +47 og 12345678 til +4712345678.
         string? fullPhoneNumber = BuildPhoneNumber(model.PhoneCountryCode, model.PhoneNumber);
 
-        // Lager brukerobjektet i minnet. Det lagres ikke før CreateAsync under.
         ApplicationUser user = new ApplicationUser
         {
             // Identity krever et brukernavn. Vi bruker e-posten, så man logger inn med den.
@@ -544,19 +470,13 @@ public class AccountController : Controller
             Email = email,
             Name = model.Name.Trim(),
             PhoneNumber = fullPhoneNumber,
-            // Tidspunkt i UTC (verdens felles tid), så det blir likt uansett tidssone på serveren.
             CreatedAt = DateTime.UtcNow,
             // Kontoen virker ikke før e-posten er bekreftet med lenken man får tilsendt.
             EmailConfirmed = false
         };
 
-        /*
-            Lagrer den nye brukeren i databasen (tabellen AspNetUsers). Passordet lagres aldri
-            som tekst, bare som en hash.
-        */
         IdentityResult createResult = await _userManager.CreateAsync(user, model.Password);
 
-        // For eksempel for svakt passord. Alle feilene settes sammen til én melding.
         if (!createResult.Succeeded)
         {
             string errors = string.Join(
@@ -569,10 +489,6 @@ public class AccountController : Controller
         }
 
         IdentityResult roleResult =
-            /*
-                Gir den nye brukeren rollen frivillig (ResourceProvider). Lagres i tabellen
-                AspNetUserRoles.
-            */
             await _userManager.AddToRoleAsync(user, IdentitySeeder.ResourceProviderRole);
 
         if (!roleResult.Succeeded)
@@ -592,7 +508,6 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Engangskoden som skal stå i bekreftelseslenken i e-posten.
         string confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
 
         if (string.IsNullOrWhiteSpace(confirmationToken))
@@ -607,10 +522,6 @@ public class AccountController : Controller
         // Koden inneholder tegn som + og /, som ikke kan stå i en lenke. Encode gjør dem trygge.
         string encodedToken = EmailTokenEncoding.Encode(confirmationToken);
 
-        /*
-            Lenken peker til EmailVerificationController.Confirm. Det er den brukeren klikker på i
-            e-posten (lokalt i Mailpit).
-        */
         string? confirmationUrl = Url.Action(
             action: "Confirm",
             controller: "EmailVerification",
@@ -632,7 +543,6 @@ public class AccountController : Controller
 
         try
         {
-            // Sender bekreftelses-e-posten med lenken.
             await _emailSender.SendConfirmationAsync(email, confirmationUrl);
         }
         catch (Exception exception)
@@ -650,7 +560,6 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Tømmer Session, så ingen gamle verdier fra en tidligere innlogging blir liggende.
         HttpContext.Session.Clear();
 
         /*
@@ -659,25 +568,22 @@ public class AccountController : Controller
         */
         HttpContext.Session.SetString(SessionKeys.PendingRegistrationUserId, user.Id);
 
-        // På nettsiden: brukeren ser «Sjekk e-posten din».
         return RedirectToAction(nameof(RegistrationPending));
     }
 
-    /*
-        GET /Account/RegistrationPending
-        Siden «Sjekk e-posten din». Den spør serveren med jevne mellomrom om e-posten er
-        bekreftet, og går videre av seg selv.
-    */
+    /// <summary>
+    /// GET /Account/RegistrationPending
+    /// Siden «Sjekk e-posten din». Den spør serveren med jevne mellomrom om e-posten er bekreftet,
+    /// og går videre av seg selv.
+    /// </summary>
     [AllowAnonymous]
     [HttpGet]
     [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> RegistrationPending()
     {
-        // Henter ID-en som ble lagret i Session ved registreringen.
         string? pendingUserId =
             HttpContext.Session.GetString(SessionKeys.PendingRegistrationUserId);
 
-        // Ingen registrering på gang i denne nettleseren: tilbake til forsiden.
         if (string.IsNullOrWhiteSpace(pendingUserId))
         {
             return RedirectToAction("Index", "Home");
@@ -692,15 +598,10 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Har brukeren klikket på lenken ennå?
         bool emailConfirmed = await _userManager.IsEmailConfirmedAsync(user);
 
         bool twoFactorEnabled = await _userManager.GetTwoFactorEnabledAsync(user);
 
-        /*
-            Begrep: ViewData er som ViewBag, en måte å sende verdier til viewet. Er alt ferdig,
-            viser siden «Kontoen er klar» i stedet for å vente.
-        */
         ViewData["RegistrationComplete"] = emailConfirmed && twoFactorEnabled;
 
         return View();
@@ -710,10 +611,10 @@ public class AccountController : Controller
 
     #region Demoinnlogging, utlogging og ingen tilgang
 
-    /*
-        POST /Account/DemoPublicActorLogin
-        Demo-knapp for å logge inn som offentlig aktør. Virker bare i utviklingsmiljøet.
-    */
+    /// <summary>
+    /// POST /Account/DemoPublicActorLogin
+    /// Demo-knapp for å logge inn som offentlig aktør. Virker bare i utviklingsmiljøet.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DemoPublicActorLogin()
@@ -728,10 +629,6 @@ public class AccountController : Controller
         }
 
         ApplicationUser? publicActor =
-            /*
-                Henter testbrukeren offentlig@beredskap.no som lages ved oppstart
-                (Data/IdentitySeeder.cs).
-            */
             await _userManager.FindByEmailAsync(IdentitySeeder.PublicActorEmail);
 
         if (publicActor is null)
@@ -744,7 +641,6 @@ public class AccountController : Controller
         }
 
         bool hasCorrectRole =
-            // Sjekker at testbrukeren faktisk har rollen offentlig aktør.
             await _userManager.IsInRoleAsync(publicActor, IdentitySeeder.PublicActorRole);
 
         if (!hasCorrectRole)
@@ -770,13 +666,8 @@ public class AccountController : Controller
             return RedirectToAction("Index", "Home");
         }
 
-        // Logger ut en eventuell annen bruker først.
         await _signInManager.SignOutAsync();
 
-        /*
-            Logger inn uten passord. isPersistent: false betyr at cookien forsvinner når nettleseren
-            lukkes.
-        */
         await _signInManager.SignInAsync(publicActor, isPersistent: false);
 
         CreateSession(publicActor, IdentitySeeder.PublicActorRole);
@@ -790,11 +681,11 @@ public class AccountController : Controller
         return RedirectToAction("Dashboard", "Home");
     }
 
-    /*
-        POST /Account/Logout
-        «Logg ut». Utlogging er et skjema (POST), ikke en vanlig lenke, så en annen
-        nettside ikke kan logge deg ut.
-    */
+    /// <summary>
+    /// POST /Account/Logout
+    /// «Logg ut». Utlogging er et skjema (POST), ikke en vanlig lenke, så en annen nettside ikke
+    /// kan logge deg ut.
+    /// </summary>
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -803,21 +694,18 @@ public class AccountController : Controller
         // Logger utloggingen før brukeren er borte, så vi vet hvem det var.
         await this.AuditAsync(AuditActions.Logout, "Logget ut");
 
-        // Sletter innloggingscookien.
         await _signInManager.SignOutAsync();
 
-        // Tømmer navn og rolle fra Session.
         HttpContext.Session.Clear();
 
         return RedirectToAction("Index", "Home");
     }
 
-    /*
-        GET /Account/AccessDenied
-        Viser en tilgangsfeil via forsiden.
-
-        Returnerer: Et MVC-resultat.
-    */
+    /// <summary>
+    /// GET /Account/AccessDenied
+    /// Viser en tilgangsfeil via forsiden.
+    /// </summary>
+    /// <returns>Et MVC-resultat.</returns>
     [AllowAnonymous]
     [HttpGet]
     public IActionResult AccessDenied()
@@ -837,10 +725,10 @@ public class AccountController : Controller
 
     #region Profil
 
-    /*
-        GET /Account/Profile
-        «Profil»: navn, telefon og e-post.
-    */
+    /// <summary>
+    /// GET /Account/Profile
+    /// «Profil»: navn, telefon og e-post.
+    /// </summary>
     [Authorize]
     [HttpGet]
     public async Task<IActionResult> Profile()
@@ -852,20 +740,14 @@ public class AccountController : Controller
             return Challenge();
         }
 
-        /*
-            Deler +4712345678 i landkode (+47) og nummer, så de kan vises i hvert sitt felt. Begrep:
-            (string, string?) er en tuple, to verdier i én.
-        */
         (string CountryCode, string? Number) phone = UserSession.SplitPhoneNumber(user.PhoneNumber);
 
-        // Fyller skjemaet på profilsiden med det som er lagret i dag.
         ProfileViewModel model = new ProfileViewModel
         {
             Name = user.Name,
 
             Email =
                 user.Email
-                // ?? betyr «hvis venstre side er null, bruk høyre side».
                 ?? user.UserName
                 ?? string.Empty,
 
@@ -876,13 +758,12 @@ public class AccountController : Controller
         return View(model);
     }
 
-    /*
-        POST /Account/Profile
-        Oppdaterer profilopplysninger og starter bekreftelse ved e-postendring.
-
-        model: Endrede profilopplysninger.
-        Returnerer: Et MVC-resultat.
-    */
+    /// <summary>
+    /// POST /Account/Profile
+    /// Oppdaterer profilopplysninger og starter bekreftelse ved e-postendring.
+    /// </summary>
+    /// <param name="model">Endrede profilopplysninger.</param>
+    /// <returns>Et MVC-resultat.</returns>
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -900,7 +781,6 @@ public class AccountController : Controller
             return View(model);
         }
 
-        // E-posten brukeren skrev i skjemaet.
         string newEmail = model.Email.Trim();
 
         string currentEmail =
@@ -908,7 +788,6 @@ public class AccountController : Controller
             ?? user.UserName
             ?? string.Empty;
 
-        // Er e-posten endret? OrdinalIgnoreCase betyr at store og små bokstaver regnes som like.
         bool emailChanged =
             !string.Equals(currentEmail, newEmail, StringComparison.OrdinalIgnoreCase);
 
@@ -955,7 +834,6 @@ public class AccountController : Controller
 
         user.PhoneNumber = BuildPhoneNumber(model.PhoneCountryCode, model.PhoneNumber);
 
-        // Lagrer endringene i tabellen AspNetUsers.
         IdentityResult updateResult = await _userManager.UpdateAsync(user);
 
         if (!updateResult.Succeeded)
@@ -971,7 +849,6 @@ public class AccountController : Controller
         // Lager innloggingscookien på nytt, så den har det nye navnet.
         await _signInManager.RefreshSignInAsync(user);
 
-        // Oppdaterer Session, så det nye navnet vises i menyen øverst med en gang.
         HttpContext.Session.SetString(SessionKeys.UserName, user.Name);
 
         HttpContext.Session.SetString(SessionKeys.UserEmail, currentEmail);
@@ -991,7 +868,6 @@ public class AccountController : Controller
 
         if (!emailChanged)
         {
-            // Grønn melding øverst på profilsiden.
             TempData["ProfileSuccess"] = "Profilen ble oppdatert.";
 
             return RedirectToAction(nameof(Profile));
@@ -1011,10 +887,8 @@ public class AccountController : Controller
             return View(model);
         }
 
-        // Gjør koden trygg å ha i en lenke.
         string encodedToken = EmailTokenEncoding.Encode(changeToken);
 
-        // Lenken går til EmailVerificationController.ConfirmChange med ny e-post og kode.
         string? confirmationUrl = Url.Action(
             action: "ConfirmChange",
             controller: "EmailVerification",
@@ -1039,10 +913,7 @@ public class AccountController : Controller
 
         try
         {
-            /*
-                Sendes til den NYE adressen, så vi vet at brukeren faktisk eier den. ! betyr at vi
-                vet at _emailSender ikke er null (det ble sjekket over).
-            */
+            // Sendes til den NYE adressen, så vi vet at brukeren faktisk eier den.
             await _emailSender!.SendConfirmationAsync(newEmail, confirmationUrl);
         }
         catch (Exception)
@@ -1071,17 +942,15 @@ public class AccountController : Controller
 
     #region Slett konto
 
-    /*
-        POST /Account/DeleteAccount
-        «Slett konto». Krever avkrysning og riktig passord. Admin kan ikke slette seg
-        selv her.
-
-        Sletter brukerens konto og tilhørende data i én databasetransaksjon.
-
-        currentPassword: Brukerens gjeldende passord.
-        confirmDeletion: Bekreftelse på permanent sletting.
-        Returnerer: Et MVC-resultat.
-    */
+    /// <summary>
+    /// POST /Account/DeleteAccount
+    /// «Slett konto». Krever avkrysning og riktig passord. Admin kan ikke slette seg selv her.
+    ///
+    /// Sletter brukerens konto og tilhørende data i én databasetransaksjon.
+    /// </summary>
+    /// <param name="currentPassword">Brukerens gjeldende passord.</param>
+    /// <param name="confirmDeletion">Bekreftelse på permanent sletting.</param>
+    /// <returns>Et MVC-resultat.</returns>
     [Authorize]
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -1094,11 +963,6 @@ public class AccountController : Controller
             return Challenge();
         }
 
-        /*
-            Krev bekreftelse fra profilsiden.
-
-            confirmDeletion er avkrysningsboksen «Jeg forstår at kontoen slettes».
-        */
         if (!confirmDeletion)
         {
             TempData["ProfileError"] = "Du må bekrefte at du vil slette kontoen.";
@@ -1106,7 +970,6 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Profile));
         }
 
-        // Krev riktig passord.
         if (string.IsNullOrWhiteSpace(currentPassword) ||
             /*
                 Passordet må skrives inn på nytt, så ingen kan slette kontoen fra en PC som står
@@ -1119,7 +982,6 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Profile));
         }
 
-        // Administratorer må fortsatt beskyttes.
         if (await _userManager.IsInRoleAsync(user, IdentitySeeder.AdminRole))
         {
             TempData["ProfileError"] =
@@ -1158,11 +1020,9 @@ public class AccountController : Controller
                 */
                 await _context.Database.BeginTransactionAsync();
 
-            // Lagrer ID og e-post før brukeren slettes, så vi kan finne dataene som hører til.
             string userId = user.Id;
             string? email = user.Email;
 
-            // Alle ressursene brukeren eier.
             List<Resource> ownedResources =
                 await _context.Resources
                     .Where(resource => resource.OwnerUserId == userId)
@@ -1180,12 +1040,7 @@ public class AccountController : Controller
                         (need.OwnerUserId == null && email != null && need.OwnerEmail == email))
                     .ToListAsync();
 
-            // Alle varslene til brukeren (varselklokka).
             List<Notification> notifications =
-                /*
-                    RemoveRange merker radene for sletting. Ingenting skjer i databasen før
-                    SaveChangesAsync.
-                */
                 await _context.Notifications
                     .Where(notification => notification.UserId == userId)
                     .ToListAsync();
@@ -1215,15 +1070,10 @@ public class AccountController : Controller
             */
             await _context.SaveChangesAsync();
 
-            // Sletter selve brukeren og rollene hens fra Identity-tabellene.
             IdentityResult deleteResult = await _userManager.DeleteAsync(user);
 
             if (!deleteResult.Succeeded)
             {
-                /*
-                    Rollback angrer alt som er gjort i transaksjonen, så ingenting er halvveis
-                    slettet.
-                */
                 await transaction.RollbackAsync();
 
                 _logger?.LogWarning(
@@ -1272,13 +1122,10 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Profile));
         }
 
-        // Utføres først etter vellykket commit.
-
         await _signInManager.SignOutAsync();
 
         HttpContext.Session.Clear();
 
-        // Meldingen vises på forsiden etter at brukeren er logget ut.
         TempData["AccountDeleted"] =
             "Kontoen din og tilhørende ressurser " +
             "og behov er slettet permanent.";
@@ -1290,16 +1137,12 @@ public class AccountController : Controller
 
     #region Hjelpemetoder
 
-    /*
-        Kombinerer landskode og telefonnummer uten mellomrom eller bindestreker.
-
-        countryCode: Telefonens landskode.
-        phoneNumber: Lokalt telefonnummer.
-        Returnerer: Normalisert telefonnummer eller null.
-    */
+    /// <summary>Kombinerer landskode og telefonnummer uten mellomrom eller bindestreker.</summary>
+    /// <param name="countryCode">Telefonens landskode.</param>
+    /// <param name="phoneNumber">Lokalt telefonnummer.</param>
+    /// <returns>Normalisert telefonnummer eller null.</returns>
     private static string? BuildPhoneNumber(string countryCode, string? phoneNumber)
     {
-        // Telefon er valgfritt. Tomt felt lagres som null (ingen verdi).
         if (string.IsNullOrWhiteSpace(phoneNumber))
         {
             return null;
@@ -1307,7 +1150,6 @@ public class AccountController : Controller
 
         string normalizedCountryCode = countryCode.Trim();
 
-        // Fjerner mellomrom og bindestreker, så 123 45 678 og 123-45-678 lagres likt.
         string normalizedPhoneNumber =
             phoneNumber
                 .Replace(" ", string.Empty)
@@ -1317,25 +1159,20 @@ public class AccountController : Controller
             + normalizedPhoneNumber;
     }
 
-    /*
-        Velger brukerens primære rolle etter portalens rolleprioritet.
-
-        user: Brukeren som rollene skal hentes for.
-        Returnerer: Rollen som brukes til sesjonsinformasjon.
-    */
+    /// <summary>Velger brukerens primære rolle etter portalens rolleprioritet.</summary>
+    /// <param name="user">Brukeren som rollene skal hentes for.</param>
+    /// <returns>Rollen som brukes til sesjonsinformasjon.</returns>
     private async Task<string> GetPrimaryRoleAsync(ApplicationUser user)
     {
-        // Henter alle rollene brukeren har fra tabellen AspNetUserRoles.
         IList<string> roles = await _userManager.GetRolesAsync(user);
 
-        // Velger den viktigste rollen etter felles regel i Services/UserRoles.cs.
         return UserRoles.PrimaryRole(roles);
     }
 
-    /*
-        Lagrer navn, rolle og e-post i Session, slik at menyen øverst kan vise dem uten å spørre
-        databasen hver gang. Det er fortsatt Identity-cookien som bestemmer om man er innlogget.
-    */
+    /// <summary>
+    /// Lagrer navn, rolle og e-post i Session, slik at menyen øverst kan vise dem uten å spørre
+    /// databasen hver gang. Det er fortsatt Identity-cookien som bestemmer om man er innlogget.
+    /// </summary>
     private void CreateSession(ApplicationUser user, string role)
     {
         /*
@@ -1345,11 +1182,8 @@ public class AccountController : Controller
         UserSession.Fill(HttpContext.Session, user, role);
     }
 
-    /*
-        Bevarer skjemaverdier ved redirect til eksisterende registreringspopup.
-
-        model: Registreringsdata.
-    */
+    /// <summary>Bevarer skjemaverdier ved redirect til eksisterende registreringspopup.</summary>
+    /// <param name="model">Registreringsdata.</param>
     private void SaveRegistrationValues(RegisterViewModel model)
     {
         /*
