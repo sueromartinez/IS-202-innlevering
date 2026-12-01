@@ -35,50 +35,50 @@ bare når `BEREDSKAP_RUN_MARIADB_TESTS=1` er satt.
 Nettsiden kjøres med `docker compose up --build` og testes på http://localhost:8080.
 
 - **S1 Starte med tom database.** Forventet: admin og eksempeldata lages automatisk.
-  Resultat:
+  Resultat: OK – admin og eksempeldata ble laget.
 - **S2 Registrere ny bruker.** Forventet: bekreftelses-e-post kommer i Mailpit.
-  Resultat:
+  Resultat: OK – e-posten kom i Mailpit (localhost:8025).
 - **S3 Logge inn med tofaktor.** Forventet: kode kommer i Mailpit, man kommer inn.
-  Resultat:
+  Resultat: OK – koden kom i Mailpit (localhost:8025), og innloggingen virket.
 - **S4 Registrere ressurs med punkt i kartet.** Forventet: vises i «Mine ressurser» og på kartet.
-  Resultat:
+  Resultat: OK – vises i «Mine ressurser» og på kartet.
 - **S5 Endre og slette egen ressurs.** Forventet: endringen lagres, ressursen slettes.
-  Resultat:
+  Resultat: OK – endringen ble lagret, og ressursen forsvant etter sletting.
 - **S6 Registrere to behov i ett skjema.** Forventet: begge vises under «Behov».
-  Resultat:
+  Resultat: OK – begge behovene vises.
 - **S7 Finne ressurser og sende forespørsel.** Forventet: nærmeste først, frivillig får varsel.
-  Resultat:
+  Resultat: OK – nærmeste ressurs øverst, og den frivillige fikk varsel.
 - **S8 Frivillig bekrefter forespørsel.** Forventet: ressurs blir Opptatt, kontaktinfo vises.
-  Resultat:
+  Resultat: OK – ressursen ble Opptatt, og kontaktinfo ble vist.
 - **S9 Markere behov som løst.** Forventet: behov Løst, ressurs Tilgjengelig igjen.
-  Resultat:
+  Resultat: OK – behovet ble Løst, og ressursen ble Tilgjengelig igjen.
 - **S10 Rapport og CSV-eksport.** Forventet: filen åpnes i Excel.
-  Resultat:
+  Resultat: OK – filen åpnet seg i Excel.
 - **S11 Be Sami registrere et aggregat.** Forventet: utkast vises, lagres først etter klikk.
-  Resultat:
+  Resultat: OK – utkastet ble vist, og ressursen ble først lagret etter bekreftelse.
 - **S12 Mobilvisning.** Forventet: siden tilpasser seg smal skjerm.
-  Resultat:
+  Resultat: OK – menyen og sidene tilpasset seg smal skjerm.
 
 ## 3. Sikkerhetstester
 
 - **T1 Frivillig åpner adminsiden (`/Admin/Users`).** Forventet: «Ingen tilgang».
-  Resultat:
+  Resultat: OK – «Ingen tilgang».
 - **T2 Frivillig åpner en annens ressurs via adressen.** Forventet: ikke funnet, ingen data.
-  Resultat:
+  Resultat: OK – ikke funnet, ingen data vist.
 - **T3 Sende skjema uten CSRF-token.** Forventet: 400 Bad Request.
-  Resultat:
+  Resultat: OK – 400 Bad Request.
 - **T4 Skrive feil passord 5 ganger.** Forventet: kontoen låses i 10 minutter.
-  Resultat:
+  Resultat: OK – kontoen ble låst i 10 minutter.
 - **T5 Skrive `<script>` i et tekstfelt.** Forventet: vises som tekst, kjøres ikke.
-  Resultat:
+  Resultat: OK – vises bare som tekst og kjøres ikke.
 - **T6 Celle som starter med `=` i CSV-eksport.** Forventet: vises som tekst i Excel.
-  Resultat: bestått (automatisk test).
+  Resultat: OK – bestått (automatisk test).
 - **T7 Be Sami om noe rollen ikke har lov til.** Forventet: avvist.
-  Resultat: bestått (automatisk test).
+  Resultat: OK – bestått (automatisk test).
 - **T8 Demo-innlogging i produksjon.** Forventet: 404.
-  Resultat: bestått (automatisk test).
+  Resultat: OK – bestått (automatisk test).
 - **T9 Sjekke sikkerhetsheadere i HTTP-svaret.** Forventet: de tre headerne finnes.
-  Resultat:
+  Resultat: OK – alle tre headerne finnes.
 
 ## 4. Brukervennlighetstest
 
