@@ -105,7 +105,7 @@ På Mac og Linux brukes denne i stedet:
 cp .env.example .env
 ```
 
-Fyll inn `MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD` og `ADMIN_PASSWORD` i `.env`. Det finnes ingen standardpassord, så appen starter ikke før disse er satt. Alle variablene er forklart i [docs/drift.md](docs/drift.md).
+`.env.example` har ferdige testverdier, så appen starter uten at du trenger å endre noe. Alle variablene er forklart i [docs/drift.md](docs/drift.md).
 
 Passord og andre sensitive opplysninger skal ikke legges direkte inn i Git-repositoryet.
 

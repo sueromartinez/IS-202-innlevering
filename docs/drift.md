@@ -18,15 +18,9 @@ Kjør dette i mappen der `docker-compose.yml` ligger:
 Copy-Item .env.example .env
 ```
 
-Åpne `.env` og fyll inn to passord du finner på selv:
+Filen har ferdige testverdier, så du trenger ikke endre noe for å starte:
 
-```
-MARIADB_PASSWORD=EtPassord123
-MARIADB_ROOT_PASSWORD=EtAnnetPassord456
-```
-
-Resten har ferdige verdier:
-
+- `MARIADB_PASSWORD` og `MARIADB_ROOT_PASSWORD`: passord til databasen (`Test123!`)
 - `ADMIN_EMAIL` og `ADMIN_PASSWORD`: admin-brukeren (`admin@beredskap.no` / `Admin123!`)
 - `PUBLIC_ACTOR_PASSWORD`: passord til `offentlig@beredskap.no` (`Test123!`)
 - `SAMI_PROVIDER`: AI-modellen Sami bruker (`Ollama` eller `Claude`)
