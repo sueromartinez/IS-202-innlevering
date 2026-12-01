@@ -9,6 +9,37 @@ using FirstWebAppInDocker.Services.Matching;
 
 namespace FirstWebAppInDocker.ViewModels;
 
+/// <summary>
+/// Det koordineringstavla (GET /Match) viser: aktive behov, løste behov og hvor mange
+/// forespørsler hvert behov har. Erstatter ViewBag, slik at viewet får sjekkede typer.
+/// </summary>
+public class MatchIndexViewModel
+{
+    /// <summary>Behov som ikke er løst. Fordeles på de tre kolonnene på tavla.</summary>
+    public List<Need> ActiveNeeds { get; init; } = new();
+
+    /// <summary>Løste behov. Vises i en egen liste under tavla.</summary>
+    public List<Need> ResolvedNeeds { get; init; } = new();
+
+    /// <summary>Behov-ID → antall forespørsler som venter på svar.</summary>
+    public Dictionary<int, int> PendingByNeed { get; init; } = new();
+
+    /// <summary>Behov-ID → antall bekreftede forespørsler.</summary>
+    public Dictionary<int, int> ConfirmedByNeed { get; init; } = new();
+
+    /// <summary>Behov-ID → venter + bekreftet.</summary>
+    public Dictionary<int, int> TotalByNeed { get; init; } = new();
+
+    /// <summary>Antall forespørsler som venter på svar for behovet, eller 0.</summary>
+    public int PendingFor(int needId) => PendingByNeed.GetValueOrDefault(needId);
+
+    /// <summary>Antall bekreftede forespørsler for behovet, eller 0.</summary>
+    public int ConfirmedFor(int needId) => ConfirmedByNeed.GetValueOrDefault(needId);
+
+    /// <summary>Antall aktive forespørsler totalt for behovet, eller 0.</summary>
+    public int TotalFor(int needId) => TotalByNeed.GetValueOrDefault(needId);
+}
+
 // Siden "Finn ressurser" for ett behov.
 public class MatchNeedViewModel
 {

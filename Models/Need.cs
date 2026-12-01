@@ -161,45 +161,45 @@ public class Need
     #endregion
 }
 
-/*
-    [Display(Name = ...)] gir norske navn på nettsiden, mens koden bruker engelske navn.
-*/
+/// <summary>
+/// Hvor raskt et behov må dekkes. [Display(Name = ...)] gir norske navn på nettsiden, mens
+/// koden bruker engelske navn.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum NeedPriority
 {
-    /*
-        Behov som krever rask oppfølging.
-
-        Tallene (0, 1) er det som lagres i databasen. Navnet brukes i koden.
-    */
+    // Behov som krever rask oppfølging. Standardverdien.
     [Display(Name = "Akutt")]
     Acute = 0,
 
     // Behov som kan planlegges på forhånd.
     [Display(Name = "Planlagt")]
-    Planned = 1
+    Planned
 }
 
-/*
-    Representerer statusflyten for et registrert behov.
-
-    Eksisterende tallverdier beholdes fordi statusene
-    allerede kan være lagret som heltall i databasen.
-*/
+/// <summary>
+/// Statusflyten for et registrert behov: Ny → Vurderes → Tildelt → Løst.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum NeedStatus
 {
-    // Behovet er opprettet.
+    // Behovet er opprettet. Standardverdien.
     [Display(Name = "Ny")]
     New = 0,
 
     // Minst én ressurs er forespurt, og behovet vurderes.
     [Display(Name = "Vurderes")]
-    UnderReview = 1,
+    UnderReview,
 
     // En ressurs har bekreftet en tildeling.
     [Display(Name = "Tildelt")]
-    Assigned = 2,
+    Assigned,
 
     // Behovet er ferdig behandlet og løst.
     [Display(Name = "Løst")]
-    Resolved = 3
+    Resolved
 }

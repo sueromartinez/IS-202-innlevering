@@ -12,20 +12,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FirstWebAppInDocker.Models;
 
-/*
-    Definerer ressurskategoriene som kan registreres
-    og brukes til matching mellom behov og ressurser.
-
-    Tallverdiene er eksplisitte fordi ResourceType lagres
-    som heltall i eksisterende databaseoppføringer.
-
-    Verdiene må ikke endres uten en kontrollert
-    databasemigrering som oppdaterer eksisterende data.
-
-    Begrep: en enum er en fast liste med valg. [Display(Name = ...)] gir det norske navnet som vises
-    på nettsiden, og EnumDisplay.Name() leser det. På nettsiden: valgene i nedtrekkslisten
-    «Ressurstype».
-*/
+/// <summary>
+/// Ressurskategoriene som kan registreres og brukes til matching mellom behov og ressurser.
+/// [Display(Name = ...)] gir det norske navnet i nedtrekkslisten «Ressurstype», og
+/// EnumDisplay.Name() leser det.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum ResourceType
 {
     // Transportressurser.
@@ -34,37 +28,37 @@ public enum ResourceType
 
     // Droner og droneoperatører.
     [Display(Name = "Drone / droneoperatør")]
-    Drone = 1,
+    Drone,
 
     // Strømforsyning og aggregater.
     [Display(Name = "Strøm / aggregat")]
-    Generator = 2,
+    Generator,
 
     // Maskiner og maskinelt utstyr.
     [Display(Name = "Maskiner")]
-    Machinery = 3,
+    Machinery,
 
     // Sambands- og kommunikasjonsutstyr.
     [Display(Name = "Sambandsutstyr")]
-    CommunicationEquipment = 4,
+    CommunicationEquipment,
 
     // Mannskap og frivillige.
     [Display(Name = "Mannskap / frivillige")]
-    Personnel = 5,
+    Personnel,
 
     // Lokaler og bygninger.
     [Display(Name = "Lokaler")]
-    Premises = 6,
+    Premises,
 
     // Sand, grus og tilsvarende masser.
     [Display(Name = "Sand / grus")]
-    SandAndGravel = 7,
+    SandAndGravel,
 
     // Båter og maritime ressurser.
     [Display(Name = "Båt")]
-    Boat = 8,
+    Boat,
 
     // Ressurser som ikke passer i de øvrige kategoriene.
     [Display(Name = "Annet")]
-    Other = 9
+    Other
 }

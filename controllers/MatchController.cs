@@ -167,22 +167,21 @@ public class MatchController : Controller
             totalByNeed[need.Id] = pending + confirmed;
         }
 
-        // Tallene sendes til viewet og vises på kortene på tavla.
-        ViewBag.PendingByNeed = pendingByNeed;
-        ViewBag.ConfirmedByNeed = confirmedByNeed;
-        ViewBag.TotalByNeed = totalByNeed;
-        ViewBag.ResolvedNeeds = resolvedNeeds;
+        /*
+            Alt viewet trenger samles i én ViewModel i stedet for ViewBag. Da sjekker kompilatoren
+            at navnene og typene stemmer, og viewet får autofullføring.
+        */
+        MatchIndexViewModel model = new MatchIndexViewModel
+        {
+            ActiveNeeds = activeNeeds,
+            ResolvedNeeds = resolvedNeeds,
+            PendingByNeed = pendingByNeed,
+            ConfirmedByNeed = confirmedByNeed,
+            TotalByNeed = totalByNeed
+        };
 
-        // Tallene i boksene øverst på Koordinering-siden.
-        ViewBag.TotalActiveNeeds = activeNeeds.Count;
-        ViewBag.TotalPending = activeNeeds.Sum(need => pendingByNeed[need.Id]);
-
-        ViewBag.TotalConfirmed = activeNeeds.Sum(need => confirmedByNeed[need.Id]);
-
-        ViewBag.TotalResolvedNeeds = resolvedNeeds.Count;
-
-        // Viewet plasserer hvert behov i riktig kolonne ut fra tallene over.
-        return View(activeNeeds);
+        // Viewet plasserer hvert behov i riktig kolonne ut fra tallene i modellen.
+        return View(model);
     }
 
     #endregion

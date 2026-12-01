@@ -70,11 +70,17 @@ public class NeedAssignment
     public DateTime? RespondedAt { get; set; }
 }
 
-// Statusene en forespørsel kan ha, med norske navn til nettsiden.
+/// <summary>
+/// Statusene en forespørsel kan ha, med norske navn til nettsiden.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum AssignmentStatus
 {
+    // Forespørselen er sendt og venter på svar. Standardverdien.
     [Display(Name = "Venter på svar")]
-    Requested,
+    Requested = 0,
 
     [Display(Name = "Bekreftet")]
     Confirmed,

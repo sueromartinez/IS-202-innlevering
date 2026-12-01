@@ -188,26 +188,23 @@ public class Resource
     #endregion
 }
 
-/*
-    Angir om en ressurs er tilgjengelig for forespørsler.
-
-    Tallverdiene beholdes av hensyn til eksisterende data.
-*/
+/// <summary>
+/// Om en ressurs kan forespørres.
+/// Bare første verdi har et tall (= 0) for å vise at den er standardverdien med vilje.
+/// De neste får 1, 2, 3 … automatisk i den rekkefølgen de står. Verdiene lagres som tall i
+/// databasen, så nye verdier legges alltid til nederst, og rekkefølgen endres aldri.
+/// </summary>
 public enum ResourceStatus
 {
-    /*
-        Ressursen er tilgjengelig.
-
-        Tallene lagres i databasen. Endres de, blir gamle data feil, så de står fast.
-    */
+    // Ressursen er tilgjengelig. Standardverdien.
     [Display(Name = "Tilgjengelig")]
     Available = 0,
 
     // Ressursen er opptatt av en tildeling.
     [Display(Name = "Opptatt")]
-    Busy = 1,
+    Busy,
 
     // Ressursen er ikke tilgjengelig.
     [Display(Name = "Utilgjengelig")]
-    Unavailable = 2
+    Unavailable
 }

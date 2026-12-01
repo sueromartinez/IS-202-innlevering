@@ -12,6 +12,7 @@ using FirstWebAppInDocker.Data;
 using FirstWebAppInDocker.Models;
 using FirstWebAppInDocker.Services.Matching;
 using FirstWebAppInDocker.Services.Notifications;
+using FirstWebAppInDocker.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -634,6 +635,47 @@ public class MatchControllerTests
             den nye forespørselen bekreftes.
         */
         Assert.Equal(ResourceStatus.Available, database.Resources.Single().Status);
+    }
+
+    #endregion
+
+    #region Koordineringstavla
+
+    /// <summary>
+    /// Koordineringstavla skal få en MatchIndexViewModel (ikke ViewBag) med aktive og løste
+    /// behov hver for seg, og riktig antall forespørsler per behov.
+    /// </summary>
+    [Fact]
+    public async Task Index_ReturnsViewModelWithActiveResolvedAndCounts()
+    {
+        using var database = CreateDatabase();
+
+        Need waitingNeed = AddNeed(database, "actor-1");
+        Resource resource = AddResource(database);
+        AddAssignment(database, waitingNeed, resource);
+
+        Need resolvedNeed = AddNeed(database, "actor-1");
+        resolvedNeed.Status = NeedStatus.Resolved;
+        database.SaveChanges();
+
+        var controller = CreateController(database, "actor-1");
+
+        IActionResult result = await controller.Index();
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<MatchIndexViewModel>(view.Model);
+
+        Assert.Single(model.ActiveNeeds);
+        Assert.Equal(waitingNeed.Id, model.ActiveNeeds[0].Id);
+        Assert.Single(model.ResolvedNeeds);
+        Assert.Equal(resolvedNeed.Id, model.ResolvedNeeds[0].Id);
+
+        Assert.Equal(1, model.PendingFor(waitingNeed.Id));
+        Assert.Equal(0, model.ConfirmedFor(waitingNeed.Id));
+        Assert.Equal(1, model.TotalFor(waitingNeed.Id));
+
+        // Et behov uten forespørsler gir 0, ikke en feil.
+        Assert.Equal(0, model.PendingFor(resolvedNeed.Id));
     }
 
     #endregion

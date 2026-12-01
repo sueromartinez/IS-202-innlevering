@@ -8,7 +8,7 @@
     På nettsiden: Oversikten der offentlig aktør ser med en gang hva som mangler.
 *@
 
-@model List<FirstWebAppInDocker.Models.Need>
+@model FirstWebAppInDocker.ViewModels.MatchIndexViewModel
 
 @using FirstWebAppInDocker.Models
 
@@ -16,40 +16,15 @@
     Layout = "_PortalLayout";
     ViewData["Title"] = "Koordinering";
 
-    // Data fra MatchController.Index()
-    var pendingByNeed =
-        ViewBag.PendingByNeed as Dictionary<int, int>
-        ?? new Dictionary<int, int>();
+    // Data fra MatchController.Index(), samlet i MatchIndexViewModel.
+    var activeNeeds = Model.ActiveNeeds;
+    var resolvedNeeds = Model.ResolvedNeeds;
 
-    var confirmedByNeed =
-        ViewBag.ConfirmedByNeed as Dictionary<int, int>
-        ?? new Dictionary<int, int>();
+    int Pending(int needId) => Model.PendingFor(needId);
 
-    var totalByNeed =
-        ViewBag.TotalByNeed as Dictionary<int, int>
-        ?? new Dictionary<int, int>();
+    int Confirmed(int needId) => Model.ConfirmedFor(needId);
 
-    var resolvedNeeds =
-        ViewBag.ResolvedNeeds as List<Need>
-        ?? new List<Need>();
-
-    int CountFor(
-        Dictionary<int, int> source,
-        int needId)
-    {
-        return source.TryGetValue(needId, out int count)
-            ? count
-            : 0;
-    }
-
-    int Pending(int needId) =>
-        CountFor(pendingByNeed, needId);
-
-    int Confirmed(int needId) =>
-        CountFor(confirmedByNeed, needId);
-
-    int Total(int needId) =>
-        CountFor(totalByNeed, needId);
+    int Total(int needId) => Model.TotalFor(needId);
 
     /*
         Norske navn hentes fra [Display(Name = ...)] på enumene, slik som på resten av nettsiden.
@@ -63,27 +38,27 @@
         Ett behov plasseres bare i én kolonne.
         Bekreftet har høyest prioritet.
     */
-    var matchingNeeds = Model
+    var matchingNeeds = activeNeeds
         .Where(n => Confirmed(n.Id) == 0 && Pending(n.Id) == 0)
         .ToList();
 
-    var waitingNeeds = Model
+    var waitingNeeds = activeNeeds
         .Where(n => Confirmed(n.Id) == 0 && Pending(n.Id) > 0)
         .ToList();
 
-    var confirmedNeeds = Model
+    var confirmedNeeds = activeNeeds
         .Where(n => Confirmed(n.Id) > 0)
         .ToList();
 
     // Viser både aktive og løste behov med forespørsler.
-    var requestNeeds = Model
+    var requestNeeds = activeNeeds
         .Concat(resolvedNeeds)
         .Where(n => Total(n.Id) > 0)
         .OrderByDescending(n => n.Id)
         .ToList();
 
-    int pendingTotal = Model.Sum(n => Pending(n.Id));
-    int confirmedTotal = Model.Sum(n => Confirmed(n.Id));
+    int pendingTotal = activeNeeds.Sum(n => Pending(n.Id));
+    int confirmedTotal = activeNeeds.Sum(n => Confirmed(n.Id));
 
     var lanes = new[]
     {
@@ -767,7 +742,7 @@
 
             <div>
                 <strong class="coord-stat-value">
-                    @Model.Count
+                    @activeNeeds.Count
                 </strong>
                 <span class="coord-stat-label">
                     Uløste behov
