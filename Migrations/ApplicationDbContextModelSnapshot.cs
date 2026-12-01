@@ -329,18 +329,8 @@ namespace FirstWebAppInDocker.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
 
-                    // Angir om ressursen er tilgjengelig.
-                    b.Property<bool>("IsAvailable")
-                        .HasColumnType("tinyint(1)");
-
                     b.Property<double>("Latitude")
                         .HasColumnType("double");
-
-                    // Navnet på ressursen.
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("varchar(150)");
 
                     b.Property<double>("Longitude")
                         .HasColumnType("double");

@@ -341,7 +341,7 @@ public class SamiToolsTests
                 {
                   "resource_type": "Boat",
                   "resource_name": "Sjark",
-                  "description": "Båt",
+                  "description": "Båt som kan frakte personer.",
                   "quantity": 1,
                   "availability_months": 5,
                   "location": "Storgata 5, Grimstad",
