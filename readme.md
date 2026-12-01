@@ -99,6 +99,12 @@ Eksempelfilen kopieres med følgende kommando:
 Copy-Item .env.example .env
 ```
 
+På Mac og Linux brukes denne i stedet:
+
+```bash
+cp .env.example .env
+```
+
 Fyll inn `MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD` og `ADMIN_PASSWORD` i `.env`. Det finnes ingen standardpassord, så appen starter ikke før disse er satt. Alle variablene er forklart i [docs/drift.md](docs/drift.md).
 
 Passord og andre sensitive opplysninger skal ikke legges direkte inn i Git-repositoryet.
@@ -195,6 +201,12 @@ Alle automatiserte tester kjøres fra rotmappen med følgende kommando:
 
 ```powershell
 dotnet test .\FirstWebAppInDocker.Tests\FirstWebAppInDocker.Tests.csproj
+```
+
+På Mac og Linux:
+
+```bash
+dotnet test FirstWebAppInDocker.Tests
 ```
 
 ## Bygge hovedapplikasjonen
