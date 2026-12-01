@@ -100,11 +100,11 @@ noen oppgaver og sa høyt hva de tenkte mens de løste dem. Én av oss så på o
 - Trengte hjelp med: trengte ikke hjelp med noe, annet en at adressen til vedkommende var ugyldig.
 - La merke til: Bruker forsto nettsiden ganske lett, mest sansynlig fordi bruker også hadde samme oppgave. 
 
-### Person 2: (hvem), testet som offentlig aktør
+### Person 2: (kvinne i 30-årene), testet som offentlig aktør
 
-- Klarte: 
-- Trengte hjelp med:
-- La merke til:
+- Klarte: Å registrere et behov, finne tilgjengelige ressurser på kartet og sende en forespørsel.
+- Trengte hjelp med: Var usikker på hvor hun kunne se statusen på forespørselen etter at den var sendt.
+- La merke til: Vedkommende syntes kartfunksjonen var enkel å bruke, men ønsket en tydeligere oversikt over sendte forespørsler.
 
 ### Person 3: (en på 60 år), testet som firvillig. 
 
@@ -120,3 +120,8 @@ noen oppgaver og sa høyt hva de tenkte mens de løste dem. Én av oss så på o
 
 - Endret for tilpassing av fargeblindhetsmodus.
 - Endret Xp til vanlig poeng i poengsystemet. 
+### Person 5: (mann på 24 år), testet som frivillig
+
+- Klarte: Å registrere en bruker, opprette en ressurs og svare på en forespørsel uten hjelp.
+- Trengte hjelp med: Var usikker på forskjellen mellom tilgjengelige og opptatte ressurser.
+- La merke til: Vedkommende navigerte raskt gjennom nettsiden og syntes designet var oversiktlig. Han ønsket derimot en tydeligere forklaring på ressursenes status.
