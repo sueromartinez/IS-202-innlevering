@@ -97,7 +97,7 @@ noen oppgaver og sa høyt hva de tenkte mens de løste dem. Én av oss så på o
 ### Person 1: (hvem, f.eks. medstudent), testet som frivillig
 
 - Klarte: å logge inn og registrere som frivillig. Fikk til å lage en ressurs. 
-- Trengte hjelp med: trengte ikke hjelp med noe, annet en at adressen til vedkommende var ugyldig.
+- Trengte hjelp med: trengte ikke hjelp med noe, annet enn at adressen til vedkommende var ugyldig.
 - La merke til: Bruker forsto nettsiden ganske lett, mest sansynlig fordi bruker også hadde samme oppgave. 
 
 ### Person 2: (kvinne i 30-årene), testet som offentlig aktør
@@ -106,22 +106,22 @@ noen oppgaver og sa høyt hva de tenkte mens de løste dem. Én av oss så på o
 - Trengte hjelp med: Var usikker på hvor hun kunne se statusen på forespørselen etter at den var sendt.
 - La merke til: Vedkommende syntes kartfunksjonen var enkel å bruke, men ønsket en tydeligere oversikt over sendte forespørsler.
 
-### Person 3: (en på 60 år), testet som firvillig. 
+### Person 3: (en på 60 år), testet som frivillig. 
 
 - Klarte: Å navigere selv på nettsiden, registrere en ressurs ved bruk av sami. 
-- Trengte hjelp med: Sleit med å se ikoner på kart, på grunn av fargeblindhet. 
+- Trengte hjelp med: Slet med å se ikoner på kart, på grunn av fargeblindhet. 
 - La merke til: Vedkommende brukte mer tid på navigering av nettsiden, brukere brukte kun telefon i hverdagen og testen ble utført på pc. 
 
-### Person 4: (tidlig 40 år), testet som firvillig. 
-- Klarte: Å lage bruker, samt registrer en ressurs uten probelmer. 
+### Person 4: (tidlig 40 år), testet som frivillig. 
+- Klarte: Å lage bruker, samt registrere en ressurs uten probelmer. 
 - Trengte hjelp med: Forsto ikke xp for poengsystemt.
-- La merke til: Vedkommende brukte mindre tid, men sleit litt med språket på nettsiden.
-### Hva vi lærte og endret
+- La merke til: Vedkommende brukte mindre tid, men slet litt med språket på nettsiden.
 
+### Hva vi lærte og endret
 - Endret for tilpassing av fargeblindhetsmodus.
 - Endret Xp til vanlig poeng i poengsystemet. 
-### Person 5: (mann på 24 år), testet som frivillig
 
+### Person 5: (mann på 24 år), testet som frivillig
 - Klarte: Å registrere en bruker, opprette en ressurs og svare på en forespørsel uten hjelp.
 - Trengte hjelp med: Var usikker på forskjellen mellom tilgjengelige og opptatte ressurser.
 - La merke til: Vedkommende navigerte raskt gjennom nettsiden og syntes designet var oversiktlig. Han ønsket derimot en tydeligere forklaring på ressursenes status.
