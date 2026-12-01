@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-/*
+﻿/*
     Resource.cs – en ressurs
 
     Hva filen gjør: Beskriver én ressurs en frivillig har registrert, for eksempel et aggregat,
@@ -64,20 +63,11 @@ public class Resource
         ErrorMessage = "Beskrivelsen må være mellom 10 og 500 tegn.")]
     public string Description { get; set; } = string.Empty;
 
-<<<<<<< HEAD
-     /// <summary>
+    /// <summary>
     /// Antall enheter som er registrert.
     /// </summary>
     [Range(1, int.MaxValue,
         ErrorMessage = "Antallet må være minst 1.")]
-=======
-    /*
-        Antall enheter som er registrert.
-
-        [Range] krever at tallet er minst 1.
-    */
-    [Range(1, int.MaxValue)]
->>>>>>> origin/main
     public int Quantity { get; set; } = 1;
 
     // Ressursens kapasitet, beskrevet ut fra ressurstype.
