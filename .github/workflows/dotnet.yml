@@ -1,0 +1,32 @@
+# Bygger prosjektet og kjører alle testene automatisk.
+# Kjøres ved hver push til main og ved hver pull request.
+name: Bygg og test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Henter koden fra repoet.
+      - name: Hent koden
+        uses: actions/checkout@v4
+
+      # Installerer .NET 10, samme versjon som prosjektet bruker.
+      - name: Installer .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Bygger hovedprosjektet. Feiler hvis koden ikke kompilerer.
+      - name: Bygg
+        run: dotnet build FirstWebAppInDocker.csproj
+
+      # Kjører alle enhetstestene. Feiler hvis én test feiler.
+      - name: Kjør tester
+        run: dotnet test FirstWebAppInDocker.Tests
