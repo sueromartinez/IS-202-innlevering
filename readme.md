@@ -65,9 +65,9 @@ Prosjektet inneholder også følgende filer for lokal kjøring:
 
 Følgende programvare må være installert før prosjektet kan kjøres:
 
-- Git
-- Docker Desktop
-- .NET SDK 10 (bare for å kjøre testene eller bygge utenfor Docker)
+- [Git](https://git-scm.com/downloads)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (på Windows installeres WSL 2 samtidig, og PC-en må startes på nytt)
+- [.NET SDK 10](https://dotnet.microsoft.com/download) (bare for å kjøre testene eller bygge utenfor Docker)
 - Visual Studio Code eller Visual Studio (for å lese og endre koden)
 
 MariaDB kjøres i en Docker-container. Docker Desktop må derfor være startet før applikasjonen kjøres.
