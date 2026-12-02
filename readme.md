@@ -345,14 +345,48 @@ Endrer man en modell, lager man en ny migrasjon med et nytt navn:
 
 # KI-redegjørelse
 
-KI har vært et verdifullt hjelpemiddel som gruppen har benyttet gjennom prosjektarbeidet. Gruppen har hovedsakelig brukt KI til å forstå nye fagbegreper innen programmering, utvikle ideer, foreslå forbedringer i kode og identifisere feil når applikasjonen ikke har fungert som forventet.
+KI har vært et verdifullt hjelpemiddel som gruppen har benyttet gjennom prosjektarbeidet. Gruppen har hovedsakelig brukt KI til å forstå nye fagbegreper innen programmering, utvikle ideer,vært til assistanse under koding, foreslå forbedringer i kode,forslag til ny kode og identifisere feil når applikasjonen ikke har fungert som forventet.
 
-Verktøy som Microsoft Copilot og Claude.ai har blitt brukt som støtte i arbeidet.
+Verktøy som ChatGPT og Claude.ai har blitt brukt som støtte i arbeidet.
 
-KI har bidratt til å styrke gruppens faglige kompetanse og forståelse av hvordan kunstig intelligens kan brukes som et hjelpemiddel i prosjektarbeid og teknologiutvikling. Gruppen har samtidig hatt fokus på å bruke KI på en ansvarlig måte, der forslag og løsninger vurderes og kontrolleres før de tas i bruk.
+ChatGPT modeller brukt -> ChatGPT6.0, ChatGPT6.1 Terra og ChatGPT6.2 Astra. 
+Claude.Ai modeller brukt-> Opus og Sonnet.
+
+KI har bidratt til å styrke gruppens faglige kompetanse og forståelse av hvordan kunstig intelligens kan brukes som et hjelpemiddel og verktøy under prosjektarbeid og teknologiutvikling. Gruppen har samtidig hatt fokus på å bruke KI på en ansvarlig måte, der forslag og løsninger vurderes og kontrolleres før de eventuelt tas i bruk.
+
+# Noen eksempler på prompts under prosjektarbeidet:
+
+Promt 1;
+- «Nettsiden vår starter ikke på localhost:8080. Kan du hjelpe meg med å analysere resultatene fra docker compose ps og docker compose logs, identifisere årsaken til feilen og foreslå en løsning uten å slette databasen?»
+
+Formål: Identifisere oppstartsfeil og forstå feilmeldinger fra Docker og ASP.NET Core.
+
+Promt 2;
+- «Kan du fikse slik at når en offentlig aktør avbryter en forespørsel, blir forespørselen kansellert og ressursen tilgjengelig for booking igjen? Behold eksisterende funksjonalitet og forklar hvilke endringer som er nødvendige.»
+
+Formål: Forbedre ressurs- og bookinglogikken.
+
+Promt 3;
+- «Hvordan kan vi bruke xUnit til å teste ressursmatching, booking og kansellering? Vi ønsker også integrasjonstester mot MariaDB for å kontrollere at samtidige forespørsler ikke fører til dobbelbooking.»
+
+Formål: Forbedre testdekningen og kontrollere kritisk forretningslogikk.
+
+Promt 4;
+- «Applikasjonen krasjer med feilmeldingen PasswordRequiresDigit, PasswordRequiresLower i IdentitySeeder.cs. Hva betyr dette, og hvordan kan vi rette konfigurasjonen uten å slette eksisterende brukere eller databasedata?»
+
+Formål: Analysere feilmeldinger og løse problemer med opprettelse av brukere.
+
+Promt 5;
+- «Hvor i koden er det fornuftig å bruke /// kommentarer i forhold til // eller /*?»
+
+KI forklarte at /// brukes over klasser og metoder for å beskrive hensikt og ansvar, mens //
+brukes inne i koden der noe ikke er selvforklarende. Vi brukte dette sammen med tilbakemeldingen
+fra læringsassistenten, og skrev reglene inn i docs/kodestil.md.
+ 
+
 
 ## Kilder
 
-Microsoft. (2026). *Copilot* [AI-assistent]. https://copilot.microsoft.com
+OpenAi.(2026). *ChatGPT* [AI-assistent]. https://openai.com
 
 Anthropic. (2026). *Claude* [AI-assistent]. https://claude.ai
